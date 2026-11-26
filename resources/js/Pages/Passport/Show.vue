@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { router } from "@inertiajs/vue3";
-import { RefreshCw, ShieldCheck, Sun } from "@lucide/vue";
+import { Link, router } from "@inertiajs/vue3";
+import { CheckCircle2, RefreshCw, ShieldCheck, Sun, Trophy } from "@lucide/vue";
 import { t } from "../../i18n.js";
 import { useWakeLock } from "../../composables/useWakeLock.js";
 
@@ -16,6 +16,31 @@ const props = defineProps({
 
 // The screen stays on while the passport is open, so it does not dim in the queue (Sprint 5, U4).
 useWakeLock();
+
+// Sprint 5 (U7): after an organiser scans this passport, the next refresh brings the credit and
+// the student sees it on their own phone. Closing it shows the code again; a credit closed once
+// is not shown again in this tab.
+const SEEN_KEY = "passport-seen-credit";
+const seen = ref(readSeen());
+function readSeen() {
+    try {
+        return Number(sessionStorage.getItem(SEEN_KEY)) || 0;
+    } catch {
+        return 0;
+    }
+}
+const success = computed(() => {
+    const credit = props.passport.last_credit;
+    return credit && credit.id !== seen.value ? credit : null;
+});
+function closeSuccess() {
+    seen.value = props.passport.last_credit?.id ?? 0;
+    try {
+        sessionStorage.setItem(SEEN_KEY, String(seen.value));
+    } catch {
+        // Storage blocked: it is still closed for this visit.
+    }
+}
 
 const secondsLeft = ref(props.passport.next_in);
 let timer;
@@ -50,7 +75,49 @@ const progress = computed(() =>
 
 <template>
     <div class="mx-auto max-w-md space-y-5">
+        <!-- The moment after the scan, on the student's own phone (Sprint 5, U7) -->
         <section
+            v-if="success"
+            class="pop-in rounded-card border border-line bg-success-soft p-6 text-center shadow-card"
+            role="status"
+            data-test="passport-success"
+        >
+            <CheckCircle2
+                class="mx-auto size-16 text-success-fg"
+                :stroke-width="1.75"
+                aria-hidden="true"
+            />
+            <p class="mt-3 text-xl font-semibold text-fg">
+                {{
+                    success.event
+                        ? $t("passport.checked_in_at", { event: success.event })
+                        : $t("passport.checked_in")
+                }}
+            </p>
+            <p class="mt-1 text-3xl font-bold text-success-fg tabular-nums">
+                {{ $t("passport.plus_points", { points: success.points }) }}
+            </p>
+            <div class="mt-5 flex flex-wrap justify-center gap-3">
+                <Link
+                    href="/leaderboards"
+                    class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                    <Trophy class="size-5" aria-hidden="true" />
+                    {{ $t("passport.see_my_rankings") }}
+                </Link>
+                <button
+                    type="button"
+                    class="inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    data-test="passport-success-close"
+                    @click="closeSuccess"
+                >
+                    {{ $t("passport.show_code_again") }}
+                </button>
+            </div>
+        </section>
+
+        <section
+            v-else
             class="rounded-card border border-line bg-surface p-6 text-center shadow-card"
         >
             <p class="text-lg font-semibold text-fg">{{ passport.name }}</p>

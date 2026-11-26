@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PointTransaction;
+use App\Models\User;
 use App\Services\QrImage;
 use App\Services\QrPassport;
 use Illuminate\Http\Request;
@@ -29,7 +31,35 @@ class PassportController extends Controller
                 // Task #100: the code changes every 7 seconds, in step with the server's clock.
                 'refresh_every' => QrPassport::REFRESH,
                 'next_in' => $passport->secondsToNext(),
+                // Sprint 5 (U7): the latest credit of the last few minutes, so the passport turns into
+                // a success card on the student's own phone after an organiser scans it.
+                'last_credit' => $this->lastCredit($student),
             ],
         ]);
+    }
+
+    /** How long after a credit the passport still shows it. */
+    public const SUCCESS_SECONDS = 120;
+
+    /**
+     * @return array{id: int, event: ?string, points: int}|null
+     */
+    private function lastCredit(User $student): ?array
+    {
+        $credit = PointTransaction::query()
+            ->counting()
+            ->where('student_id', $student->id)
+            ->where('type', PointTransaction::CREDIT)
+            ->where('created_at', '>=', now()->subSeconds(self::SUCCESS_SECONDS))
+            ->with('event:id,title')
+            ->latest('created_at')
+            ->latest('id')
+            ->first();
+
+        return $credit === null ? null : [
+            'id' => $credit->id,
+            'event' => $credit->event?->title,
+            'points' => $credit->points,
+        ];
     }
 }

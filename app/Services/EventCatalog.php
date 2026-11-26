@@ -143,7 +143,7 @@ class EventCatalog
      * Clean the filters from the address bar: unknown values are dropped, never errors.
      *
      * @param  array<string, mixed>  $input
-     * @return array{q: string, category: ?string, when: string, topic: ?int, from: ?string, to: ?string}
+     * @return array{q: string, category: ?string, when: string, topic: ?int, from: ?string, to: ?string, places: bool}
      */
     public function filters(User $user, array $input): array
     {
@@ -184,11 +184,13 @@ class EventCatalog
             'topic' => in_array($topic, $allowedTopics, true) ? $topic : null,
             'from' => $from,
             'to' => $to,
+            // Sprint 5 (U5): only events with a free place, for the "Has places" chip.
+            'places' => ($input['places'] ?? null) === '1',
         ];
     }
 
     /**
-     * @param  array{q: string, category: ?string, when: string, topic: ?int, from: ?string, to: ?string}  $filters
+     * @param  array{q: string, category: ?string, when: string, topic: ?int, from: ?string, to: ?string, places?: bool}  $filters
      */
     public function page(User $user, array $filters): LengthAwarePaginator
     {
@@ -204,7 +206,12 @@ class EventCatalog
                 $q->whereIn('owning_topic_id', $branch)->orWhereIn('audience_topic_id', $branch);
             }))
             ->when($filters['from'], fn (Builder $q, string $from) => $q->where('event_starts_at', '>=', Carbon::parse($from)->startOfDay()))
-            ->when($filters['to'], fn (Builder $q, string $to) => $q->where('event_starts_at', '<=', Carbon::parse($to)->endOfDay()));
+            ->when($filters['to'], fn (Builder $q, string $to) => $q->where('event_starts_at', '<=', Carbon::parse($to)->endOfDay()))
+            // "Has places" (Sprint 5, U5): fewer accepted students than places, applications still open.
+            ->when($filters['places'] ?? false, fn (Builder $q) => $q
+                ->where('is_hidden', false)
+                ->where('application_deadline', '>=', now())
+                ->whereRaw('capacity > (select count(*) from event_applications where event_applications.event_id = events.id and event_applications.status = ?)', [EventApplication::ACCEPTED]));
 
         match ($filters['when']) {
             'past' => $query->where('event_ends_at', '<', now())->orderByDesc('event_starts_at'),
@@ -272,6 +279,13 @@ class EventCatalog
             // Formatted here: the dates are stored as typed, so the browser must not shift them.
             'starts' => $event->event_starts_at->translatedFormat('D j M Y, H:i'),
             'ends' => $event->event_ends_at->format('H:i'),
+            // Sprint 5 (U5): the card's date block and its time range.
+            'date' => [
+                'day' => $event->event_starts_at->format('j'),
+                'month' => $event->event_starts_at->translatedFormat('M'),
+                'weekday' => $event->event_starts_at->translatedFormat('D'),
+            ],
+            'time' => $event->event_starts_at->format('H:i').'–'.$event->event_ends_at->format('H:i'),
             'applications_close' => $event->application_deadline->translatedFormat('j M, H:i'),
             'capacity' => $event->capacity,
             'places_left' => max(0, $event->capacity - (int) $event->accepted_count),
