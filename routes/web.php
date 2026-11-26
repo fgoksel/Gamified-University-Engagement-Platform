@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\SetPasswordController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\EventApplicationController;
 use App\Http\Controllers\EventBadgeController;
+use App\Http\Controllers\EventCalendarController;
 use App\Http\Controllers\EventCheckinController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventCreditController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\EventPointsImportController;
 use App\Http\Controllers\EventQrCodeController;
 use App\Http\Controllers\EventQrController;
 use App\Http\Controllers\EventStatusController;
+use App\Http\Controllers\FirstStepsController;
 use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NotificationController;
@@ -99,6 +101,17 @@ Route::middleware('auth')->group(function () {
                 ->whereNumber('event')
                 ->middleware('permission:events.view')
                 ->name('events.show');
+
+            // "Add to calendar" (Sprint 5, U17): the event as an .ics file, for whoever may see it
+            Route::get('/events/{event}/calendar.ics', [EventCalendarController::class, 'show'])
+                ->whereNumber('event')
+                ->middleware('permission:events.view')
+                ->name('events.calendar');
+
+            // Student Home: close the first-steps list for good (Sprint 5, U23)
+            Route::post('/home/first-steps/dismiss', [FirstStepsController::class, 'dismiss'])
+                ->middleware('role:student')
+                ->name('home.first-steps.dismiss');
 
             // Student apply to an event (Task #39, UC-2.3)
             Route::post('/events/{event}/apply', [EventApplicationController::class, 'store'])
