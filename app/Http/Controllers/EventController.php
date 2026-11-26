@@ -17,6 +17,7 @@ use App\Support\Like;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -208,12 +209,67 @@ class EventController extends Controller
         return Inertia::render('Events/Create', [
             'owningTopics' => $owningTopics,
             'initialTopic' => in_array($area, array_column($owningTopics, 'id'), true) ? $area : null,
+            // Sprint 5 (U8): "Duplicate" opens this page with ?from=<event>: the copy is a new event
+            // with the same details, a week later (or as many weeks as it takes to be ahead).
+            'template' => $this->template($request, $request->integer('from'), array_column($owningTopics, 'id')),
             'tags' => TopicTag::query()
                 ->pickable()
                 ->orderBy('name')
                 ->get(['id', 'name', 'category']),
             'hasActiveSemester' => Semester::where('status', 'active')->exists(),
         ]);
+    }
+
+    /**
+     * The details of an event to start a new one from (Sprint 5, U8), for staff of that event only.
+     * Every date moves by the same whole number of weeks, so the copy is ahead of now and keeps its
+     * weekday and times. An area the person may no longer create events in is left for them to pick.
+     *
+     * @param  list<int>  $allowedTopics
+     * @return array<string, mixed>|null
+     */
+    private function template(Request $request, int $from, array $allowedTopics): ?array
+    {
+        if ($from <= 0) {
+            return null;
+        }
+
+        $source = Event::query()->find($from);
+
+        if ($source === null || ! Gate::forUser($request->user())->allows('staff', $source)) {
+            return null;
+        }
+
+        $weeks = 1;
+        while ($source->event_starts_at->copy()->addWeeks($weeks)->lte(now())) {
+            $weeks++;
+        }
+
+        $shift = fn (?Carbon $date) => $date?->copy()->addWeeks($weeks)->format('Y-m-d\TH:i');
+        $owning = in_array($source->owning_topic_id, $allowedTopics, true) ? $source->owning_topic_id : null;
+
+        return [
+            'from_title' => $source->title,
+            'title' => $source->title,
+            'description' => $source->description,
+            'location' => $source->location,
+            'topic_tag_id' => $source->topic_tag_id,
+            'category' => $source->category,
+            'owning_topic_id' => $owning,
+            'audience_topic_id' => $owning !== null ? $source->audience_topic_id : null,
+            'capacity' => $source->capacity,
+            'application_type' => $source->application_type,
+            'points_value' => $source->points_value,
+            'is_hidden' => (bool) $source->is_hidden,
+            'qr_enabled' => (bool) $source->qr_enabled,
+            'event_starts_at' => $shift($source->event_starts_at),
+            'event_ends_at' => $shift($source->event_ends_at),
+            'applications_open_at' => $source->applications_open_at !== null && $source->applications_open_at->copy()->addWeeks($weeks)->isFuture()
+                ? $shift($source->applications_open_at)
+                : null,
+            'application_deadline' => $shift($source->application_deadline),
+            'completion_deadline' => $shift($source->completion_deadline),
+        ];
     }
 
     /**

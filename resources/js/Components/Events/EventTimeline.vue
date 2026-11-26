@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from "vue";
-import { t } from "../../i18n.js";
+import { dateLocale, t } from "../../i18n.js";
 
 // The three windows of an event (Task #79, 26 Oct, section 2), drawn on one time line
 // as the organiser types: applications, the event itself, and points. The same dates
@@ -20,7 +20,7 @@ const time = (value) => {
     return Number.isNaN(ms) ? null : ms;
 };
 
-const formatter = new Intl.DateTimeFormat("en-GB", {
+const formatter = new Intl.DateTimeFormat(dateLocale, {
     weekday: "short",
     day: "numeric",
     month: "short",

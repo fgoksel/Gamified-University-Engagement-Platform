@@ -30,7 +30,7 @@ import {
     leaveText,
     myStatus,
 } from "../../eventWords.js";
-import { t } from "../../i18n.js";
+import { dateLocale, t } from "../../i18n.js";
 
 // Student: events I applied to (UC-2.3, Task #50)
 defineOptions({ layout: { title: t("events.applied.my_events") } });
@@ -107,11 +107,11 @@ const statusIcon = {
 function shortDateTime(isoString) {
     if (!isoString) return "";
     const date = new Date(isoString);
-    const day = date.toLocaleDateString(undefined, {
+    const day = date.toLocaleDateString(dateLocale, {
         day: "numeric",
         month: "short",
     });
-    const time = date.toLocaleTimeString(undefined, {
+    const time = date.toLocaleTimeString(dateLocale, {
         hour: "2-digit",
         minute: "2-digit",
     });
@@ -120,7 +120,7 @@ function shortDateTime(isoString) {
 
 function formatDateTime(isoString) {
     if (!isoString) return "";
-    return new Date(isoString).toLocaleString(undefined, {
+    return new Date(isoString).toLocaleString(dateLocale, {
         year: "numeric",
         month: "short",
         day: "numeric",
