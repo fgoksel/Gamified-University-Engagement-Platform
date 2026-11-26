@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import { RefreshCw, ShieldCheck, Sun } from "@lucide/vue";
 import { t } from "../../i18n.js";
+import { useWakeLock } from "../../composables/useWakeLock.js";
 
 // My QR passport (Task #52): the student shows it, an organiser scans it with
 // "Scan attendance". The code is signed and changes every 7 seconds (Task #100), in step
@@ -12,6 +13,9 @@ defineOptions({ layout: { title: t("passport.my_qr_passport") } });
 const props = defineProps({
     passport: { type: Object, required: true },
 });
+
+// The screen stays on while the passport is open, so it does not dim in the queue (Sprint 5, U4).
+useWakeLock();
 
 const secondsLeft = ref(props.passport.next_in);
 let timer;

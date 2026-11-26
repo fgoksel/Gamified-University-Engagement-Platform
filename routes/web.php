@@ -21,6 +21,7 @@ use App\Http\Controllers\EventQrCodeController;
 use App\Http\Controllers\EventQrController;
 use App\Http\Controllers\EventStatusController;
 use App\Http\Controllers\LeaderboardController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PassportController;
 use App\Http\Controllers\ProfileController;
@@ -65,6 +66,11 @@ Route::get('/hall/leaderboards', [AreaLeaderboardController::class, 'hall'])
 Route::get('/hall', [AreaLeaderboardController::class, 'hallScreen'])
     ->middleware('throttle:60,1')
     ->name('hall');
+
+// Sprint 5 (U10): English or Hungarian, for guests (the login page) and signed-in people alike.
+Route::put('/locale', [LocaleController::class, 'update'])
+    ->middleware('throttle:30,1')
+    ->name('locale.update');
 
 Route::middleware('auth')->group(function () {
     Route::get('/password/change', [ChangePasswordController::class, 'edit'])->name('password.change');

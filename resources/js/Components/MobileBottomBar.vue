@@ -11,7 +11,9 @@ const items = computed(() => bottomBar[role.value] ?? []);
 
 const currentPath = computed(() => page.url.split("?")[0]);
 
-function isActive(href) {
+// An item with "match" decides itself (Sprint 5, U9): New event is part of "Organized by me".
+function isActive(href, match) {
+    if (match) return match(currentPath.value);
     if (href === "/") return currentPath.value === "/";
     return (
         currentPath.value === href || currentPath.value.startsWith(`${href}/`)
@@ -33,9 +35,12 @@ function isActive(href) {
             >
                 <Link
                     :href="item.href"
+                    prefetch
                     class="-mt-5 flex size-14 items-center justify-center rounded-full bg-primary text-on-primary shadow-popover transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     :aria-label="$t('navigation.bottom_bar.scan_qr_code')"
-                    :aria-current="isActive(item.href) ? 'page' : undefined"
+                    :aria-current="
+                        isActive(item.href, item.match) ? 'page' : undefined
+                    "
                 >
                     <component
                         :is="item.icon"
@@ -49,18 +54,23 @@ function isActive(href) {
             <Link
                 v-else
                 :href="item.href"
+                prefetch
                 class="flex min-h-12 flex-1 flex-col items-center justify-center gap-1 py-1 text-center text-xs leading-tight font-medium transition focus-visible:outline-2 focus-visible:outline-ring"
                 :class="
-                    isActive(item.href)
+                    isActive(item.href, item.match)
                         ? 'text-link font-semibold'
                         : 'text-fg-muted hover:text-fg'
                 "
-                :aria-current="isActive(item.href) ? 'page' : undefined"
+                :aria-current="
+                    isActive(item.href, item.match) ? 'page' : undefined
+                "
             >
                 <component
                     :is="item.icon"
                     class="size-5 shrink-0"
-                    :stroke-width="isActive(item.href) ? 2.25 : 1.75"
+                    :stroke-width="
+                        isActive(item.href, item.match) ? 2.25 : 1.75
+                    "
                 />
                 <span>{{ item.label }}</span>
             </Link>

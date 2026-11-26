@@ -1,12 +1,13 @@
 <script setup>
 import { useId } from "vue";
 import { storeToRefs } from "pinia";
-import { Moon, Sun } from "@lucide/vue";
+import { Monitor, Moon, Sun } from "@lucide/vue";
 import { t } from "../../i18n.js";
 import { useThemeStore } from "../../stores/theme.js";
 import SettingsSection from "./SettingsSection.vue";
 
-// Saved to the account, so it follows the user to every device.
+// Saved to the account, so it follows the user to every device. "Match my device" follows the
+// phone's or computer's own light or dark setting (Sprint 5, U21).
 const themeStore = useThemeStore();
 const { theme } = storeToRefs(themeStore);
 
@@ -15,6 +16,7 @@ const name = useId();
 const options = [
     { value: "light", label: t("profile.appearance.light"), icon: Sun },
     { value: "dark", label: t("profile.appearance.dark"), icon: Moon },
+    { value: "system", label: t("profile.appearance.system"), icon: Monitor },
 ];
 </script>
 
@@ -27,11 +29,11 @@ const options = [
             <legend class="sr-only">
                 {{ $t("profile.appearance.theme") }}
             </legend>
-            <div class="grid max-w-md grid-cols-2 gap-3">
+            <div class="grid max-w-lg gap-3 sm:grid-cols-3">
                 <label
                     v-for="option in options"
                     :key="option.value"
-                    class="flex cursor-pointer items-center gap-3 rounded-control border px-4 py-3 text-sm font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
+                    class="flex min-h-11 cursor-pointer items-center gap-3 rounded-control border px-4 py-3 text-sm font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
                     :class="
                         theme === option.value
                             ? 'border-primary bg-info-soft text-fg'
