@@ -103,7 +103,7 @@ Route::middleware('auth')->group(function () {
                 ->name('events.show');
 
             // "Add to calendar" (Sprint 5, U17): the event as an .ics file, for whoever may see it
-            Route::get('/events/{event}/calendar.ics', [EventCalendarController::class, 'show'])
+            Route::get('/events/{event}/calendar', [EventCalendarController::class, 'show'])
                 ->whereNumber('event')
                 ->middleware('permission:events.view')
                 ->name('events.calendar');

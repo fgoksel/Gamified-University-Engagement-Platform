@@ -131,7 +131,7 @@ class StudentHomeTest extends TopicTestCase
             ->has('recent'));
 
         $this->actingAs($this->organiser)->get('/')
-            ->assertInertia(fn (Assert $page) => $page->component('Leaderboard/Index'));
+            ->assertInertia(fn (Assert $page) => $page->component('Teacher/Today'));
     }
 
     public function test_your_points_are_added_up_per_category(): void

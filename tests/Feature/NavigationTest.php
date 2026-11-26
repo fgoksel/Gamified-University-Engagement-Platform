@@ -36,7 +36,7 @@ class NavigationTest extends TestCase
     public static function pagesPerRole(): array
     {
         return [
-            'teacher leaderboard' => [UserRole::Teacher, '/', 'Leaderboard/Index'],
+            'teacher today (Sprint 5, U2)' => [UserRole::Teacher, '/', 'Teacher/Today'],
             'teacher all events' => [UserRole::Teacher, '/events', 'Events/Index'],
             'teacher my events' => [UserRole::Teacher, '/my-events', 'Events/Organized'],
             'teacher profile' => [UserRole::Teacher, '/profile', 'Profile/Edit'],

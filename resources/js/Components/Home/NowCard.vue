@@ -238,7 +238,7 @@ const secondary =
                         </Link>
                         <a
                             v-if="now.kind === 'soon'"
-                            :href="`/events/${event.id}/calendar.ics`"
+                            :href="`/events/${event.id}/calendar`"
                             :class="secondary"
                             data-test="now-calendar"
                         >

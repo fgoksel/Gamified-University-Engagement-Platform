@@ -228,7 +228,7 @@ class HomeNowTest extends TopicTestCase
     {
         $event = $this->event(['title' => 'SQL Joins, live', 'location' => 'Room 2.14']);
 
-        $response = $this->actingAs($this->student)->get("/events/{$event->id}/calendar.ics");
+        $response = $this->actingAs($this->student)->get("/events/{$event->id}/calendar");
 
         $response->assertOk()->assertHeader('Content-Type', 'text/calendar; charset=utf-8');
         $body = $response->getContent();
@@ -239,6 +239,6 @@ class HomeNowTest extends TopicTestCase
 
         $other = $this->topic('Athletics');
         $hidden = $this->event(['owning_topic_id' => $other->id, 'audience_topic_id' => $other->id]);
-        $this->actingAs($this->student)->get("/events/{$hidden->id}/calendar.ics")->assertNotFound();
+        $this->actingAs($this->student)->get("/events/{$hidden->id}/calendar")->assertNotFound();
     }
 }

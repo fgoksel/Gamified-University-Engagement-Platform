@@ -124,7 +124,7 @@ class HighlightedLeaderboardTest extends EventTestCase
 
         $this->actingAs($teacher)->get('/')
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Leaderboard/Index')
+                ->component('Teacher/Today')
                 ->where('leaderboards.0.name', 'B board')
                 ->where('leaderboards.0.highlighted', true)
                 ->where('leaderboards.1.name', 'A board'));

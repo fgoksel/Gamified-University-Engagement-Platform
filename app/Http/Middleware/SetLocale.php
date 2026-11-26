@@ -22,7 +22,7 @@ class SetLocale
      */
     public static function available(): array
     {
-        return array_keys(config('app.locales', ['en' => 'English']));
+        return array_keys(config('app.locales', [])) ?: ['en'];
     }
 
     public static function isAvailable(?string $locale): bool
