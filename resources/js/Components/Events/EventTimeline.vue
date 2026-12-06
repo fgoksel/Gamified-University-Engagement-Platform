@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from "vue";
 import { t } from "../../i18n.js";
+import { dateTime } from "../../dates.js";
 
 // The three windows of an event (Task #79, 26 Oct, section 2), drawn on one time line
 // as the organiser types: applications, the event itself, and points. The same dates
@@ -20,15 +21,7 @@ const time = (value) => {
     return Number.isNaN(ms) ? null : ms;
 };
 
-const formatter = new Intl.DateTimeFormat("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-});
-const words = (ms) => formatter.format(new Date(ms));
+const words = dateTime;
 
 const moments = computed(() => ({
     opens: time(props.opensAt),

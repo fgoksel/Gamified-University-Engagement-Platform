@@ -34,15 +34,6 @@ export function capabilityLabel(value) {
     return capabilityLabels[value] ?? value;
 }
 
-export function formatDate(iso) {
-    if (!iso) return "";
-    return new Date(iso).toLocaleDateString(undefined, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-    });
-}
-
 // "1 area", "2 areas"
 export const topicCount = (count) => tc("areas.count.area", count);
 

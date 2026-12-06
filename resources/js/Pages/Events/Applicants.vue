@@ -7,6 +7,7 @@ import Btn from "../../Components/Topics/Btn.vue";
 import Trans from "../../Components/Trans.vue";
 import { categoryDot, categoryLabel } from "../../categoryColors.js";
 import { t } from "../../i18n.js";
+import { dateTime } from "../../dates.js";
 
 // Organizer: applicants of one event (UC-1.6, Task #41)
 defineOptions({ layout: { title: t("events.applicants.applied_students") } });
@@ -116,16 +117,6 @@ const statusLabel = {
 // as the server sends them next to "total" (Task #116).
 const categoriesOf = (applicant) =>
     Object.keys(applicant.points ?? {}).filter((key) => key !== "total");
-
-function formatDateTime(iso) {
-    if (!iso) return "";
-    return new Date(iso).toLocaleString(undefined, {
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-    });
-}
 </script>
 
 <template>
@@ -321,7 +312,7 @@ function formatDateTime(iso) {
                             </div>
                         </td>
                         <td class="px-3 py-2 text-fg-muted">
-                            {{ formatDateTime(a.applied_at) }}
+                            {{ dateTime(a.applied_at) }}
                         </td>
                         <td class="px-3 py-2">
                             {{

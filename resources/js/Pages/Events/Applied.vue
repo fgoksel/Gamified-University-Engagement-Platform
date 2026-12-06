@@ -31,6 +31,7 @@ import {
     myStatus,
 } from "../../eventWords.js";
 import { t } from "../../i18n.js";
+import { dateTime } from "../../dates.js";
 
 // Student: events I applied to (UC-2.3, Task #50)
 defineOptions({ layout: { title: t("events.applied.my_events") } });
@@ -102,32 +103,6 @@ const statusIcon = {
     withdrawn: RotateCcw,
     rejected: XCircle,
 };
-
-// "3 Nov, 14:00" for the short sentences under each event
-function shortDateTime(isoString) {
-    if (!isoString) return "";
-    const date = new Date(isoString);
-    const day = date.toLocaleDateString(undefined, {
-        day: "numeric",
-        month: "short",
-    });
-    const time = date.toLocaleTimeString(undefined, {
-        hour: "2-digit",
-        minute: "2-digit",
-    });
-    return `${day}, ${time}`;
-}
-
-function formatDateTime(isoString) {
-    if (!isoString) return "";
-    return new Date(isoString).toLocaleString(undefined, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-    });
-}
 
 function promptWithdrawal(app) {
     withdrawingApp.value = app;
@@ -404,7 +379,7 @@ function reapply(app) {
                             $t("events.applied.event_date")
                         }}</span>
                         <div class="mt-0.5">
-                            {{ formatDateTime(app.event.event_starts_at) }}
+                            {{ dateTime(app.event.event_starts_at) }}
                         </div>
                     </div>
                     <div>
@@ -412,7 +387,7 @@ function reapply(app) {
                             $t("events.applied.application_deadline")
                         }}</span>
                         <div class="mt-0.5">
-                            {{ formatDateTime(app.event.application_deadline) }}
+                            {{ dateTime(app.event.application_deadline) }}
                         </div>
                     </div>
                     <div v-if="app.event.location">
@@ -445,28 +420,28 @@ function reapply(app) {
                         <span v-if="app.withdrawn_at">
                             {{
                                 $t("events.applied.withdrawn_on", {
-                                    date: shortDateTime(app.withdrawn_at),
+                                    date: dateTime(app.withdrawn_at),
                                 })
                             }}
                         </span>
                         <span v-else-if="app.status === 'waitlisted'">
                             {{
                                 $t("events.applied.applied_waitlisted", {
-                                    date: shortDateTime(app.applied_at),
+                                    date: dateTime(app.applied_at),
                                 })
                             }}
                         </span>
                         <span v-else-if="app.status === 'pending'">
                             {{
                                 $t("events.applied.applied_pending", {
-                                    date: shortDateTime(app.applied_at),
+                                    date: dateTime(app.applied_at),
                                 })
                             }}
                         </span>
                         <span v-else-if="app.status === 'accepted'">
                             {{
                                 $t("events.applied.applied_accepted", {
-                                    date: shortDateTime(app.applied_at),
+                                    date: dateTime(app.applied_at),
                                 })
                             }}
                         </span>
