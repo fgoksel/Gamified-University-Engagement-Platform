@@ -42,9 +42,23 @@ button). They sit in `lang/en.json` under that English text as the key, because 
 that way, and are listed in `TranslationsTest::FROM_LARAVEL`. The test fails when a new version of
 Laravel asks for one that is missing.
 
+## Names of the admins
+
+Three names only, in the dictionary, the docs and the code comments (design "Accounts, roles and
+admins", Names). Each kind of admin has one name, and no other word is used for it.
+
+| Name | Who |
+|---|---|
+| system admin | Runs the whole system from the admin panel |
+| area admin | Runs one area and everything below it |
+| top area admin | The area admin of a top area, such as the University root |
+
+Write them in lowercase inside a sentence ("Only a system admin can reset points."), and with a
+capital at the start of a text.
+
 ## What is not in the dictionary
 
-- User data: area names, event titles, names of people, the names of roles an administrator
+- User data: area names, event titles, names of people, the names of roles a system admin
   typed.
 - The messages of a `LogicException`, `RuntimeException` and the like. They are for developers, and
   a person never reads them. Every other exception (`InvalidArgumentException`,
@@ -53,7 +67,7 @@ Laravel asks for one that is missing.
 - The headings and sample rows of the CSV files (`Full Name`, `Neptun Code`, ...). That is the file
   format the importers read, not text on a screen.
 - Seeders, factories, migrations and config: they hold data. The upgrade of the old faculty tree
-  (`LegacyTreeUpgrade`) writes ordinary role rows that an administrator can rename.
+  (`LegacyTreeUpgrade`) writes ordinary role rows that a system admin can rename.
 - SQL, validation rules, route names, HTTP headers, date patterns.
 
 `HardCodedTextTest::NOT_INTERFACE_TEXT` lists every string that looks like text and is not, with

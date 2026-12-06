@@ -146,7 +146,7 @@ class HallScreenTest extends EventTestCase
             ->assertInertia(fn (Assert $page) => $page->where('selected.hall_default', 40));
     }
 
-    public function test_the_super_admin_changes_the_default_and_any_leaderboards_time(): void
+    public function test_the_system_admin_changes_the_default_and_any_leaderboards_time(): void
     {
         $board = $this->board($this->topic('Sport', $this->university), 'Elsewhere');
 
@@ -174,7 +174,7 @@ class HallScreenTest extends EventTestCase
         $this->assertSame(Leaderboard::HALL_SECONDS, Setting::hallSeconds());
     }
 
-    public function test_only_the_super_admin_opens_the_filament_page(): void
+    public function test_only_the_system_admin_opens_the_filament_page(): void
     {
         // People who are refused go home (bootstrap/app.php).
         $this->actingAs($this->areaAdmin())->get('/admin/hall-screen')->assertRedirect('/');

@@ -4,7 +4,7 @@ A click-by-click script for the presentation of the whole application (#130). It
 presentation data of `Sprint4DemoSeeder`, which builds on the Sprint 2 and Sprint 3 demo data and adds
 what the professor asked for on 7 and 9 November:
 
-- **N3:** the tree starts at a University root with its own area admin, who makes the university-wide
+- **N3:** the tree starts at a University root with its own top area admin, who makes the university-wide
   leaderboards and keeps the category list.
 - **N2:** each course has its own area admin, who makes that course's leaderboards.
 - **D4, change of 19 November:** a student sees the leaderboards of the areas they are assigned to and
@@ -40,7 +40,7 @@ Every demo account uses the password `password`. The new accounts of Sprint 4:
 
 | Account | Name | Is |
 |---|---|---|
-| `sprint4.olga@example.test` | Olga Fodor | area admin of **Demo University**, the root (N3) |
+| `sprint4.olga@example.test` | Olga Fodor | top area admin of **Demo University**, the root (N3) |
 | `sprint4.rita@example.test` | Rita Major | area admin of the **Databases** course (N2) |
 | `sprint4.tamas@example.test` | Tamás Bíró | area admin of the **Web Development** course, who leaves (N4) |
 | `sprint4.zsofia@example.test` | Zsófia Kertész | no role yet: takes over Web Development (N4) |
@@ -83,7 +83,7 @@ their own areas. The hall screen shows them to everyone.
 
 Open `/hall` in a private window, signed out. The three Sprint 2 boards take turns, with Neptun codes only.
 
-### Step 2: the system admin maintains, the root area admin runs the university
+### Step 2: the system admin maintains, the top area admin runs the university
 
 1. Sign in as the **system admin**: the admin panel opens, for maintenance only. The dashboard's
    *Active events* says "4 running now · 5 upcoming".

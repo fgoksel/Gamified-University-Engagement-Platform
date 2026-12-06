@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * System-wide values a super admin changes (Task #56). The table holds one row at most;
+ * System-wide values a system admin changes (Task #56). The table holds one row at most;
  * without one, the defaults below apply.
  */
 class Setting extends Model

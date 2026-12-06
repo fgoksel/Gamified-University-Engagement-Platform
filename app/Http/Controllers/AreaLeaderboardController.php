@@ -21,7 +21,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Area leaderboards (Task #89): topic admins create, edit and delete them on the
+ * Area leaderboards (Task #89): area admins create, edit and delete them on the
  * topic's Leaderboards tab; people open the ones of the areas they can open and highlight a few
  * of them (D4 and D6, 7 November); the hall screen (#56) reads the ones the system admin switched on, without login.
  */

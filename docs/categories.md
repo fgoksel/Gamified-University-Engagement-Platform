@@ -9,7 +9,7 @@ it's not a problem" (N6, 9 November 2026). An event no longer needs a category o
 
 | Person | May change the list |
 | --- | --- |
-| System admin (active account) | Yes, though normally they leave it to the root's area admin (N1) |
+| System admin (active account) | Yes, though normally they leave it to the top area admin (N1) |
 | Someone with the *Manage categories* right on a top area, such as the University root | Yes |
 | The same right on any area further down | No: every branch shares the categories |
 | Everyone else | No. Organisers ask for a new category, as they ask for tags |
@@ -18,7 +18,7 @@ To make someone the categories' keeper, give them a role that includes *Manage c
 University root (Areas → the root → Access). The right only counts while that area is not archived.
 
 The page is **Categories** in the main menu (`/categories`), shown only to these people. It is in the
-main app, not the admin panel, because the root's area admin runs it (#104).
+main app, not the admin panel, because the top area admin runs it (#104).
 
 ## What each change does
 
