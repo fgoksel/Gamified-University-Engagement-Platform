@@ -22,6 +22,7 @@ use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Url;
 
 /**
  * Event moderation (Task #58, UC-3.5): every event in the system, whoever runs it. The system admin
@@ -31,6 +32,10 @@ use Illuminate\Support\Facades\Auth;
 class EventModeration extends Page implements HasTable
 {
     use InteractsWithTable;
+
+    // In the address, as on a resource's list page, so the dashboard can open this list filtered.
+    #[Url(as: 'filters')]
+    public ?array $tableFilters = null;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldExclamation;
 

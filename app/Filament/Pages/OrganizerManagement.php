@@ -21,9 +21,11 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Url;
 
 /**
  * Organizer Management — UC-3.1.1 (invite) and UC-3.1.2 (listing + deactivation + resend invitation).
@@ -39,6 +41,10 @@ use Illuminate\Support\Str;
 class OrganizerManagement extends Page implements HasTable
 {
     use InteractsWithTable;
+
+    // In the address, as on a resource's list page, so the dashboard can open this list filtered.
+    #[Url(as: 'filters')]
+    public ?array $tableFilters = null;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
 
@@ -100,6 +106,16 @@ class OrganizerManagement extends Page implements HasTable
                     ->label(__('admin.organizers.registration_date'))
                     ->dateTime()
                     ->sortable(),
+            ])
+            // The dashboard's "Invited organizers" box opens this list filtered to invited.
+            ->filters([
+                SelectFilter::make('status')
+                    ->label(__('admin.organizers.status'))
+                    ->options([
+                        'active' => __('admin.status.active'),
+                        'invited' => __('admin.status.invited'),
+                        'inactive' => __('admin.status.inactive'),
+                    ]),
             ])
             ->actions([
                 // UC-3.1.2: Edit organizer details (pencil icon).

@@ -17,6 +17,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Url;
 
 /**
  * Topic Tag Requests Queue — UC-1.9 & UC-3.4.
@@ -25,6 +26,10 @@ use Illuminate\Validation\ValidationException;
 class TopicTagRequests extends Page implements HasTable
 {
     use InteractsWithTable;
+
+    // In the address, as on a resource's list page, so the dashboard can open this list filtered.
+    #[Url(as: 'filters')]
+    public ?array $tableFilters = null;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedInboxArrowDown;
 
