@@ -127,7 +127,8 @@ const showActions = computed(
                 </StatusChip>
             </div>
 
-            <h2 class="mt-3 text-2xl font-semibold text-fg">
+            <!-- The clicked title grows into this heading (Sprint 5, U30). -->
+            <h2 class="morph-event-title mt-3 text-2xl font-semibold text-fg">
                 {{ event.title }}
             </h2>
 

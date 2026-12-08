@@ -1,4 +1,5 @@
 <script setup>
+import { morphTitle } from "../../morph.js";
 import { computed, ref } from "vue";
 import { Link, router } from "@inertiajs/vue3";
 import {
@@ -436,6 +437,7 @@ function reapply(app) {
                                     :href="`/events/${app.event.id}`"
                                     prefetch
                                     class="hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                    @click="morphTitle"
                                 >
                                     {{ app.event.title }}
                                 </Link>
