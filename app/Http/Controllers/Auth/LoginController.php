@@ -25,12 +25,19 @@ class LoginController extends Controller
         return Inertia::render('Auth/Login');
     }
 
+    /** How long "Keep me signed in" lasts (Sprint 5, U4): 30 days, in minutes. */
+    public const REMEMBER_MINUTES = 60 * 24 * 30;
+
     /**
      * Log the user in.
      *
      * Only "active" accounts can log in. Invited accounts must activate first,
      * and deactivated accounts are refused. Every failure shows the same
      * message, so nobody can find out which email addresses exist.
+     *
+     * "Keep me signed in" (Sprint 5, U4) sets Laravel's remember cookie for 30 days, so a student
+     * who opens the app at the door of an event is still signed in. Without it the session ends
+     * as before, after SESSION_LIFETIME minutes of inactivity.
      */
     public function store(Request $request): HttpResponse
     {
@@ -39,7 +46,9 @@ class LoginController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt([...$credentials, 'status' => 'active'])) {
+        Auth::guard('web')->setRememberDuration(self::REMEMBER_MINUTES);
+
+        if (! Auth::attempt([...$credentials, 'status' => 'active'], $request->boolean('remember'))) {
             throw ValidationException::withMessages([
                 'email' => __('auth.login.failed'),
             ]);

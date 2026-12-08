@@ -282,3 +282,18 @@
         animation: pop-in 0.35s ease-out both;
     }
 }
+
+/* Sprint 5 (U30): the cross-fade between pages is short, and off when the device asks for less
+   motion (the visits do not ask for it then either; this also covers the browser's own default). */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}

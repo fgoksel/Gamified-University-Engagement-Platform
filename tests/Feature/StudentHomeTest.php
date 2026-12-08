@@ -15,6 +15,7 @@ use App\Models\Topic;
 use App\Models\TopicTag;
 use App\Models\User;
 use App\Services\PointLedger;
+use App\Services\StudentHome;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Topics\TopicTestCase;
@@ -130,7 +131,7 @@ class StudentHomeTest extends TopicTestCase
             ->has('recent'));
 
         $this->actingAs($this->organiser)->get('/')
-            ->assertInertia(fn (Assert $page) => $page->component('Leaderboard/Index'));
+            ->assertInertia(fn (Assert $page) => $page->component('Teacher/Today'));
     }
 
     public function test_your_points_are_added_up_per_category(): void
@@ -371,15 +372,19 @@ class StudentHomeTest extends TopicTestCase
             return count(DB::getQueryLog());
         };
 
-        foreach (range(1, 3) as $day) {
+        // Sprint 5 (U1): Home checks a pool of up to StudentHome::SUGGEST_POOL open events for the
+        // Now card, so the count is fixed once that many exist, however many more there are.
+        $pool = StudentHome::SUGGEST_POOL;
+
+        foreach (range(1, $pool) as $day) {
             $this->event(['event_starts_at' => now()->addDays($day + 1), 'event_ends_at' => now()->addDays($day + 1)->addHour()]);
         }
-        $three = $queries();
+        $full = $queries();
 
-        foreach (range(4, 15) as $day) {
+        foreach (range($pool + 1, $pool + 12) as $day) {
             $this->event(['event_starts_at' => now()->addDays($day + 1), 'event_ends_at' => now()->addDays($day + 1)->addHour()]);
         }
 
-        $this->assertSame($three, $queries());
+        $this->assertSame($full, $queries());
     }
 }

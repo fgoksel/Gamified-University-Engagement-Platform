@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Services\OrganiserToday;
 use App\Services\OwnLeaderboards;
 use App\Services\StudentHome;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
  */
 class LeaderboardController extends Controller
 {
-    public function index(Request $request, StudentHome $home, OwnLeaderboards $own): Response|HttpResponse
+    public function index(Request $request, StudentHome $home, OwnLeaderboards $own, OrganiserToday $today): Response|HttpResponse
     {
         $user = $request->user();
 
@@ -31,6 +32,16 @@ class LeaderboardController extends Controller
             return Inertia::render('Home', [
                 'name' => $user->name,
                 ...$home->for($user),
+                ...$own->for($user),
+            ]);
+        }
+
+        // Teachers start on Today (Sprint 5, U2): the day's work, with their leaderboards below.
+        // The full leaderboard list stays at /leaderboards.
+        if ($user->hasRole(UserRole::Teacher)) {
+            return Inertia::render('Teacher/Today', [
+                'name' => $user->name,
+                ...$today->for($user),
                 ...$own->for($user),
             ]);
         }

@@ -55,6 +55,25 @@ class QrPassportTest extends EventTestCase
                     && str_contains(base64_decode(substr($image, 26)), '<svg')));
     }
 
+    public function test_after_a_scan_the_passport_shows_the_credit_for_a_short_while(): void
+    {
+        // Sprint 5 (U7): the success shows on the student's own phone, not only the organiser's.
+        $this->actingAs($this->student)->get('/passport')
+            ->assertInertia(fn (Assert $page) => $page->where('passport.last_credit', null));
+
+        $this->scan(app(QrPassport::class)->issue($this->student));
+
+        $this->actingAs($this->student)->get('/passport')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('passport.last_credit.event', $this->event->title)
+                ->where('passport.last_credit.points', $this->event->points_value));
+
+        $this->travel(3)->minutes();
+
+        $this->actingAs($this->student)->get('/passport')
+            ->assertInertia(fn (Assert $page) => $page->where('passport.last_credit', null));
+    }
+
     public function test_teachers_have_no_passport_page(): void
     {
         $this->actingAs($this->organiser)->get('/passport')->assertRedirect('/');

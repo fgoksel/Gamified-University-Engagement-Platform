@@ -6,7 +6,7 @@ import Modal from "../../Components/Topics/Modal.vue";
 import Btn from "../../Components/Topics/Btn.vue";
 import Trans from "../../Components/Trans.vue";
 import { categoryDot, categoryLabel } from "../../categoryColors.js";
-import { t } from "../../i18n.js";
+import { dateLocale, t } from "../../i18n.js";
 
 // Organizer: applicants of one event (UC-1.6, Task #41)
 defineOptions({ layout: { title: t("events.applicants.applied_students") } });
@@ -119,7 +119,7 @@ const categoriesOf = (applicant) =>
 
 function formatDateTime(iso) {
     if (!iso) return "";
-    return new Date(iso).toLocaleString(undefined, {
+    return new Date(iso).toLocaleString(dateLocale, {
         month: "short",
         day: "numeric",
         hour: "2-digit",

@@ -1,6 +1,7 @@
 <script setup>
 import AppearanceSection from "../../Components/Profile/AppearanceSection.vue";
 import BadgesSection from "../../Components/Profile/BadgesSection.vue";
+import LanguageSection from "../../Components/Profile/LanguageSection.vue";
 import PasswordSection from "../../Components/Profile/PasswordSection.vue";
 import ProfileDataSection from "../../Components/Profile/ProfileDataSection.vue";
 import { t } from "../../i18n.js";
@@ -22,7 +23,8 @@ defineProps({
         <div v-if="badges !== null" id="badges">
             <BadgesSection :badges="badges" />
         </div>
-        <PasswordSection />
+        <LanguageSection />
         <AppearanceSection />
+        <PasswordSection />
     </div>
 </template>

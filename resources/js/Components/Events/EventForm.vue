@@ -30,6 +30,8 @@ const props = defineProps({
     locks: { type: Object, default: () => ({}) },
     readonly: { type: Boolean, default: false },
     minimumCapacity: { type: Number, default: 1 },
+    // Sprint 5 (U8): a new event started from another one ("Duplicate"): its details, a week later.
+    template: { type: Object, default: null },
 });
 
 const editing = computed(() => props.event !== null);
@@ -42,32 +44,34 @@ const id = useId();
 const startTopic =
     props.initialTopic ?? (props.topics.length === 1 ? props.topics[0].id : "");
 
+// The event being edited, or the one a duplicate starts from (Sprint 5, U8).
+const source = props.event ?? props.template;
+
 // Inputs give strings; the server validates and converts them.
 const form = useForm({
     action: "publish",
     // Which saved version this form started from; the server refuses a stale one.
     version: props.event?.version ?? null,
-    title: props.event?.title ?? "",
-    description: props.event?.description ?? "",
-    location: props.event?.location ?? "",
-    topic_tag_id: props.event?.topic_tag_id ?? "",
-    category: props.event?.category ?? "",
-    owning_topic_id: props.event?.owning_topic_id ?? startTopic,
+    title: source?.title ?? "",
+    description: source?.description ?? "",
+    location: source?.location ?? "",
+    topic_tag_id: source?.topic_tag_id ?? "",
+    category: source?.category ?? "",
+    owning_topic_id: source?.owning_topic_id ?? startTopic,
     // New events are announced to the owning topic by default.
-    audience_topic_id: props.event
-        ? (props.event.audience_topic_id ?? "")
-        : startTopic,
-    capacity: String(props.event?.capacity ?? 30),
-    application_type: props.event?.application_type ?? "fcfs",
-    points_value: String(props.event?.points_value ?? 10),
-    event_starts_at: props.event?.event_starts_at ?? "",
-    event_ends_at: props.event?.event_ends_at ?? "",
+    audience_topic_id: source ? (source.audience_topic_id ?? "") : startTopic,
+    capacity: String(source?.capacity ?? 30),
+    application_type: source?.application_type ?? "fcfs",
+    points_value: String(source?.points_value ?? 10),
+    event_starts_at: source?.event_starts_at ?? "",
+    event_ends_at: source?.event_ends_at ?? "",
     // Empty: applications open when the event is published (Task #78)
-    applications_open_at: props.event?.applications_open_at ?? "",
-    application_deadline: props.event?.application_deadline ?? "",
-    completion_deadline: props.event?.completion_deadline ?? "",
-    is_hidden: props.event?.is_hidden ?? false,
-    qr_enabled: props.event?.qr_enabled ?? false,
+    applications_open_at: source?.applications_open_at ?? "",
+    application_deadline: source?.application_deadline ?? "",
+    completion_deadline: source?.completion_deadline ?? "",
+    is_hidden: source?.is_hidden ?? false,
+    // Sprint 5 (U8): attendance is confirmed by QR (26 Oct), so a new event starts with it on.
+    qr_enabled: source?.qr_enabled ?? true,
 });
 
 const owning = computed(() =>
@@ -99,6 +103,49 @@ watch(
 );
 function deadlineTyped() {
     deadlineFollowsStart.value = false;
+}
+
+// Sprint 5 (U8): more pre-filled dates on a new event, each until the organiser types their own.
+// The end is 90 minutes after the start, and points can be given until 14 days after the end.
+// The values are the form's own "YYYY-MM-DDTHH:mm" strings in local time.
+const END_AFTER_MINUTES = 90;
+const POINTS_AFTER_DAYS = 14;
+
+function shifted(value, minutes) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value ?? "");
+    if (!match) return "";
+    const [, y, m, d, h, min] = match.map(Number);
+    const moved = new Date(y, m - 1, d, h, min + minutes);
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${moved.getFullYear()}-${pad(moved.getMonth() + 1)}-${pad(moved.getDate())}T${pad(moved.getHours())}:${pad(moved.getMinutes())}`;
+}
+
+const endFollowsStart = ref(!source && !form.event_ends_at);
+const pointsFollowEnd = ref(!source && !form.completion_deadline);
+watch(
+    () => form.event_starts_at,
+    (starts) => {
+        if (endFollowsStart.value && starts) {
+            form.event_ends_at = shifted(starts, END_AFTER_MINUTES);
+        }
+    },
+);
+watch(
+    () => form.event_ends_at,
+    (ends) => {
+        if (pointsFollowEnd.value && ends) {
+            form.completion_deadline = shifted(
+                ends,
+                POINTS_AFTER_DAYS * 24 * 60,
+            );
+        }
+    },
+);
+function endTyped() {
+    endFollowsStart.value = false;
+}
+function pointsTyped() {
+    pointsFollowEnd.value = false;
 }
 // Category and tag are both optional (D10, Task #116). A tag sits under a category, so picking
 // one sets its category, and picking another category drops a tag that does not belong to it.
@@ -686,7 +733,11 @@ const selectClass = (field) => [
                     required
                     type="datetime-local"
                     :disabled="lockedField('event_ends_at')"
+                    :hint="
+                        endFollowsStart ? $t('events.form.end_set_for_you') : ''
+                    "
                     :error="form.errors.event_ends_at"
+                    @input="endTyped"
                 />
                 <TextField
                     v-model="form.applications_open_at"
@@ -721,8 +772,13 @@ const selectClass = (field) => [
                     required
                     type="datetime-local"
                     :disabled="lockedField('completion_deadline')"
-                    :hint="$t('events.form.at_or_after_the_end')"
+                    :hint="
+                        pointsFollowEnd
+                            ? $t('events.form.points_set_for_you')
+                            : $t('events.form.at_or_after_the_end')
+                    "
                     :error="form.errors.completion_deadline"
+                    @input="pointsTyped"
                 />
             </div>
 

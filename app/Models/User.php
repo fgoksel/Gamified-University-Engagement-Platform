@@ -4,9 +4,11 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\UserRole;
+use App\Http\Middleware\SetLocale;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -28,16 +30,28 @@ use Spatie\Permission\Traits\HasRoles;
     'major',
     'year_of_study',
     'appearance',
+    'locale',
+    'email_reminders',
+    'onboarding_dismissed_at',
     'faculty_id',
     'email_verified_at',
     'activation_token',
     'activation_token_expires_at',
 ])]
 #[Hidden(['password', 'remember_token', 'activation_token'])]
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, HasLocalePreference
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable;
+
+    /**
+     * The language of this person's e-mails and notifications (Sprint 5, U10): the one they chose
+     * in the app, or the app's default.
+     */
+    public function preferredLocale(): ?string
+    {
+        return SetLocale::isAvailable($this->locale) ? $this->locale : null;
+    }
 
     /**
      * Decide who may open the Filament admin panel (/admin).
@@ -63,6 +77,8 @@ class User extends Authenticatable implements FilamentUser
             'must_change_password' => 'boolean',
             'year_of_study' => 'integer',
             'activation_token_expires_at' => 'datetime',
+            'email_reminders' => 'boolean',
+            'onboarding_dismissed_at' => 'datetime',
         ];
     }
 

@@ -58,6 +58,12 @@ class HandleInertiaRequests extends Middleware
                         : null,
                 ] : null,
             ],
+            // The language of the page and the ones a person may choose (Sprint 5, U10). Each name is
+            // written in its own language, so it is data rather than a text of the dictionary.
+            'locale' => fn () => [
+                'current' => app()->getLocale(),
+                'available' => config('app.locales', []),
+            ],
             // Menu flags for Topics: shown only to people who can open a topic, and
             // "Roles" only to those who may define or give roles somewhere.
             'topics' => fn () => $request->user() ? $this->topicMenu($request) : null,

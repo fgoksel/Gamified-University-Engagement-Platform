@@ -8,7 +8,7 @@ import { t } from "../i18n.js";
 
 const page = usePage();
 const themeStore = useThemeStore();
-const { theme } = storeToRefs(themeStore);
+const { dark } = storeToRefs(themeStore);
 const { toggleTheme } = themeStore;
 
 // No login yet: show a placeholder until the backend shares auth.user.
@@ -68,7 +68,7 @@ onBeforeUnmount(() => {
         >
             <Link
                 :href="user.role === 'admin' ? '/admin/profile' : '/profile'"
-                class="flex items-center gap-3 rounded-control px-3 py-2 text-sm text-fg hover:bg-surface-muted"
+                class="flex min-h-11 items-center gap-3 rounded-control px-3 py-2 text-sm text-fg hover:bg-surface-muted"
                 role="menuitem"
                 @click="close"
             >
@@ -78,18 +78,14 @@ onBeforeUnmount(() => {
 
             <button
                 type="button"
-                class="flex w-full items-center gap-3 rounded-control px-3 py-2 text-sm text-fg hover:bg-surface-muted"
+                class="flex min-h-11 w-full items-center gap-3 rounded-control px-3 py-2 text-sm text-fg hover:bg-surface-muted"
                 role="menuitem"
                 @click="toggleTheme"
             >
-                <Sun
-                    v-if="theme === 'dark'"
-                    class="size-4"
-                    :stroke-width="1.75"
-                />
+                <Sun v-if="dark" class="size-4" :stroke-width="1.75" />
                 <Moon v-else class="size-4" :stroke-width="1.75" />
                 {{
-                    theme === "dark"
+                    dark
                         ? $t("user_menu.light_mode")
                         : $t("user_menu.dark_mode")
                 }}
@@ -101,7 +97,7 @@ onBeforeUnmount(() => {
                 href="/logout"
                 method="post"
                 as="button"
-                class="flex w-full items-center gap-3 rounded-control px-3 py-2 text-sm text-fg hover:bg-surface-muted"
+                class="flex min-h-11 w-full items-center gap-3 rounded-control px-3 py-2 text-sm text-fg hover:bg-surface-muted"
                 role="menuitem"
             >
                 <LogOut class="size-4" :stroke-width="1.75" />
