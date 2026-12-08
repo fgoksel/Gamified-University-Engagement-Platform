@@ -10,8 +10,10 @@ use App\Models\EventApplication;
 use App\Models\PointReset;
 use App\Models\PointTransaction;
 use App\Models\RoleAssignment;
+use App\Models\Semester;
 use App\Models\Topic;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -301,6 +303,27 @@ class PointLedger
         } catch (UniqueConstraintViolationException) {
             throw new EventActionRefused('already_reversed', __('ledger.this_credit_has_already_been'), 409);
         }
+    }
+
+    /**
+     * The credits of an event that can still be taken back one by one (Task #170): not reversed yet and
+     * not from a closed semester, which reverse() refuses. Oldest first, with their students.
+     *
+     * @return Collection<int, PointTransaction>
+     */
+    public function reversibleCredits(Event $event): Collection
+    {
+        return PointTransaction::query()
+            ->where('event_id', $event->id)
+            ->where('type', PointTransaction::CREDIT)
+            ->whereNotExists(fn ($reversal) => $reversal
+                ->from('point_transactions as reversals')
+                ->whereColumn('reversals.reversal_of_id', 'point_transactions.id'))
+            ->whereNotIn('semester_id', Semester::query()->where('status', 'archived')->select('id'))
+            ->with('student:id,name,neptun_code')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
     }
 
     /**

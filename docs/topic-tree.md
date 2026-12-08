@@ -134,7 +134,7 @@ Staying in the admin panel, for the system admin:
 | Semesters | One calendar for the whole university. |
 | Hall screen | One public screen for the whole university, including whether names show (N13). |
 | Points reset | Starts every total and every leaderboard from zero, for the whole university (Task #102). |
-| Event moderation | Oversight of every event, above any single area. The page is still a placeholder. |
+| Event moderation | Oversight of every event, above any single area: hold, cancel, remove, take back one student's points (Tasks #58, #170). |
 | System admins | Who maintains the system. Area roles never grant it. |
 
 ### General areas (#133)

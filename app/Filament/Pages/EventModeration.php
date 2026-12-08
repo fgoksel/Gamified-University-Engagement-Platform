@@ -5,11 +5,14 @@ namespace App\Filament\Pages;
 use App\Exceptions\EventActionRefused;
 use App\Models\Event;
 use App\Models\EventApplication;
+use App\Models\PointTransaction;
 use App\Services\EventModerator;
+use App\Services\PointLedger;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -26,7 +29,8 @@ use Illuminate\Support\Facades\Auth;
 /**
  * Event moderation (Task #58, UC-3.5): every event in the system, whoever runs it. The system admin
  * finds one by title, area or organizer and puts it on hold, cancels it or removes it, each with a
- * reason. Removing reverses the points it gave (EventModerator).
+ * reason. Removing reverses the points it gave (EventModerator). One student's points can also be
+ * taken back on their own (Task #170), and every event opens in the app (Task #169).
  */
 class EventModeration extends Page implements HasTable
 {
@@ -138,6 +142,41 @@ class EventModeration extends Page implements HasTable
                         ->visible(fn (Event $record): bool => ! $record->isRemoved())
                         ->url(fn (Event $record): string => route('events.show', $record)),
 
+                    // Take back what one student got from the event (Task #170, UC-3.5, N1): a wrong
+                    // credit is fixed without removing the whole event.
+                    Action::make('takeBackPoints')
+                        ->label(__('admin.event_moderation.take_back_points'))
+                        ->icon(Heroicon::OutlinedArrowUturnLeft)
+                        ->color('warning')
+                        ->visible(fn (Event $record): bool => (int) $record->points_given > 0)
+                        ->modalHeading(fn (Event $record): string => __('admin.event_moderation.take_back_heading', ['title' => $record->title]))
+                        ->modalDescription(__('admin.event_moderation.take_back_help'))
+                        ->modalSubmitActionLabel(__('admin.event_moderation.take_back'))
+                        ->form(fn (Event $record): array => [
+                            Select::make('credit')
+                                ->label(__('admin.event_moderation.whose_points'))
+                                ->options(fn (): array => $this->creditOptions($record))
+                                ->searchable()
+                                ->required(),
+                            $this->reasonField(__('admin.event_moderation.take_back_reason_help')),
+                        ])
+                        ->action(function (Event $record, array $data): void {
+                            $credit = app(PointLedger::class)->reversibleCredits($record)->firstWhere('id', (int) $data['credit']);
+
+                            if ($credit === null) {
+                                Notification::make()->title(__('admin.event_moderation.nothing_changed'))->danger()->body(__('ledger.this_credit_has_already_been'))->send();
+
+                                return;
+                            }
+
+                            if ($this->attempt(fn () => app(PointLedger::class)->reverse($credit, Auth::user(), $data['reason'])) !== null) {
+                                Notification::make()
+                                    ->title(trans_choice('admin.event_moderation.points_taken_back', $credit->points, ['name' => $credit->student?->name ?? '—']))
+                                    ->success()
+                                    ->send();
+                            }
+                        }),
+
                     Action::make('holdEvent')
                         ->label(__('admin.event_moderation.hold'))
                         ->icon(Heroicon::OutlinedPauseCircle)
@@ -194,16 +233,33 @@ class EventModeration extends Page implements HasTable
     }
 
     /**
-     * The reason is asked for every time: it is kept in the audit log and told to the organizer.
+     * The reason is asked for every time. For hold, cancel and remove it is kept in the audit log and told
+     * to the organizer; taking points back keeps it on the reversal instead ($help says so).
      */
-    private function reasonField(): Textarea
+    private function reasonField(?string $help = null): Textarea
     {
         return Textarea::make('reason')
             ->label(__('admin.event_moderation.reason'))
-            ->helperText(__('admin.event_moderation.reason_help'))
+            ->helperText($help ?? __('admin.event_moderation.reason_help'))
             ->required()
             ->maxLength(EventModerator::MAX_REASON)
             ->rows(3);
+    }
+
+    /**
+     * One line per credit: who got how many points, and when.
+     *
+     * @return array<int, string>
+     */
+    private function creditOptions(Event $event): array
+    {
+        return app(PointLedger::class)->reversibleCredits($event)
+            ->mapWithKeys(fn (PointTransaction $credit): array => [$credit->id => trans_choice('admin.event_moderation.credit_option', $credit->points, [
+                'name' => $credit->student?->name ?? '—',
+                'neptun' => $credit->student?->neptun_code ?? '—',
+                'date' => $credit->created_at->translatedFormat('j M Y'),
+            ])])
+            ->all();
     }
 
     /**
