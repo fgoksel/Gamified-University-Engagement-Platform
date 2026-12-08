@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Capability;
+use App\Models\Badge;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\Topic;
@@ -238,7 +239,7 @@ class EventCatalog
      */
     public function detail(User $user, Event $event): array
     {
-        $event->load(['owningTopic:id,title', 'audienceTopic:id,title', 'tag:id,name'])
+        $event->load(['owningTopic:id,title', 'audienceTopic:id,title', 'tag:id,name', 'badge'])
             ->loadCount(['applications as accepted_count' => fn (Builder $q) => $q->where('status', EventApplication::ACCEPTED)]);
 
         $mine = EventApplication::query()
@@ -246,9 +247,22 @@ class EventCatalog
             ->where('student_id', $user->id)
             ->first();
 
+        $starts = $event->event_starts_at;
+        $ends = $event->event_ends_at;
+
         return [
             ...$this->present($user, $event, $mine),
             'status' => $event->status,
+            // Sprint 5 (U9): the date once when the event starts and ends on the same day.
+            'when' => $starts->isSameDay($ends)
+                ? __('events.show.same_day', ['day' => $starts->translatedFormat('l j F Y'), 'start' => $starts->format('H:i'), 'end' => $ends->format('H:i')])
+                : __('events.show.from_to', ['starts' => $starts->translatedFormat('D j M Y, H:i'), 'ends' => $ends->translatedFormat('D j M Y, H:i')]),
+            // Sprint 5 (U13): the badge this event gives, shown with its reward.
+            'badge' => $event->badge ? [
+                'name' => $event->badge->name,
+                'description' => $event->badge->description,
+                'icon' => Badge::iconOf($event->badge->icon),
+            ] : null,
             'ends_full' => $event->event_ends_at->translatedFormat('D j M Y, H:i'),
             'applications_open_full' => $event->applicationsOpenFrom()?->translatedFormat('D j M Y, H:i'),
             'applications_close_full' => $event->application_deadline->translatedFormat('D j M Y, H:i'),
