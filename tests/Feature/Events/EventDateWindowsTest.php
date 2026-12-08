@@ -49,7 +49,7 @@ class EventDateWindowsTest extends TopicTestCase
         $this->tag = TopicTag::create(['name' => 'SQL', 'category' => 'scientific', 'is_active' => true]);
         $this->organiser = $this->makeUser(UserRole::Teacher, 'Organiser');
         $this->assign($this->organiser, $this->role('Organiser', [Capability::View, Capability::EventsView, Capability::EventsCreate, Capability::EventsManage, Capability::PointsCredit]), $this->course);
-        $this->studentRole = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $this->studentRole = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
     }
 
     private function student(string $neptun): User

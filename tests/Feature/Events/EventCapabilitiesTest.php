@@ -187,7 +187,7 @@ class EventCapabilitiesTest extends TopicTestCase
     public function test_students_see_published_events_of_their_audience_only(): void
     {
         $student = $this->student();
-        $this->assign($student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]), $this->course);
+        $this->assign($student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $this->course);
 
         $this->assertTrue($this->can($student, 'view'));
 

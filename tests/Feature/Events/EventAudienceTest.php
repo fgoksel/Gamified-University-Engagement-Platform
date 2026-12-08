@@ -50,7 +50,7 @@ class EventAudienceTest extends TopicTestCase
             'status' => 'active',
         ]);
 
-        $this->studentRole = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $this->studentRole = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
     }
 
     /** A student assigned to the given nodes (more than one is what an import with parent areas ticked does). */

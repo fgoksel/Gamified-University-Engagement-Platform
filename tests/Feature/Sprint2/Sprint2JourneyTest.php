@@ -72,7 +72,7 @@ class Sprint2JourneyTest extends TopicTestCase
         $this->assign($this->ivan, $organiser, $this->informatics);
         $this->assign($this->sara, $organiser, $this->sport);
 
-        $student = $this->role('Event student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $student = $this->role('Event student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
         foreach (['Anna' => $this->databases, 'Bence' => $this->databases, 'Csilla' => $this->databases, 'Dani' => $this->databases, 'Erik' => $this->athletics] as $name => $topic) {
             $this->students[$name] = $this->enrol($name, $student, $topic);
         }

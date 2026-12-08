@@ -38,7 +38,7 @@ class CsvImportJobsTest extends TopicTestCase
         Notification::fake();
 
         $this->course = $this->topic('Databases', $this->topic('University'));
-        $this->student = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $this->student = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
 
         $this->importer = $this->makeUser(UserRole::Teacher, 'Importer');
         $this->assign($this->importer, $this->role('Course admin', [

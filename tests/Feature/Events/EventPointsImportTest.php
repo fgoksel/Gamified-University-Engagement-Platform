@@ -100,11 +100,12 @@ class EventPointsImportTest extends EventTestCase
             ->assertJsonPath('credit.0', ['line' => 2, 'neptun_code' => 'ANNA01', 'name' => 'Student ANNA01']);
         $this->assertSame([3 => 'Already has the points for this event.'], $this->reasons($response, 'already'));
         $this->assertSame([
-            4 => 'No student account has this Neptun code.',
+            4 => 'No account has this Neptun code.',
             5 => 'Listed already on row 2.',
             6 => 'This is not a Neptun code: it should be 6 letters or digits.',
             7 => 'Not assigned to Databases, the area of this event.',
-            8 => 'No student account has this Neptun code.',
+            // The teacher's code finds the teacher (Task #171): not in the area, so not credited.
+            8 => 'Not assigned to Databases, the area of this event.',
             9 => 'Has not activated their account yet. Import them again once they have.',
             10 => 'Their account is deactivated.',
         ], $this->reasons($response, 'skipped'));
@@ -208,8 +209,7 @@ class EventPointsImportTest extends EventTestCase
     public function test_a_role_in_the_area_counts_only_when_it_includes_view_events(): void
     {
         // The same rule as for seeing an event announced there (Task #71).
-        $looker = $this->makeUser(UserRole::Student, 'Student LOOK01');
-        $looker->forceFill(['neptun_code' => 'LOOK01'])->save();
+        $looker = $this->student('Student LOOK01', 'LOOK01');
         $this->assign($looker, $this->role('Topic reader', [Capability::View]), $this->course);
         $this->member('VIEW02');
 
@@ -218,6 +218,21 @@ class EventPointsImportTest extends EventTestCase
         $response->assertJsonCount(1, 'credited')->assertJsonPath('credited.0.neptun_code', 'VIEW02');
         $this->assertSame([2 => 'Their role in Databases does not include "View events".'], $this->reasons($response, 'skipped'));
         $this->assertRefused('not_in_area', fn () => app(PointLedger::class)->creditImported($this->event, $looker, $this->organiser));
+    }
+
+    public function test_someone_in_the_area_who_does_not_earn_points_gets_none(): void
+    {
+        // Task #171: the account type check went; earning points is checked like the area.
+        $helper = $this->makeUser(UserRole::Teacher, 'Helper HELP01');
+        $helper->forceFill(['neptun_code' => 'HELP01'])->save();
+        $this->assign($helper, $this->role('Helper', [Capability::View, Capability::EventsView]), $this->course);
+        $this->member('EARN02');
+
+        $response = $this->give($this->csv('Neptun Code', 'HELP01', 'EARN02'))->assertOk();
+
+        $response->assertJsonCount(1, 'credited')->assertJsonPath('credited.0.neptun_code', 'EARN02');
+        $this->assertSame([2 => 'Does not earn points: none of their roles has Earn points.'], $this->reasons($response, 'skipped'));
+        $this->assertRefused('not_a_student', fn () => app(PointLedger::class)->creditImported($this->event, $helper, $this->organiser));
     }
 
     public function test_a_surprise_event_is_credited_without_any_application(): void

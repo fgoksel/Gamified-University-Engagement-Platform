@@ -92,7 +92,7 @@ class TopicDemoSeeder extends Seeder
         $reader = $roles->create($admin, null, [
             'name' => 'Reader',
             'description' => 'Can look and apply for events, nothing else.',
-            'capabilities' => ['topic.view', 'events.view', 'events.apply'],
+            'capabilities' => ['topic.view', 'events.view', 'events.apply', 'points.earn'],
         ]);
         $roles->create($admin, null, [
             'name' => 'Admin',

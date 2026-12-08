@@ -61,6 +61,10 @@ class GeneralAreaTest extends TopicTestCase
     private function invitedStudent(string $token = 'token-1', UserRole $role = UserRole::Student): User
     {
         $user = $this->makeUser($role, 'New Student', 'invited');
+        // An invitation always comes with a role; a student's earns points (Task #171).
+        if ($role === UserRole::Student) {
+            $this->earnPoints($user, $this->university);
+        }
         $user->forceFill([
             'activation_token' => $token,
             'activation_token_expires_at' => now()->addDay(),
@@ -116,7 +120,7 @@ class GeneralAreaTest extends TopicTestCase
         $this->assertSame(0, RoleAssignment::query()->whereIn('topic_id', [$this->sibling->id, $this->course->id])->count());
 
         // The assignment says how it came.
-        $assignment = RoleAssignment::query()->where(['user_id' => $student->id, 'topic_id' => $this->university->id])->sole();
+        $assignment = RoleAssignment::query()->where(['user_id' => $student->id, 'topic_id' => $this->university->id, 'role_definition_id' => $this->member->id])->sole();
         $this->assertSame('general_area', $assignment->authority_snapshot['via']);
         $this->assertSame($this->admin->id, $assignment->granted_by_id);
         $this->assertTrue(TopicAuditEvent::query()->where('action', 'assignment.joined_general_area')->exists());
@@ -139,7 +143,7 @@ class GeneralAreaTest extends TopicTestCase
         $this->assertSame(1, RoleAssignment::query()->active()->where(['user_id' => $student->id, 'topic_id' => $this->university->id])->count());
 
         // A second student without the role gets it the same way.
-        $other = $this->makeUser(UserRole::Student, 'Other', 'inactive');
+        $other = $this->earnPoints($this->makeUser(UserRole::Student, 'Other', 'inactive'), $this->university);
         $other->forceFill(['email_verified_at' => now(), 'must_change_password' => false, 'neptun_code' => 'OTHE01'])->save();
         Livewire::actingAs($this->admin)->test(People::class)->callTableAction('activate', $other);
         $this->assertSame(['University'], $this->areasOf($other));
@@ -233,10 +237,11 @@ class GeneralAreaTest extends TopicTestCase
 
     public function test_active_students_are_added_only_when_ticked_and_exactly_those_missing(): void
     {
-        $active = collect(range(1, 3))->map(fn (int $i) => $this->makeUser(UserRole::Student, "Active {$i}"));
-        $alreadyIn = $this->makeUser(UserRole::Student, 'Already In');
+        // Students are the people who earn points (Task #171).
+        $active = collect(range(1, 3))->map(fn (int $i) => $this->earnPoints($this->makeUser(UserRole::Student, "Active {$i}"), $this->university));
+        $alreadyIn = $this->earnPoints($this->makeUser(UserRole::Student, 'Already In'), $this->university);
         $this->assign($alreadyIn, $this->member, $this->faculty);
-        $invited = $this->makeUser(UserRole::Student, 'Invited', 'invited');
+        $invited = $this->earnPoints($this->makeUser(UserRole::Student, 'Invited', 'invited'), $this->university);
         $teacher = $this->makeUser(UserRole::Teacher, 'Teacher');
 
         // Without the tick: nobody joins.
@@ -265,7 +270,7 @@ class GeneralAreaTest extends TopicTestCase
         // Roles the area admin may hand out, but with more than a student's powers.
         $areaAdminRole = $this->role('Area admin', [Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::InvitePeople, Capability::EventsView, Capability::EventsApply]);
         $organiser = $this->role('Event organiser', [Capability::View, Capability::EventsView, Capability::EventsCreate]);
-        $student = $this->role('Event student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $student = $this->role('Event student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
 
         foreach ([$areaAdminRole, $organiser] as $role) {
             $this->actingAs($this->areaAdmin)
@@ -311,7 +316,7 @@ class GeneralAreaTest extends TopicTestCase
     public function test_a_skipped_general_area_writes_one_log_line_with_no_person_in_it(): void
     {
         $this->makeGeneral($this->faculty);
-        $students = collect(range(1, 4))->map(fn (int $i) => $this->makeUser(UserRole::Student, "Active {$i}"));
+        $students = collect(range(1, 4))->map(fn (int $i) => $this->earnPoints($this->makeUser(UserRole::Student, "Active {$i}"), $this->university));
 
         // The role gains a power after the area was switched on.
         $this->member->forceFill(['capabilities' => [...$this->member->capabilities, Capability::EventsCreate->value]])->save();

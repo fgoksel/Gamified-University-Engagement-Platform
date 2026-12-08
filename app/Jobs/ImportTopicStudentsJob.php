@@ -183,7 +183,9 @@ class ImportTopicStudentsJob extends ImportCsvJob
             return;
         }
 
-        $student = User::query()->earningPoints()->where('neptun_code', $neptun)->first();
+        // Whoever has the code (Task #171): the Neptun code only matches people; the role given
+        // here decides what they do.
+        $student = User::query()->where('neptun_code', $neptun)->first();
         $isNew = $student === null;
         $student ??= $this->createAccount($row, $neptun, $line, $area);
 

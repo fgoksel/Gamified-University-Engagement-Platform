@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\UserRole;
 use App\Models\PointReset;
 use App\Models\PointTransaction;
 use App\Models\User;
@@ -169,7 +168,7 @@ class PointCalculationService
             ->join('topic_closure', 'topic_closure.descendant_id', '=', 'events.owning_topic_id')
             ->join('users', 'users.id', '=', 'ledger.student_id')
             ->where('topic_closure.ancestor_id', $topicId)
-            ->whereIn('ledger.student_id', User::role(UserRole::Student)->select('users.id'))
+            ->whereIn('ledger.student_id', User::query()->earningPoints()->select('users.id'))
             // A deactivated account stays out of the lists.
             ->where('users.status', '!=', 'inactive')
             ->when($category, fn ($query) => $query->where('ledger.category', $category))

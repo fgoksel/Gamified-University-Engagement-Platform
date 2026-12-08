@@ -47,7 +47,7 @@ class AreaAdminPeopleTest extends TopicTestCase
         $this->faculty = $this->topic('Faculty of Informatics', $this->university);
         $this->course = $this->topic('Databases', $this->faculty);
 
-        $this->student = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $this->student = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
         $this->organiser = $this->role('Organiser', [Capability::View, Capability::EventsView, Capability::EventsCreate]);
 
         // The area admin of the faculty: the faculty is the top of their own branch.
@@ -177,7 +177,7 @@ class AreaAdminPeopleTest extends TopicTestCase
         $this->assertStringContainsString('AB1: ', $result);
         $this->assertStringContainsString(__('jobs.students.the_neptun_code_must'), $result);
         $this->assertStringContainsString('NOMA01: '.__('jobs.students.invalid_email_address_format'), $result);
-        $this->assertStringContainsString('no student account has the Neptun code EMPTY1. Add the columns Full Name and Email to create it.', $result);
+        $this->assertStringContainsString('no account has the Neptun code EMPTY1. Add the columns Full Name and Email to create it.', $result);
         $this->assertStringContainsString('4 row(s) were skipped', $result);
 
         $this->assertSame(0, User::whereIn('neptun_code', ['COPY01', 'AB1', 'NOMA01', 'EMPTY1'])->count());
@@ -194,7 +194,7 @@ class AreaAdminPeopleTest extends TopicTestCase
         $this->assertNull(User::where('neptun_code', 'ZZZ999')->first());
         $result = $this->lastResult();
         $this->assertStringContainsString('1 student(s) now have the role "Student" in Databases.', $result);
-        $this->assertStringContainsString('no student account has the Neptun code ZZZ999. Add the columns Full Name and Email to create it.', $result);
+        $this->assertStringContainsString('no account has the Neptun code ZZZ999. Add the columns Full Name and Email to create it.', $result);
         $this->assertStringNotContainsString('created and invited', $result);
     }
 

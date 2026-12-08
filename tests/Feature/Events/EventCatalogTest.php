@@ -50,7 +50,7 @@ class EventCatalogTest extends TopicTestCase
         // A student of the Faculty of Informatics: sees the events announced to that node, and only that node (Task #71).
         $this->student = $this->makeUser(UserRole::Student, 'Student One');
         $this->student->forceFill(['neptun_code' => 'ABC123'])->save();
-        $this->assign($this->student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]), $this->faculty);
+        $this->assign($this->student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $this->faculty);
 
         // A teacher who runs the Databases course.
         $this->teacher = $this->makeUser(UserRole::Teacher, 'Teacher One');

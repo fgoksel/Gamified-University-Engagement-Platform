@@ -51,7 +51,7 @@ class TopicImportTest extends TopicTestCase
         $this->faculty = $this->topic('Faculty of Informatics', $this->university);
         $this->course = $this->topic('Databases', $this->faculty);
 
-        $this->student = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $this->student = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
         $this->organiser = $this->role('Organiser', [Capability::View, Capability::EventsView, Capability::EventsCreate]);
 
         // A faculty administrator: the faculty is the top of their own branch.
@@ -248,13 +248,14 @@ class TopicImportTest extends TopicTestCase
 
         $result = $this->lastResult($this->importer);
         $this->assertSame('Student import finished', $this->importer->notifications()->latest()->first()->data['title']);
-        $this->assertStringContainsString('2 student(s) now have the role "Student" in Databases.', $result);
+        $this->assertStringContainsString('3 student(s) now have the role "Student" in Databases.', $result);
         // A code-only file cannot create the account, and says how to.
-        $this->assertStringContainsString('no student account has the Neptun code ZZZ999. Add the columns Full Name and Email to create it.', $result);
+        $this->assertStringContainsString('no account has the Neptun code ZZZ999. Add the columns Full Name and Email to create it.', $result);
         $this->assertStringContainsString('OFF001: A deactivated account cannot be given a role.', $result);
-        // Someone else has this code: no student account to add, and none to create.
-        $this->assertStringContainsString('no student account has the Neptun code TEACH1.', $result);
-        $this->assertStringNotContainsString('TEACH1. Add the columns', $result);
+        // The Neptun code matches the person, whatever else they do (Task #171): the teacher gets the
+        // Student role and is a student in Databases now, like Gergő in the roles PDF.
+        $this->assertStringNotContainsString('TEACH1', $result);
+        $this->assertTrue(RoleAssignment::query()->active()->where(['user_id' => $teacher->id, 'topic_id' => $this->course->id])->exists());
         $this->assertStringNotContainsString('created and invited', $result);
 
         // The importer reads it on the Notifications page.
@@ -262,7 +263,7 @@ class TopicImportTest extends TopicTestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('notifications.data.0.title', 'Student import finished')
-                ->where('notifications.data.0.body', fn ($body) => str_contains($body, 'no student account has the Neptun code ZZZ999.')));
+                ->where('notifications.data.0.body', fn ($body) => str_contains($body, 'no account has the Neptun code ZZZ999.')));
     }
 
     public function test_the_right_can_be_passed_on_and_the_new_holder_stops_at_their_own_branch(): void

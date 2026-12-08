@@ -59,7 +59,8 @@ class AdminDashboardTest extends TestCase
     {
         User::factory()->count(2)->create()->each->assignRole(UserRole::Teacher);
         User::factory()->invited()->create()->assignRole(UserRole::Teacher);
-        User::factory()->count(3)->create()->each->assignRole(UserRole::Student);
+        // People who earn points (Task #171) are the students the overview counts.
+        User::factory()->count(3)->create()->each(fn (User $user) => $this->earnPoints($user->assignRole(UserRole::Student)));
 
         $this->actingAs($this->admin);
 

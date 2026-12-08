@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\UserRole;
 use App\Models\Leaderboard;
 use App\Models\User;
 
@@ -27,7 +26,7 @@ class OwnLeaderboards
      */
     public function for(User $user): array
     {
-        $student = $user->hasRole(UserRole::Student);
+        $student = app(Powers::class)->earnsPoints($user);
         $open = $this->boards->openTo($user);
         $highlighted = $this->boards->highlightedIn($user, $open);
 

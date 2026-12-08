@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
 use App\Models\Topic;
@@ -161,7 +160,7 @@ class EventPlacement
             ->active()
             ->whereIn('topic_id', $topicIds)
             ->whereIn('role_definition_id', $roles)
-            ->whereHas('user', fn ($q) => $q->where('status', 'active')->role(UserRole::Student->value))
+            ->whereHas('user', fn ($q) => $q->where('status', 'active')->earningPoints())
             ->selectRaw('topic_id, count(distinct user_id) as students')
             ->groupBy('topic_id')
             ->pluck('students', 'topic_id')

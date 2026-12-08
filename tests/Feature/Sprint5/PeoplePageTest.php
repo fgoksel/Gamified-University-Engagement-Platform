@@ -42,7 +42,7 @@ class PeoplePageTest extends TopicTestCase
         $databases = $this->topic('Databases', $this->topic('University'));
         $dora = $this->person(UserRole::Student, 'Dóra');
         $csilla = $this->person(UserRole::Teacher, 'Csilla');
-        $this->assign($dora, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]), $databases);
+        $this->assign($dora, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $databases);
 
         Livewire::actingAs($this->admin)->test(People::class)
             ->assertCanSeeTableRecords([$dora, $csilla, $this->admin])

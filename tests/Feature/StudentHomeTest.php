@@ -53,7 +53,7 @@ class StudentHomeTest extends TopicTestCase
 
         $this->student = $this->makeUser(UserRole::Student, 'Anna Nagy');
         $this->student->forceFill(['neptun_code' => 'ANNA01'])->save();
-        $this->assign($this->student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]), $this->course);
+        $this->assign($this->student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $this->course);
 
         $this->organiser = $this->makeUser(UserRole::Teacher, 'Ivan Organiser');
     }
@@ -341,7 +341,7 @@ class StudentHomeTest extends TopicTestCase
 
     public function test_students_never_see_another_students_points_or_places(): void
     {
-        $other = $this->makeUser(UserRole::Student);
+        $other = $this->earnPoints($this->makeUser(UserRole::Student));
         $event = $this->event();
         $this->applyAs($other, $event);
         $other->forceFill(['neptun_code' => 'OTHR99'])->save();

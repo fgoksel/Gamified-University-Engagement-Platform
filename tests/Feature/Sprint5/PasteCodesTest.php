@@ -53,7 +53,7 @@ class PasteCodesTest extends EventTestCase
 
         $this->assertSame(['ANNA01', 'BELA02'], collect($response->json('credit'))->pluck('neptun_code')->all());
         $this->assertSame([
-            3 => 'No student account has this Neptun code.',
+            3 => 'No account has this Neptun code.',
             4 => 'Listed already on row 1.',
         ], collect($response->json('skipped'))->pluck('reason', 'line')->all());
         $this->assertSame(0, PointTransaction::count());

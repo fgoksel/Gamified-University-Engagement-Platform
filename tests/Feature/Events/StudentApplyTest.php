@@ -43,7 +43,7 @@ class StudentApplyTest extends TopicTestCase
             'status' => 'active',
         ]);
 
-        $this->studentRole = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $this->studentRole = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
     }
 
     private function student(Topic $at, string $neptun): User

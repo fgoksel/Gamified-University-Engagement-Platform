@@ -151,6 +151,20 @@ class RoleDefinition extends Model
         );
     }
 
+    /**
+     * The roles with Earn points (Task #171), checked on the short list of roles like plainStudent().
+     *
+     * @param  Builder<RoleDefinition>  $query
+     */
+    public function scopeEarningPoints(Builder $query): void
+    {
+        $query->whereKey(
+            static::query()->get(['id', 'capabilities'])
+                ->filter(fn (RoleDefinition $role) => $role->has(Capability::EarnPoints))
+                ->modelKeys()
+        );
+    }
+
     public function isGlobal(): bool
     {
         return $this->topic_id === null;

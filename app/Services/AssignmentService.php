@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
 use App\Models\Semester;
@@ -76,7 +75,7 @@ class AssignmentService
         $topic = Topic::query()->general()->whereKey($topic->id)->first();
         $role = $topic?->general_role_id === null ? null : RoleDefinition::query()->usable()->find($topic->general_role_id);
 
-        if ($topic === null || $role === null || $student->status !== 'active' || ! $student->hasRole(UserRole::Student)) {
+        if ($topic === null || $role === null || $student->status !== 'active' || ! app(Powers::class)->earnsPoints($student)) {
             return null;
         }
 

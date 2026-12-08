@@ -394,11 +394,11 @@ class TopicBrowser
                 fn (array $role) => in_array($role['id'], $plain, true),
             ));
             $roleIds = array_column($roles, 'id');
-            $active = User::role(UserRole::Student)->where('status', 'active')->count();
+            $active = User::query()->earningPoints()->where('status', 'active')->count();
             $holders = RoleAssignment::query()->active()
                 ->where('topic_id', $topic->id)
                 ->whereIn('role_definition_id', $roleIds)
-                ->whereIn('user_id', User::role(UserRole::Student)->where('status', 'active')->select('users.id'))
+                ->whereIn('user_id', User::query()->earningPoints()->where('status', 'active')->select('users.id'))
                 ->groupBy('role_definition_id')
                 ->selectRaw('role_definition_id, count(distinct user_id) as holders')
                 ->pluck('holders', 'role_definition_id');

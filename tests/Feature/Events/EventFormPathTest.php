@@ -51,7 +51,7 @@ class EventFormPathTest extends TopicTestCase
         $role = $this->role('Student '.uniqid(), $capabilities);
 
         foreach (range(1, $count) as $i) {
-            $this->assign($this->makeUser(UserRole::Student), $role, $at);
+            $this->assign($this->earnPoints($this->makeUser(UserRole::Student)), $role, $at);
         }
     }
 
@@ -89,7 +89,7 @@ class EventFormPathTest extends TopicTestCase
         // An inactive student
         $this->assign($this->makeUser(UserRole::Student, status: 'inactive'), $this->role('Former', [Capability::View, Capability::EventsView]), $this->course);
         // A student with two roles on the same topic counts once
-        $twice = $this->makeUser(UserRole::Student);
+        $twice = $this->earnPoints($this->makeUser(UserRole::Student));
         $this->assign($twice, $this->role('A', [Capability::View, Capability::EventsView]), $this->course);
         $this->assign($twice, $this->role('B', [Capability::View, Capability::EventsView, Capability::EventsApply]), $this->course);
 

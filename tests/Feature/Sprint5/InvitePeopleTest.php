@@ -41,7 +41,7 @@ class InvitePeopleTest extends TopicTestCase
         $this->faculty = $this->topic('Faculty of Informatics', $university);
         $this->course = $this->topic('Databases', $this->faculty);
 
-        $this->student = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $this->student = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
 
         $this->areaAdmin = $this->makeUser(UserRole::Teacher, 'Béla');
         $this->assign($this->areaAdmin, $this->role('Faculty admin', [

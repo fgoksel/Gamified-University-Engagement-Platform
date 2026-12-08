@@ -113,14 +113,17 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference,
     }
 
     /**
-     * The people who earn points and appear on leaderboards (see App\Services\Powers). Today: the
-     * student accounts; Task #171 makes it the people who hold the "Earn points" power.
+     * The people who earn points and appear on leaderboards (see App\Services\Powers): they hold
+     * Earn points on some area through a role that has not ended (Task #171). Like the account type
+     * before it, this says nothing about the account's status; the lists add that themselves.
      *
      * @param  Builder<User>  $query
      */
     public function scopeEarningPoints(Builder $query): void
     {
-        $query->role(UserRole::Student);
+        $query->whereIn('users.id', RoleAssignment::query()->active()
+            ->whereIn('role_definition_id', RoleDefinition::query()->earningPoints()->select('id'))
+            ->select('user_id'));
     }
 
     /**

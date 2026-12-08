@@ -97,7 +97,7 @@ class CapacityGuardTest extends TopicTestCase
 
         $targetTopic = $topic ?? $this->course;
         // Assign student to the audience topic node
-        $this->assign($student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]), $targetTopic);
+        $this->assign($student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $targetTopic);
 
         return $student;
     }
@@ -394,7 +394,7 @@ class CapacityGuardTest extends TopicTestCase
         $event = $this->createEvent();
         $student = $this->makeUser(UserRole::Student, 'No Neptun Student');
         $student->update(['neptun_code' => null, 'status' => 'active']);
-        $this->assign($student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]), $this->course);
+        $this->assign($student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $this->course);
 
         $this->expectException(ValidationException::class);
         $this->expectExceptionMessage('A valid Neptun code is required to apply to events.');

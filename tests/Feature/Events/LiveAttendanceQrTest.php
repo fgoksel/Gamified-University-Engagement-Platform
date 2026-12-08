@@ -58,7 +58,7 @@ class LiveAttendanceQrTest extends TopicTestCase
         $this->tag = TopicTag::create(['name' => 'SQL', 'category' => 'scientific', 'is_active' => true]);
         $this->organiser = $this->makeUser(UserRole::Teacher, 'Olga Organiser');
         $this->assign($this->organiser, $this->role('Organiser', [Capability::View, Capability::EventsView, Capability::EventsCreate, Capability::EventsManage, Capability::QrCodesManage, Capability::PointsCredit]), $this->course);
-        $this->studentRole = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $this->studentRole = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
 
         // An event that started an hour ago and ends in two: the middle of the event.
         $this->event = $this->event();

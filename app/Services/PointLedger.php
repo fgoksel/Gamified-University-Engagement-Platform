@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Exceptions\EventActionRefused;
 use App\Models\Event;
 use App\Models\EventApplication;
@@ -109,7 +108,7 @@ class PointLedger
      * Write the base credit of a student on a list the organiser imported (Task #85).
      * The organiser vouches that the student met the event's condition, so no application
      * is needed: a surprise event, which nobody applies to, is credited this way. The
-     * student must have a student account and belong to the event's area instead
+     * student must earn points (Task #171) and belong to the event's area instead
      * (importArea()).
      *
      * @throws EventActionRefused
@@ -117,7 +116,7 @@ class PointLedger
     public function creditImported(Event $event, User $student, User $creditedBy): PointTransaction
     {
         return $this->write($event, $student, $creditedBy, self::IMPORT, function () use ($event, $student) {
-            if (! $student->hasRole(UserRole::Student)) {
+            if (! app(Powers::class)->earnsPoints($student)) {
                 throw new EventActionRefused('not_a_student', __('ledger.not_a_student', ['name' => $student->name]), 403);
             }
 

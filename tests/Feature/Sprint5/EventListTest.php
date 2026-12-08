@@ -34,7 +34,7 @@ class EventListTest extends TopicTestCase
         ]);
         $this->student = $this->makeUser(UserRole::Student, 'Anna Nagy');
         $this->student->forceFill(['neptun_code' => 'ANNA01'])->save();
-        $this->assign($this->student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]), $this->course);
+        $this->assign($this->student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $this->course);
     }
 
     /**

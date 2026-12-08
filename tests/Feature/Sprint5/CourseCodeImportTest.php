@@ -40,7 +40,7 @@ class CourseCodeImportTest extends TopicTestCase
         $this->databases = $this->topic('Databases', $this->faculty, data: ['code' => 'IMDB101']);
         $this->web = $this->topic('Web Development', $this->faculty, data: ['code' => 'IMWEB2']);
 
-        $this->student = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $this->student = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
 
         $this->bela = $this->makeUser(UserRole::Teacher, 'Béla');
         $this->assign($this->bela, $this->role('Area admin', [

@@ -119,8 +119,8 @@ class Sprint2DemoSeeder extends Seeder
         ]);
         $student = $roles->create($admin, null, [
             'name' => 'Event student',
-            'description' => 'Sees the events announced to their topic and applies to them.',
-            'capabilities' => ['topic.view', 'events.view', 'events.apply'],
+            'description' => 'Sees the events announced to their topic, applies to them and earns points there.',
+            'capabilities' => ['topic.view', 'events.view', 'events.apply', 'points.earn'],
         ]);
 
         $assignments = app(AssignmentService::class);

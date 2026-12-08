@@ -27,7 +27,10 @@ class NavigationTest extends TestCase
 
     private function userWithRole(UserRole $role): User
     {
-        return User::factory()->create()->assignRole($role);
+        $user = User::factory()->create()->assignRole($role);
+
+        // A student earns points (Task #171): the account type alone no longer says so.
+        return $role === UserRole::Student ? $this->earnPoints($user) : $user;
     }
 
     /**
