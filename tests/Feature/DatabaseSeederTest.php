@@ -33,7 +33,8 @@ class DatabaseSeederTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertSame(4, Role::count());
+        // Admin, teacher and student: no observer account since Task #168.
+        $this->assertSame(3, Role::count());
 
         $admin = User::where('email', 'admin@example.com')->firstOrFail();
 
