@@ -68,6 +68,13 @@ Route::get('/hall', [AreaLeaderboardController::class, 'hallScreen'])
     ->middleware('throttle:60,1')
     ->name('hall');
 
+// Sprint 5 (U17): a person's calendar feed. No login, so a calendar app can read it; the secret
+// link is the key, and Profile makes a new one or turns it off.
+Route::get('/calendar/{token}.ics', [EventCalendarController::class, 'feed'])
+    ->where('token', '[A-Za-z0-9]+')
+    ->middleware('throttle:60,1')
+    ->name('calendar.feed');
+
 // Sprint 5 (U10): English or Hungarian, for guests (the login page) and signed-in people alike.
 Route::put('/locale', [LocaleController::class, 'update'])
     ->middleware('throttle:30,1')
@@ -262,6 +269,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
             Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
             Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
+            // Sprint 5 (U17): make a new calendar feed link, or turn the feed off.
+            Route::post('/profile/calendar-feed', [EventCalendarController::class, 'renew'])->name('profile.calendar.renew');
+            Route::delete('/profile/calendar-feed', [EventCalendarController::class, 'disable'])->name('profile.calendar.disable');
         });
 
         // Topics: the explorer, reusable roles and role assignments. Open to every

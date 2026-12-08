@@ -36,6 +36,8 @@ class ProfileController extends Controller
                 'major' => $user->major,
                 'yearOfStudy' => $user->year_of_study,
             ],
+            // The personal calendar feed (Sprint 5, U17): its link while it is on.
+            'calendarFeed' => $user->calendar_token ? route('calendar.feed', ['token' => $user->calendar_token]) : null,
             // Only students earn badges (Task #103): everyone else gets no section at all.
             'badges' => $user->hasRole(UserRole::Student) ? $badges->heldBy($user) : null,
         ]);
