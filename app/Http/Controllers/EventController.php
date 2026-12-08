@@ -40,7 +40,8 @@ class EventController extends Controller
             'filters' => $filters,
             // Not "topics": that name is the shared menu flag from HandleInertiaRequests.
             'topicOptions' => $catalog->topicOptions($request->user()),
-            'events' => $catalog->page($request->user(), $filters),
+            // Sprint 5 (U11): an endless list; the next page joins the list as the person scrolls.
+            'events' => Inertia::scroll(fn () => $catalog->page($request->user(), $filters)),
         ]);
     }
 

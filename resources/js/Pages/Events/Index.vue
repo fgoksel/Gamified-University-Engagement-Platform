@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from "vue";
-import { Link, router } from "@inertiajs/vue3";
+import { InfiniteScroll, router } from "@inertiajs/vue3";
 import { CalendarDays, Search, SlidersHorizontal } from "@lucide/vue";
 import EmptyState from "../../Components/EmptyState.vue";
 import ApplyAction from "../../Components/Events/ApplyAction.vue";
@@ -118,11 +118,6 @@ const chipOff = "border-line bg-surface text-fg hover:bg-surface-muted";
 function clearFilters() {
     search.value = "";
     router.get("/events", {}, { preserveScroll: true, replace: true });
-}
-
-// Laravel's page labels contain HTML entities ("&laquo; Previous").
-function pageLabel(label) {
-    return label.replace("&laquo;", "‹").replace("&raquo;", "›");
 }
 </script>
 
@@ -310,47 +305,46 @@ function pageLabel(label) {
                     {{ $t("events.index.clear_filters") }}
                 </button>
             </div>
-            <div class="grid gap-4 lg:grid-cols-2">
-                <CatalogEventCard
-                    v-for="event in events.data"
-                    :key="event.id"
-                    :event="event"
-                >
-                    <template #actions>
-                        <ApplyAction :event="event" />
-                    </template>
-                </CatalogEventCard>
-            </div>
-
-            <!-- Pages -->
-            <nav
-                v-if="events.last_page > 1"
-                class="flex flex-wrap justify-center gap-1"
-                :aria-label="$t('events.index.pages')"
+            <!-- Sprint 5 (U11): the next events join the list while scrolling; after three
+                 loads a button asks first, so the page never grows without end. -->
+            <InfiniteScroll
+                data="events"
+                :buffer="600"
+                :manual-after="3"
+                items-element="#event-cards"
+                class="space-y-4"
             >
-                <template v-for="link in events.links" :key="link.label">
-                    <Link
-                        v-if="link.url"
-                        :href="link.url"
-                        preserve-scroll
-                        class="min-w-9 rounded-control border px-3 py-1.5 text-center text-sm"
-                        :class="
-                            link.active
-                                ? 'border-primary bg-primary text-on-primary'
-                                : 'border-line bg-surface text-fg hover:bg-surface-muted'
-                        "
-                        :aria-current="link.active ? 'page' : undefined"
+                <div id="event-cards" class="grid gap-4 lg:grid-cols-2">
+                    <CatalogEventCard
+                        v-for="event in events.data"
+                        :key="event.id"
+                        :event="event"
                     >
-                        {{ pageLabel(link.label) }}
-                    </Link>
-                    <span
-                        v-else
-                        class="min-w-9 px-3 py-1.5 text-center text-sm text-fg-muted"
-                    >
-                        {{ pageLabel(link.label) }}
-                    </span>
+                        <template #actions>
+                            <ApplyAction :event="event" />
+                        </template>
+                    </CatalogEventCard>
+                </div>
+                <template #next="{ loading, fetch, hasMore, manualMode }">
+                    <div v-if="hasMore" class="flex justify-center">
+                        <button
+                            v-if="manualMode && !loading"
+                            type="button"
+                            class="inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted"
+                            @click="fetch"
+                        >
+                            {{ $t("events.index.show_more") }}
+                        </button>
+                        <p
+                            v-else-if="loading"
+                            class="text-sm text-fg-muted"
+                            role="status"
+                        >
+                            {{ $t("events.index.loading_more") }}
+                        </p>
+                    </div>
                 </template>
-            </nav>
+            </InfiniteScroll>
         </template>
 
         <EmptyState

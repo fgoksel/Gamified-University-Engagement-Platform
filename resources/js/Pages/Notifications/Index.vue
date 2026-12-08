@@ -28,6 +28,17 @@ function open(notification) {
         {},
         {
             preserveScroll: true,
+            // Sprint 5 (U11): read at once, before the server answers.
+            optimistic: (pageProps) => ({
+                notifications: {
+                    ...pageProps.notifications,
+                    data: pageProps.notifications.data.map((item) =>
+                        item.id === notification.id
+                            ? { ...item, read: true }
+                            : item,
+                    ),
+                },
+            }),
             onSuccess: () =>
                 notification.link && router.visit(notification.link),
         },
@@ -35,7 +46,22 @@ function open(notification) {
 }
 
 function markAllRead() {
-    router.post("/notifications/read-all", {}, { preserveScroll: true });
+    router.post(
+        "/notifications/read-all",
+        {},
+        {
+            preserveScroll: true,
+            optimistic: (pageProps) => ({
+                notifications: {
+                    ...pageProps.notifications,
+                    data: pageProps.notifications.data.map((item) => ({
+                        ...item,
+                        read: true,
+                    })),
+                },
+            }),
+        },
+    );
 }
 </script>
 
