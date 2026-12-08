@@ -17,6 +17,8 @@ import { fewPlacesLeft, myStatus, places } from "../../eventWords.js";
 // the "actions" slot.
 const props = defineProps({
     event: { type: Object, required: true },
+    // The event form's live preview (Sprint 5, U8): no link, the event does not exist yet.
+    preview: { type: Boolean, default: false },
 });
 
 // The student's own status in plain words (Task #94)
@@ -68,8 +70,10 @@ const status = computed(() => myStatus(props.event));
             </div>
 
             <h2 class="mt-1 text-base leading-snug font-semibold text-fg">
+                <span v-if="preview">{{ event.title }}</span>
                 <!-- The whole card opens the detail page; the link covers it. -->
                 <Link
+                    v-else
                     :href="`/events/${event.id}`"
                     prefetch
                     class="after:absolute after:inset-0 hover:underline focus-visible:outline-none"

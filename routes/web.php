@@ -19,6 +19,7 @@ use App\Http\Controllers\EventPointsImportController;
 use App\Http\Controllers\EventQrCodeController;
 use App\Http\Controllers\EventQrController;
 use App\Http\Controllers\EventStatusController;
+use App\Http\Controllers\EventTemplateController;
 use App\Http\Controllers\FirstStepsController;
 use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\LocaleController;
@@ -174,6 +175,11 @@ Route::middleware('auth')->group(function () {
                 ->name('events.create');
             Route::post('/events', [EventController::class, 'store'])
                 ->name('events.store');
+
+            // Sprint 5 (U8): an organiser's own event templates ("Save as template" on the form).
+            Route::post('/event-templates', [EventTemplateController::class, 'store'])->name('event-templates.store');
+            Route::delete('/event-templates/{template}', [EventTemplateController::class, 'destroy'])
+                ->whereNumber('template')->name('event-templates.destroy');
 
             // Making, drawing and revoking event QR codes (Tasks #45, #46). EventPolicy::manageQr checks the
             // qr_codes.manage capability at the owning topic.
