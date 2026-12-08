@@ -299,3 +299,13 @@
         animation: none !important;
     }
 }
+
+/* The hall screen's rotation (Sprint 5, U15): a bar that fills while one board shows. */
+@keyframes hall-progress {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
