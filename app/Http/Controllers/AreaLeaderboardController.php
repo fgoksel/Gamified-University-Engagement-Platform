@@ -9,6 +9,7 @@ use App\Models\Topic;
 use App\Models\User;
 use App\Services\AreaLeaderboards;
 use App\Services\LeaderboardStandings;
+use App\Services\NextEventSuggestion;
 use App\Services\OwnLeaderboards;
 use App\Services\RankingExplorer;
 use App\Services\TopicAccess;
@@ -107,10 +108,15 @@ class AreaLeaderboardController extends Controller
             return null;
         }
 
+        $standings = $this->standings->view($board, $user, $everyone);
+        $gap = $standings['you']['to_next'] ?? null;
+
         return [
             ...$this->boards->summary($board->loadMissing('topic:id,title')),
             'highlighted' => $this->boards->isHighlightedBy($user, $board),
-            'standings' => $this->standings->view($board, $user, $everyone),
+            'standings' => $standings,
+            // Sprint 5 (U14): the gap to the next place, turned into an event to apply to.
+            'suggestion' => $gap !== null ? app(NextEventSuggestion::class)->for($user, $board, (int) $gap) : null,
         ];
     }
 
