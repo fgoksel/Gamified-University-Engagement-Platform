@@ -5,6 +5,7 @@ import { Archive, Pencil, RotateCcw, Tags } from "@lucide/vue";
 import Btn from "../../Components/Topics/Btn.vue";
 import EmptyState from "../../Components/EmptyState.vue";
 import StatusChip from "../../Components/StatusChip.vue";
+import TagsPanel from "../../Components/Categories/TagsPanel.vue";
 import { t, tc } from "../../i18n.js";
 
 // The category list (Task #116, N6): categories may look fixed, but the list changes without a
@@ -19,6 +20,10 @@ const props = defineProps({
     // [{ value, label }]: the colours a category can have (App\Enums\CategoryColor)
     colors: { type: Array, required: true },
     nameMax: { type: Number, required: true },
+    // Tags and tag requests next to the categories (Task #175)
+    tags: { type: Array, default: () => [] },
+    tagRequests: { type: Array, default: () => [] },
+    tagNameMax: { type: Number, default: 255 },
 });
 
 // Written out in full so Tailwind finds them when it scans the code (tokens in app.css)
@@ -464,5 +469,11 @@ const usage = (category) =>
         >
             {{ $t("categories.page.add_the_first") }}
         </EmptyState>
+
+        <TagsPanel
+            :tags="tags"
+            :requests="tagRequests"
+            :name-max="tagNameMax"
+        />
     </div>
 </template>
