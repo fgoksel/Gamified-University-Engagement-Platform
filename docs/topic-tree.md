@@ -93,6 +93,17 @@ copy* on the Roles page starts a new role from any role's powers, for example "A
 The seeder adds a role only while no global role has that name, so running it again changes nothing.
 An existing database gets them with `php artisan db:seed --class=ReadyMadeRolesSeeder`.
 
+**Takes part in its own events (Task #172, rule 2 of 11 November, P8).** Every role has this box, ticked
+by default. A role that helps run events (any of Create events, Manage events, Manage applicants,
+Credit points, Manage event QR codes) with the box unticked keeps its holders out of the events of the
+area where they hold it and below: no points from them, whichever way points are given (`PointLedger::write`
+refuses with `helps_run`), and no applying (`EventPolicy::apply`). Their points everywhere else stay. The
+rule is `Powers::takesPartIn()`, checked against the area that runs the event. It is needed because powers
+add up from above: a Student role on the faculty still covers the course a tutor helps run. Unticking the
+box of a role in use asks first, like a change of powers. The ready-made Student tutor keeps the box
+ticked until the professor answers P8 (D04 lets tutors take part). The migration's rollback stops while
+any role has the box unticked.
+
 The **system admin** (the global `admin` account role) is for maintenance. An area admin does all
 of their area's work in the main app, never in the admin panel: the structure, roles, leaderboards,
 events, and the people. To add people they use the area's Access tab:

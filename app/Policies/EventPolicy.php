@@ -6,6 +6,7 @@ use App\Enums\Capability;
 use App\Models\Event;
 use App\Models\PointTransaction;
 use App\Models\User;
+use App\Services\Powers;
 use App\Services\TopicAccess;
 
 /**
@@ -85,7 +86,9 @@ class EventPolicy
         }
 
         return $this->announcedTo($user, $event)
-            && $this->access->holdsAt($user, Capability::EventsApply, $event->audienceTopic);
+            && $this->access->holdsAt($user, Capability::EventsApply, $event->audienceTopic)
+            // Someone who helps run the area's events without taking part does not apply (Task #172).
+            && app(Powers::class)->takesPartIn($user, $event);
     }
 
     public function manage(User $user, Event $event): bool

@@ -34,8 +34,22 @@ const form = useForm({
     scope_topic_id: props.isAdmin ? "" : (props.scopes[0]?.id ?? ""),
     capabilities: [...(start?.capabilities ?? ["topic.view"])],
     delegable: [...(start?.delegable ?? [])],
+    // Task #172: whether holders still earn points from the events where the role helps run them.
+    takes_part_in_own_events: start?.takes_part_in_own_events ?? true,
     acknowledge_affected: false,
 });
+
+// The box only matters for a role that helps run events (the organiser powers).
+const organiserPowers = [
+    "events.create",
+    "events.manage",
+    "applications.manage",
+    "points.credit",
+    "qr_codes.manage",
+];
+const runsEvents = computed(() =>
+    form.capabilities.some((value) => organiserPowers.includes(value)),
+);
 
 onMounted(async () => {
     if (editing.value) {
@@ -56,7 +70,9 @@ const powerChanged = computed(
         (JSON.stringify([...form.capabilities].sort()) !==
             JSON.stringify([...props.role.capabilities].sort()) ||
             JSON.stringify([...form.delegable].sort()) !==
-                JSON.stringify([...props.role.delegable].sort())),
+                JSON.stringify([...props.role.delegable].sort()) ||
+            form.takes_part_in_own_events !==
+                (props.role.takes_part_in_own_events ?? true)),
 );
 const needsAcknowledge = computed(
     () => powerChanged.value && usage.value?.assignments > 0,
@@ -296,6 +312,27 @@ function submit() {
                     {{ form.errors.scope_topic_id }}
                 </p>
             </fieldset>
+
+            <!-- Rule 2 of 11 November (Task #172): a tutor's role can keep them out of the points of the events they help run -->
+            <label
+                v-if="runsEvents"
+                class="flex gap-3 rounded-control border border-line p-3 text-sm"
+                data-test="takes-part"
+            >
+                <input
+                    v-model="form.takes_part_in_own_events"
+                    type="checkbox"
+                    class="mt-1 size-4 shrink-0"
+                />
+                <span>
+                    <span class="font-medium text-fg">{{
+                        $t("areas.role_form.takes_part")
+                    }}</span>
+                    <span class="mt-0.5 block text-fg-muted">{{
+                        $t("areas.role_form.takes_part_hint")
+                    }}</span>
+                </span>
+            </label>
 
             <label
                 v-if="needsAcknowledge"

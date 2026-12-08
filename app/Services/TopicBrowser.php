@@ -537,6 +537,7 @@ class TopicBrowser
             'description' => $role->description,
             'capabilities' => $role->capabilityList(),
             'delegable' => $role->delegableList(),
+            'takes_part_in_own_events' => $role->takes_part_in_own_events ?? true,
             'archived' => $role->isArchived(),
             'global' => $role->isGlobal(),
         ];
