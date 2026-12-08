@@ -4,6 +4,7 @@ use App\Http\Controllers\AppearanceController;
 use App\Http\Controllers\ApplicantController;
 use App\Http\Controllers\AreaLeaderboardController;
 use App\Http\Controllers\Auth\ChangePasswordController;
+use App\Http\Controllers\Auth\ConfirmPasswordController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\SetPasswordController;
@@ -96,6 +97,13 @@ Route::middleware('auth')->group(function () {
 
     // Everything below needs a permanent password first.
     Route::middleware('password.changed')->group(function () {
+        // Sprint 5 (U28): confirm the password before adding or removing a passkey, for every
+        // signed-in person. The package laravel/passkeys registers the passkey routes themselves
+        // (/passkeys/..., /user/passkeys); Laravel's password.confirm middleware sends people here.
+        Route::get('/confirm-password', [ConfirmPasswordController::class, 'show'])->name('password.confirm');
+        Route::post('/confirm-password', [ConfirmPasswordController::class, 'store'])
+            ->middleware('throttle:6,1')->name('password.confirm.store');
+
         // Home page: students get their home page (Task #92), teachers the Leaderboard
         // (UC-1.2) until #54/#89. No role check here on purpose:
         // refused visits are redirected to "/", so it must open for every user.

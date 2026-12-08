@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Passkeys\Passkey;
 
 /**
  * Profile Settings page of teachers and students, with three sections:
@@ -37,6 +38,16 @@ class ProfileController extends Controller
                 'major' => $user->major,
                 'yearOfStudy' => $user->year_of_study,
             ],
+            // Passkeys (Sprint 5, U28), newest first, and whether the password was typed lately
+            // (adding or removing one asks for it otherwise).
+            'passkeys' => $user->passkeys()->latest()->get()->map(fn (Passkey $passkey) => [
+                'id' => $passkey->id,
+                'name' => $passkey->name,
+                'authenticator' => $passkey->authenticator,
+                'created' => $passkey->created_at?->translatedFormat('j M Y'),
+                'last_used' => $passkey->last_used_at?->translatedFormat('j M Y'),
+            ])->all(),
+            'passwordConfirmed' => time() - (int) $request->session()->get('auth.password_confirmed_at', 0) < (int) config('auth.password_timeout', 10800),
             // Which kinds of message also come by e-mail (Sprint 5, U16).
             'mailChoices' => collect(User::MAIL_TYPES)->mapWithKeys(fn (string $type) => [$type => $user->wantsMail($type)])->all(),
             // The personal calendar feed (Sprint 5, U17): its link while it is on.

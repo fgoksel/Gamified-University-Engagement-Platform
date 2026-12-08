@@ -4,6 +4,7 @@ import BadgesSection from "../../Components/Profile/BadgesSection.vue";
 import CalendarSection from "../../Components/Profile/CalendarSection.vue";
 import LanguageSection from "../../Components/Profile/LanguageSection.vue";
 import NotificationsSection from "../../Components/Profile/NotificationsSection.vue";
+import PasskeysSection from "../../Components/Profile/PasskeysSection.vue";
 import PasswordSection from "../../Components/Profile/PasswordSection.vue";
 import ProfileDataSection from "../../Components/Profile/ProfileDataSection.vue";
 import { t } from "../../i18n.js";
@@ -19,6 +20,10 @@ defineProps({
     calendarFeed: { type: String, default: null },
     // Which kinds of message also come by e-mail (Sprint 5, U16): { reminders: true, ... }
     mailChoices: { type: Object, default: () => ({}) },
+    // Passkeys (Sprint 5, U28): [{ id, name, authenticator, created, last_used }]
+    passkeys: { type: Array, default: () => [] },
+    // The password was typed in the last three hours, so adding a passkey does not ask for it
+    passwordConfirmed: { type: Boolean, default: false },
 });
 </script>
 
@@ -34,5 +39,6 @@ defineProps({
         <LanguageSection />
         <AppearanceSection />
         <PasswordSection />
+        <PasskeysSection :passkeys="passkeys" :confirmed="passwordConfirmed" />
     </div>
 </template>

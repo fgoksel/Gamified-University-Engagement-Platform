@@ -99,6 +99,9 @@ class LoginController extends Controller
         }
 
         $request->session()->regenerate();
+        // They just typed their password: adding a passkey in the next three hours does not ask
+        // for it again (Sprint 5, U28).
+        $request->session()->passwordConfirmed();
 
         $user = $request->user();
 
