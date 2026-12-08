@@ -55,7 +55,7 @@ class StudentHomeTest extends TopicTestCase
         $this->student->forceFill(['neptun_code' => 'ANNA01'])->save();
         $this->assign($this->student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $this->course);
 
-        $this->organiser = $this->makeUser(UserRole::Teacher, 'Ivan Organiser');
+        $this->organiser = $this->runEvents($this->makeUser(UserRole::Teacher, 'Ivan Organiser'));
     }
 
     /**

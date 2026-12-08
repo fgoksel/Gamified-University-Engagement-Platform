@@ -108,204 +108,195 @@ Route::middleware('auth')->group(function () {
         // (UC-1.2) until #54/#89. No role check here on purpose:
         // refused visits are redirected to "/", so it must open for every user.
         Route::get('/', [LeaderboardController::class, 'index'])->name('home');
+        // Task #171: the organiser's day for someone who also earns points (their Home is the student Home).
+        Route::get('/today', [LeaderboardController::class, 'today'])->name('today');
 
-        // The event list and one event's page (Task #40) are open to every account type, the system
-        // admin included (Task #165, N1): what each person sees follows the catalog and EventPolicy::view,
-        // which let the system admin see every event. The other event pages stay with teachers and students.
+        // The event list and one event's page (Task #40) are open to everyone who signs in, the system
+        // admin included (Task #165, N1, Task #171): what each person sees follows the catalog and
+        // EventPolicy::view, which let the system admin see every event.
         Route::get('/events', [EventController::class, 'index'])
-            ->middleware('permission:events.view')
             ->name('events.index');
         Route::get('/events/{event}', [EventController::class, 'show'])
             ->whereNumber('event')
-            ->middleware('permission:events.view')
             ->name('events.show');
 
         // "Add to calendar" (Sprint 5, U17): the event as an .ics file, for whoever may see it
         Route::get('/events/{event}/calendar', [EventCalendarController::class, 'show'])
             ->whereNumber('event')
-            ->middleware('permission:events.view')
             ->name('events.calendar');
 
-        // Main menu of teachers and students (AppLayout sidebar)
-        Route::middleware('role:teacher|student')->group(function () {
-            // Student Home: close the first-steps list for good (Sprint 5, U23)
-            Route::post('/home/first-steps/dismiss', [FirstStepsController::class, 'dismiss'])
-                ->name('home.first-steps.dismiss');
+        // The pages of everyone who signs in (Task #171): what each person may do follows the
+        // powers of their roles on areas, checked by the policies and controllers, not an account type.
+        // Student Home: close the first-steps list for good (Sprint 5, U23)
+        Route::post('/home/first-steps/dismiss', [FirstStepsController::class, 'dismiss'])
+            ->name('home.first-steps.dismiss');
 
-            // Sprint 5 (U26): a student's own points goal for the semester.
-            Route::put('/home/goal', [SemesterGoalController::class, 'store'])->name('home.goal.store');
-            Route::delete('/home/goal', [SemesterGoalController::class, 'destroy'])->name('home.goal.destroy');
+        // Sprint 5 (U26): a student's own points goal for the semester.
+        Route::put('/home/goal', [SemesterGoalController::class, 'store'])->name('home.goal.store');
+        Route::delete('/home/goal', [SemesterGoalController::class, 'destroy'])->name('home.goal.destroy');
 
-            // Student apply to an event (Task #39, UC-2.3)
-            Route::post('/events/{event}/apply', [EventApplicationController::class, 'store'])
-                ->middleware('permission:events.apply')
-                ->name('events.apply');
+        // Student apply to an event (Task #39, UC-2.3)
+        Route::post('/events/{event}/apply', [EventApplicationController::class, 'store'])
+            ->name('events.apply');
 
-            // Student undo straight after applying (Task #94)
-            Route::post('/events/{event}/apply/undo', [EventApplicationController::class, 'undo'])
-                ->middleware('permission:events.apply')
-                ->name('events.apply.undo');
+        // Student undo straight after applying (Task #94)
+        Route::post('/events/{event}/apply/undo', [EventApplicationController::class, 'undo'])
+            ->name('events.apply.undo');
 
-            // Student withdraw from an event (Task #50, UC-2.3)
-            Route::post('/events/{event}/withdraw', [EventApplicationController::class, 'withdraw'])
-                ->middleware('permission:events.apply')
-                ->name('events.withdraw');
+        // Student withdraw from an event (Task #50, UC-2.3)
+        Route::post('/events/{event}/withdraw', [EventApplicationController::class, 'withdraw'])
+            ->name('events.withdraw');
 
-            // Organizer: applicants list and selection (Task #41, UC-1.6)
-            Route::get('/events/{event}/applicants', [ApplicantController::class, 'index'])
-                ->middleware('permission:applications.manage')
-                ->name('events.applicants');
-            Route::post('/events/{event}/applicants/select', [ApplicantController::class, 'select'])
-                ->middleware('permission:applications.manage')
-                ->name('events.applicants.select');
-            Route::post('/events/{event}/applicants/{application}/reject', [ApplicantController::class, 'reject'])
-                ->middleware('permission:applications.manage')
-                ->name('events.applicants.reject');
-            // Sprint 5 (U19): the list as a CSV file, and one e-mail to every accepted student.
-            Route::get('/events/{event}/applicants/export', [ApplicantController::class, 'export'])
-                ->middleware('permission:applications.manage')
-                ->name('events.applicants.export');
-            Route::post('/events/{event}/applicants/email', [ApplicantController::class, 'email'])
-                ->middleware(['permission:applications.manage', 'throttle:20,1'])
-                ->name('events.applicants.email');
+        // Organizer: applicants list and selection (Task #41, UC-1.6)
+        Route::get('/events/{event}/applicants', [ApplicantController::class, 'index'])
+            ->name('events.applicants');
+        Route::post('/events/{event}/applicants/select', [ApplicantController::class, 'select'])
+            ->name('events.applicants.select');
+        Route::post('/events/{event}/applicants/{application}/reject', [ApplicantController::class, 'reject'])
+            ->name('events.applicants.reject');
+        // Sprint 5 (U19): the list as a CSV file, and one e-mail to every accepted student.
+        Route::get('/events/{event}/applicants/export', [ApplicantController::class, 'export'])
+            ->name('events.applicants.export');
+        Route::post('/events/{event}/applicants/email', [ApplicantController::class, 'email'])
+            ->middleware('throttle:20,1')
+            ->name('events.applicants.email');
 
-            // Organizer: QR Passport scanner and attendance crediting (Task #43, UC-1.7)
-            Route::get('/events/{event}/scan', [EventCreditController::class, 'showScan'])
-                ->name('events.scan');
-            Route::post('/events/{event}/credit', [EventCreditController::class, 'credit'])
-                ->name('events.credit');
+        // Organizer: QR Passport scanner and attendance crediting (Task #43, UC-1.7)
+        Route::get('/events/{event}/scan', [EventCreditController::class, 'showScan'])
+            ->name('events.scan');
+        Route::post('/events/{event}/credit', [EventCreditController::class, 'credit'])
+            ->name('events.credit');
 
-            // Organizer: give an event's points to an imported list of students (Task #85).
-            // EventPolicy::credit is checked in the controller, like the routes above.
-            Route::get('/events/{event}/points-import', [EventPointsImportController::class, 'show'])
-                ->whereNumber('event')->name('events.points-import');
-            Route::post('/events/{event}/points-import/preview', [EventPointsImportController::class, 'preview'])
-                ->whereNumber('event')->name('events.points-import.preview');
-            Route::post('/events/{event}/points-import', [EventPointsImportController::class, 'store'])
-                ->whereNumber('event')->name('events.points-import.store');
+        // Organizer: give an event's points to an imported list of students (Task #85).
+        // EventPolicy::credit is checked in the controller, like the routes above.
+        Route::get('/events/{event}/points-import', [EventPointsImportController::class, 'show'])
+            ->whereNumber('event')->name('events.points-import');
+        Route::post('/events/{event}/points-import/preview', [EventPointsImportController::class, 'preview'])
+            ->whereNumber('event')->name('events.points-import.preview');
+        Route::post('/events/{event}/points-import', [EventPointsImportController::class, 'store'])
+            ->whereNumber('event')->name('events.points-import.store');
 
-            // Event Form: create an event as a draft or publish it (Task #38, UC-1.3)
-            // Creating events follows the events.create capability at a topic (Task #65),
-            // checked in the controller and the form request, not an account-wide permission.
-            Route::get('/events/create', [EventController::class, 'create'])
-                ->name('events.create');
-            Route::post('/events', [EventController::class, 'store'])
-                ->name('events.store');
+        // Event Form: create an event as a draft or publish it (Task #38, UC-1.3)
+        // Creating events follows the events.create capability at a topic (Task #65),
+        // checked in the controller and the form request, not an account-wide permission.
+        Route::get('/events/create', [EventController::class, 'create'])
+            ->name('events.create');
+        Route::post('/events', [EventController::class, 'store'])
+            ->name('events.store');
 
-            // Sprint 5 (U8): an organiser's own event templates ("Save as template" on the form).
-            Route::post('/event-templates', [EventTemplateController::class, 'store'])->name('event-templates.store');
-            Route::delete('/event-templates/{template}', [EventTemplateController::class, 'destroy'])
-                ->whereNumber('template')->name('event-templates.destroy');
+        // Sprint 5 (U8): an organiser's own event templates ("Save as template" on the form).
+        Route::post('/event-templates', [EventTemplateController::class, 'store'])->name('event-templates.store');
+        Route::delete('/event-templates/{template}', [EventTemplateController::class, 'destroy'])
+            ->whereNumber('template')->name('event-templates.destroy');
 
-            // Making, drawing and revoking event QR codes (Tasks #45, #46). EventPolicy::manageQr checks the
-            // qr_codes.manage capability at the owning topic.
-            Route::post('/events/{event}/qr-tokens', [EventQrController::class, 'store'])
-                ->whereNumber('event')->name('events.qr.store');
-            Route::get('/events/{event}/qr-tokens/{token}/image.{format}', [EventQrController::class, 'image'])
-                ->whereNumber(['event', 'token'])->whereIn('format', ['svg', 'png'])->name('events.qr.image');
-            Route::post('/events/{event}/qr-tokens/{token}/revoke', [EventQrController::class, 'revoke'])
-                ->whereNumber(['event', 'token'])->name('events.qr.revoke');
+        // Making, drawing and revoking event QR codes (Tasks #45, #46). EventPolicy::manageQr checks the
+        // qr_codes.manage capability at the owning topic.
+        Route::post('/events/{event}/qr-tokens', [EventQrController::class, 'store'])
+            ->whereNumber('event')->name('events.qr.store');
+        Route::get('/events/{event}/qr-tokens/{token}/image.{format}', [EventQrController::class, 'image'])
+            ->whereNumber(['event', 'token'])->whereIn('format', ['svg', 'png'])->name('events.qr.image');
+        Route::post('/events/{event}/qr-tokens/{token}/revoke', [EventQrController::class, 'revoke'])
+            ->whereNumber(['event', 'token'])->name('events.qr.revoke');
 
-            // Live attendance check-in (Task #80): the code that changes every few seconds. EventPolicy::manageQr
-            // is checked in the service; students only ask whether check-in is open.
-            Route::prefix('events/{event}/checkin')->whereNumber('event')->name('events.checkin.')->group(function () {
-                Route::get('/', [EventCheckinController::class, 'state'])->name('state');
-                Route::post('/open', [EventCheckinController::class, 'open'])->name('open');
-                Route::post('/pause', [EventCheckinController::class, 'pause'])->name('pause');
-                Route::post('/stop', [EventCheckinController::class, 'stop'])->name('stop');
-                Route::get('/image.svg', [EventCheckinController::class, 'image'])->name('image');
+        // Live attendance check-in (Task #80): the code that changes every few seconds. EventPolicy::manageQr
+        // is checked in the service; students only ask whether check-in is open.
+        Route::prefix('events/{event}/checkin')->whereNumber('event')->name('events.checkin.')->group(function () {
+            Route::get('/', [EventCheckinController::class, 'state'])->name('state');
+            Route::post('/open', [EventCheckinController::class, 'open'])->name('open');
+            Route::post('/pause', [EventCheckinController::class, 'pause'])->name('pause');
+            Route::post('/stop', [EventCheckinController::class, 'stop'])->name('stop');
+            Route::get('/image.svg', [EventCheckinController::class, 'image'])->name('image');
 
-                // The organiser's full-screen "Show attendance QR" view (Task #81), and the card's button
-                // that opens check-in and goes there.
-                Route::get('/screen', [EventCheckinController::class, 'screen'])->name('screen');
-                Route::post('/screen', [EventCheckinController::class, 'openScreen'])->name('screen.open');
-            });
-            Route::get('/events/{event}/checkin/status', [EventCheckinController::class, 'status'])
-                ->whereNumber('event')->middleware('permission:events.view')->name('events.checkin.status');
-
-            // The organiser's QR page: make, print and withdraw printed single-use slips (Tasks #44, #84).
-            // A batch prints on its own; "earlier" is the slips made before batches.
-            Route::prefix('events/{event}/qr-codes')->whereNumber('event')->name('events.qr-codes.')->group(function () {
-                Route::get('/', [EventQrCodeController::class, 'index'])->name('index');
-                Route::post('/', [EventQrCodeController::class, 'store'])->name('store');
-                Route::post('/{token}/revoke', [EventQrCodeController::class, 'revoke'])->whereNumber('token')->name('revoke');
-                Route::get('/print/{batch}', [EventQrCodeController::class, 'print'])
-                    ->where('batch', '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|earlier')->name('print');
-            });
-
-            // Edit an event after it was created (Task #68, UC-1.3). EventPolicy::update checks
-            // the capability at the owning topic; EventEditor decides which fields are open.
-            Route::get('/events/{event}/edit', [EventEditController::class, 'edit'])
-                ->whereNumber('event')->name('events.edit');
-            Route::put('/events/{event}', [EventEditController::class, 'update'])
-                ->whereNumber('event')->name('events.update');
-
-            // The badge of an event (Task #103, N10), made, changed and removed by whoever may edit the
-            // event. EventPolicy::update is checked in the form request and the controller.
-            Route::put('/events/{event}/badge', [EventBadgeController::class, 'update'])
-                ->whereNumber('event')->name('events.badge.update');
-            Route::delete('/events/{event}/badge', [EventBadgeController::class, 'destroy'])
-                ->whereNumber('event')->name('events.badge.destroy');
-
-            // Lifecycle actions on "Organized by me" (Task #37, UC-1.3). EventPolicy::manage
-            // checks the events.manage capability at the owning topic (Task #65).
-            Route::prefix('events/{event}')->whereNumber('event')->group(function () {
-                Route::post('/publish', [EventStatusController::class, 'publish'])->name('events.publish');
-                Route::post('/hold', [EventStatusController::class, 'hold'])->name('events.hold');
-                Route::post('/restore', [EventStatusController::class, 'restore'])->name('events.restore');
-                Route::post('/cancel', [EventStatusController::class, 'cancel'])->name('events.cancel');
-                Route::delete('/', [EventStatusController::class, 'destroy'])->name('events.destroy');
-            });
-
-            // In-app notifications, e.g. "You were selected for ..." (Task #53)
-            Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
-            Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
-            Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])
-                ->whereUuid('notification')->name('notifications.read');
-
-            // Teacher: events I organize (UC-1.3). Student: events I applied to (UC-2.3).
-            Route::get('/my-events', [EventController::class, 'mine'])->name('events.mine');
-
-            // Teacher topic tag requests (UC-1.9, Task #47)
-            Route::get('/topic-tag-requests', [TopicTagRequestController::class, 'index'])
-                ->middleware('permission:topic_tags.request')
-                ->name('topic-tag-requests.index');
-            Route::post('/topic-tag-requests', [TopicTagRequestController::class, 'store'])
-                ->middleware('permission:topic_tags.request')
-                ->name('topic-tag-requests.store');
-
-            // Students redeem attendance QR codes (UC-2.3). Opening a code only shows the
-            // page; points are given by the POST, which is limited per student.
-            Route::middleware('permission:qr_codes.redeem')->group(function () {
-                // The student's QR passport, shown to an organiser's "Scan attendance" (Task #52)
-                Route::get('/passport', [PassportController::class, 'show'])->name('passport');
-                Route::get('/scan', [ScanController::class, 'show'])->name('scan');
-                Route::get('/qr/redeem/{code}', [ScanController::class, 'show'])
-                    ->where('code', '[A-Za-z0-9.]+')->name('qr.show');
-                Route::post('/qr/redeem', [ScanController::class, 'redeem'])
-                    ->middleware('throttle:qr-redeem')->name('qr.redeem');
-            });
-
-            // Sprint 5 (U24, U25, P4): the semester recap and the activity summary to print.
-            Route::get('/recap', [RecapController::class, 'recap'])->name('recap');
-            Route::get('/activity-summary', [RecapController::class, 'summary'])->name('activity-summary');
-            Route::put('/activity-summary/{event}/reflection', [RecapController::class, 'reflect'])
-                ->whereNumber('event')->name('activity-summary.reflect');
-
-            // Sprint 5 (U13): the badges won and the ones still to win.
-            Route::get('/badges', [BadgeGalleryController::class, 'index'])->name('badges.index');
-
-            // Profile Settings: profile data, change password, appearance
-            Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-            Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
-            Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
-            Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
-            // Sprint 5 (U16): which kinds of message also come by e-mail.
-            Route::put('/profile/notifications', [ProfileController::class, 'updateNotifications'])->name('profile.notifications.update');
-            // Sprint 5 (U17): make a new calendar feed link, or turn the feed off.
-            Route::post('/profile/calendar-feed', [EventCalendarController::class, 'renew'])->name('profile.calendar.renew');
-            Route::delete('/profile/calendar-feed', [EventCalendarController::class, 'disable'])->name('profile.calendar.disable');
+            // The organiser's full-screen "Show attendance QR" view (Task #81), and the card's button
+            // that opens check-in and goes there.
+            Route::get('/screen', [EventCheckinController::class, 'screen'])->name('screen');
+            Route::post('/screen', [EventCheckinController::class, 'openScreen'])->name('screen.open');
         });
+        Route::get('/events/{event}/checkin/status', [EventCheckinController::class, 'status'])
+            ->whereNumber('event')->name('events.checkin.status');
+
+        // The organiser's QR page: make, print and withdraw printed single-use slips (Tasks #44, #84).
+        // A batch prints on its own; "earlier" is the slips made before batches.
+        Route::prefix('events/{event}/qr-codes')->whereNumber('event')->name('events.qr-codes.')->group(function () {
+            Route::get('/', [EventQrCodeController::class, 'index'])->name('index');
+            Route::post('/', [EventQrCodeController::class, 'store'])->name('store');
+            Route::post('/{token}/revoke', [EventQrCodeController::class, 'revoke'])->whereNumber('token')->name('revoke');
+            Route::get('/print/{batch}', [EventQrCodeController::class, 'print'])
+                ->where('batch', '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|earlier')->name('print');
+        });
+
+        // Edit an event after it was created (Task #68, UC-1.3). EventPolicy::update checks
+        // the capability at the owning topic; EventEditor decides which fields are open.
+        Route::get('/events/{event}/edit', [EventEditController::class, 'edit'])
+            ->whereNumber('event')->name('events.edit');
+        Route::put('/events/{event}', [EventEditController::class, 'update'])
+            ->whereNumber('event')->name('events.update');
+
+        // The badge of an event (Task #103, N10), made, changed and removed by whoever may edit the
+        // event. EventPolicy::update is checked in the form request and the controller.
+        Route::put('/events/{event}/badge', [EventBadgeController::class, 'update'])
+            ->whereNumber('event')->name('events.badge.update');
+        Route::delete('/events/{event}/badge', [EventBadgeController::class, 'destroy'])
+            ->whereNumber('event')->name('events.badge.destroy');
+
+        // Lifecycle actions on "Organized by me" (Task #37, UC-1.3). EventPolicy::manage
+        // checks the events.manage capability at the owning topic (Task #65).
+        Route::prefix('events/{event}')->whereNumber('event')->group(function () {
+            Route::post('/publish', [EventStatusController::class, 'publish'])->name('events.publish');
+            Route::post('/hold', [EventStatusController::class, 'hold'])->name('events.hold');
+            Route::post('/restore', [EventStatusController::class, 'restore'])->name('events.restore');
+            Route::post('/cancel', [EventStatusController::class, 'cancel'])->name('events.cancel');
+            Route::delete('/', [EventStatusController::class, 'destroy'])->name('events.destroy');
+        });
+
+        // In-app notifications, e.g. "You were selected for ..." (Task #53)
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])
+            ->whereUuid('notification')->name('notifications.read');
+
+        // Teacher: events I organize (UC-1.3). Student: events I applied to (UC-2.3).
+        Route::get('/my-events', [EventController::class, 'mine'])->name('events.mine');
+
+        // Teacher topic tag requests (UC-1.9, Task #47)
+        Route::get('/topic-tag-requests', [TopicTagRequestController::class, 'index'])
+            ->middleware('power:organises')
+            ->name('topic-tag-requests.index');
+        Route::post('/topic-tag-requests', [TopicTagRequestController::class, 'store'])
+            ->middleware('power:organises')
+            ->name('topic-tag-requests.store');
+
+        // Students redeem attendance QR codes (UC-2.3). Opening a code only shows the
+        // page; points are given by the POST, which is limited per student.
+        Route::middleware('power:earns-points')->group(function () {
+            // The student's QR passport, shown to an organiser's "Scan attendance" (Task #52)
+            Route::get('/passport', [PassportController::class, 'show'])->name('passport');
+            Route::get('/scan', [ScanController::class, 'show'])->name('scan');
+            Route::get('/qr/redeem/{code}', [ScanController::class, 'show'])
+                ->where('code', '[A-Za-z0-9.]+')->name('qr.show');
+            Route::post('/qr/redeem', [ScanController::class, 'redeem'])
+                ->middleware('throttle:qr-redeem')->name('qr.redeem');
+        });
+
+        // Sprint 5 (U24, U25, P4): the semester recap and the activity summary to print.
+        Route::get('/recap', [RecapController::class, 'recap'])->name('recap');
+        Route::get('/activity-summary', [RecapController::class, 'summary'])->name('activity-summary');
+        Route::put('/activity-summary/{event}/reflection', [RecapController::class, 'reflect'])
+            ->whereNumber('event')->name('activity-summary.reflect');
+
+        // Sprint 5 (U13): the badges won and the ones still to win.
+        Route::get('/badges', [BadgeGalleryController::class, 'index'])->name('badges.index');
+
+        // Profile Settings: profile data, change password, appearance
+        Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+        Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
+        Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
+        Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
+        // Sprint 5 (U16): which kinds of message also come by e-mail.
+        Route::put('/profile/notifications', [ProfileController::class, 'updateNotifications'])->name('profile.notifications.update');
+        // Sprint 5 (U17): make a new calendar feed link, or turn the feed off.
+        Route::post('/profile/calendar-feed', [EventCalendarController::class, 'renew'])->name('profile.calendar.renew');
+        Route::delete('/profile/calendar-feed', [EventCalendarController::class, 'disable'])->name('profile.calendar.disable');
 
         // Topics: the explorer, reusable roles and role assignments. Open to every
         // signed-in account: what a person sees and may do is decided per topic by

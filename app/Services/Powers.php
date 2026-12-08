@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
@@ -13,8 +12,8 @@ use App\Models\User;
  *
  * "Accounts, roles and admins" (11 November) describes people by the powers they hold on areas
  * instead of a fixed account type: someone earns points where they hold Earn points and organises
- * where they may create events, and can do both. Task #171 makes that change: earning points
- * comes from the power now. Screens and services ask this class, never the account type.
+ * where they may run events, and can do both. Task #171 made that change: both answers come from
+ * the roles now. Screens and services ask this class, never the account type.
  */
 class Powers
 {
@@ -42,11 +41,16 @@ class Powers
     }
 
     /**
-     * Creates and runs events somewhere. Today: a teacher account.
+     * Runs events somewhere (Task #171): holds one of the powers that run events (create, manage,
+     * applicants, points, QR codes) on some area, through a role that has not ended. Read like
+     * earnsPoints().
      */
     public function organises(User $user): bool
     {
-        return $user->hasRole(UserRole::Teacher);
+        return RoleAssignment::query()->active()
+            ->where('user_id', $user->id)
+            ->whereIn('role_definition_id', RoleDefinition::query()->organising()->select('id'))
+            ->exists();
     }
 
     /**

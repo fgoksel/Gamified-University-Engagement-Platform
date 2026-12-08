@@ -556,7 +556,8 @@ class EventModerationTest extends EventTestCase
 
         // Only an event is asked about: creating events, and every other event, is as before.
         $this->assertTrue(Gate::forUser($this->organiser)->allows('create', Event::class));
-        $this->assertTrue(Gate::forUser($this->admin)->allows('create', Event::class));
+        // The system admin creates events only through a role of their own (Task #171).
+        $this->assertFalse(Gate::forUser($this->admin)->allows('create', Event::class));
         $this->assertTrue(Gate::forUser($this->organiser)->allows('manage', $live));
         $this->assertTrue(Gate::forUser($student)->allows('view', $live));
     }

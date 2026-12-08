@@ -37,6 +37,30 @@ abstract class TestCase extends BaseTestCase
         return $user;
     }
 
+    /**
+     * Make a person someone who runs events (Task #171), as the teacher account type did: a role
+     * with Create events on the top area, or on the area given, and nothing else.
+     */
+    protected function runEvents(User $user, ?Topic $at = null): User
+    {
+        $role = RoleDefinition::query()->where('name', 'Runs events')->whereNull('topic_id')->first()
+            ?? RoleDefinition::create([
+                'name' => 'Runs events',
+                'topic_id' => null,
+                'capabilities' => [Capability::EventsCreate->value],
+                'delegable' => [],
+            ]);
+
+        RoleAssignment::create([
+            'topic_id' => ($at ?? $this->topAreaForTests())->id,
+            'user_id' => $user->id,
+            'role_definition_id' => $role->id,
+            'started_at' => now(),
+        ]);
+
+        return $user;
+    }
+
     protected function earnsPointsRole(): RoleDefinition
     {
         return RoleDefinition::query()->where('name', 'Earns points')->whereNull('topic_id')->first()

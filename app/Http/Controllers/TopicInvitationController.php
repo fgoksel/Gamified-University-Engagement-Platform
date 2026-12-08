@@ -10,8 +10,7 @@ use App\Models\Topic;
 use App\Models\User;
 use App\Services\AreaInvitations;
 use App\Services\AssignmentService;
-use App\Services\OrganizerAccounts;
-use App\Services\StudentAccounts;
+use App\Services\PeopleAccounts;
 use App\Services\TopicAccess;
 use App\Services\TopicBrowser;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -19,17 +18,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * "Invite a person" on an area's Access tab (Task #104): an area admin adds one student or
- * organiser who has no account yet, without the admin panel (N1, 9 November). The account is
- * created the same way as there (StudentAccounts, OrganizerAccounts) and gets the chosen role at
- * the area and the ticked areas above, with the same rights as "Import students".
+ * "Invite a person" on an area's Access tab (Task #104): an area admin adds one person who has
+ * no account yet, without the admin panel (N1, 9 November). The account is created by
+ * PeopleAccounts, with no account type (Task #171), and gets the chosen role at the area and the
+ * ticked areas above, with the same rights as "Import students".
  *
  * Someone who already has an account with this e-mail gets no second one: they are given the
- * role instead, unless the account is deactivated. Inviting an organiser also needs "Give a role".
+ * role instead, unless the account is deactivated. A role that runs events also needs "Give a role".
  */
 class TopicInvitationController extends Controller
 {
@@ -51,8 +49,7 @@ class TopicInvitationController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255'],
-            'account_type' => ['required', Rule::in(['student', 'organiser'])],
-            'neptun_code' => ['nullable', 'required_if:account_type,student', 'string', 'regex:/^[A-Za-z0-9]{6}$/'],
+            'neptun_code' => ['nullable', 'string', 'regex:/^[A-Za-z0-9]{6}$/'],
             'role_definition_id' => ['required', 'integer'],
             'parent_topic_ids' => ['nullable', 'array'],
             'parent_topic_ids.*' => ['integer'],
@@ -60,26 +57,27 @@ class TopicInvitationController extends Controller
             'name.required' => __('areas.invite_flash.enter_the_name'),
             'email.required' => __('areas.invite_flash.enter_the_email'),
             'email.email' => __('areas.invite_flash.the_email_is_not_valid'),
-            'account_type.*' => __('areas.invite_flash.choose_the_account_type'),
-            'neptun_code.required_if' => __('areas.invite_flash.enter_the_neptun_code'),
             'neptun_code.regex' => __('areas.invite_flash.the_neptun_code_must'),
             'role_definition_id.required' => __('areas.import_flash.choose_a_role'),
         ]);
 
-        // An organiser creates and runs events: inviting one also needs "Give a role" here.
-        abort_if($data['account_type'] === 'organiser' && ! $this->invitations->mayInviteOrganisers($user, $topic), 403);
-
         [$role, $parents] = $this->importTargets($this->browser, $user, $topic, (int) $data['role_definition_id'], $data['parent_topic_ids'] ?? []);
+
+        // The role decides (Task #171): one that runs events also needs "Give a role" here.
+        abort_unless($this->invitations->mayInviteWith($user, $topic, $role), 403);
 
         $email = Str::lower(trim($data['email']));
         $neptun = filled($data['neptun_code'] ?? null) ? Str::upper(trim($data['neptun_code'])) : null;
         $existing = $this->existingAccount($email, $neptun);
+
+        // Someone who will apply to events or earn points is known by their Neptun code.
+        if ($existing === null && $neptun === null && AreaInvitations::needsNeptunCode($role)) {
+            throw ValidationException::withMessages(['neptun_code' => __('areas.invite_flash.enter_the_neptun_code')]);
+        }
         $semesterId = Semester::where('status', 'active')->orderByDesc('starts_at')->value('id');
 
         $person = DB::transaction(function () use ($data, $email, $neptun, $existing, $user, $topic, $role, $parents, $semesterId) {
-            $person = $existing ?? ($data['account_type'] === 'student'
-                ? app(StudentAccounts::class)->invite($data['name'], $email, $neptun)
-                : app(OrganizerAccounts::class)->invite($data['name'], $email, null, $neptun));
+            $person = $existing ?? app(PeopleAccounts::class)->invite($data['name'], $email, $neptun);
 
             foreach ([$topic, ...$parents] as $target) {
                 // At an area above, someone who already has the role there keeps it as it is.

@@ -165,6 +165,21 @@ class RoleDefinition extends Model
         );
     }
 
+    /**
+     * The roles that run events (organiserCapabilities(), Task #171), checked on the short list of
+     * roles like plainStudent().
+     *
+     * @param  Builder<RoleDefinition>  $query
+     */
+    public function scopeOrganising(Builder $query): void
+    {
+        $query->whereKey(
+            static::query()->get(['id', 'capabilities'])
+                ->filter(fn (RoleDefinition $role) => collect(self::organiserCapabilities())->contains(fn (Capability $capability) => $role->has($capability)))
+                ->modelKeys()
+        );
+    }
+
     public function isGlobal(): bool
     {
         return $this->topic_id === null;

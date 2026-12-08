@@ -8,9 +8,9 @@ use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
 use App\Models\Topic;
 use App\Models\User;
+use App\Notifications\AccountInvitationNotification;
 use App\Notifications\AddedToAreaNotification;
-use App\Notifications\OrganizerInvitationNotification;
-use App\Notifications\StudentInvitationNotification;
+use App\Services\Powers;
 use Filament\Notifications\DatabaseNotification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -21,7 +21,7 @@ use Inertia\Testing\AssertableInertia as Assert;
  * Task #104: an area admin adds people without the admin panel (N1, 9 November). "Import
  * students" creates the accounts that are missing when the file has Full Name and Email, and
  * "Invite a person" adds one student or organiser. Both create accounts the way the admin panel
- * does (StudentAccounts, OrganizerAccounts) and give the role with the rights of an import.
+ * does (PeopleAccounts) and give the role with the rights of an import.
  */
 class AreaAdminPeopleTest extends TopicTestCase
 {
@@ -96,7 +96,6 @@ class AreaAdminPeopleTest extends TopicTestCase
         return $this->actingAs($as ?? $this->areaAdmin)->post('/topics/'.($topic ?? $this->course)->id.'/invitations', [
             'name' => 'Nora New',
             'email' => 'nora.new@student.pte.hu',
-            'account_type' => 'student',
             'neptun_code' => 'nor001',
             'role_definition_id' => $this->student->id,
             'parent_topic_ids' => [],
@@ -139,16 +138,18 @@ class AreaAdminPeopleTest extends TopicTestCase
         $this->assertSame('bela.new@student.pte.hu', $bela->email);
         $this->assertSame('invited', $bela->status);
         $this->assertTrue($bela->must_change_password);
-        $this->assertTrue($bela->hasRole(UserRole::Student));
+        // No account type (Task #171): the role given here decides, and it earns points.
+        $this->assertSame([], $bela->getRoleNames()->all());
+        $this->assertTrue(app(Powers::class)->earnsPoints($bela));
         $this->assertTrue($bela->hasValidActivationToken());
         $this->assertTrue($bela->activation_token_expires_at->lte(now()->addHours(24)));
-        Notification::assertSentTo($bela, StudentInvitationNotification::class,
-            fn (StudentInvitationNotification $n) => $n->activationToken === $bela->activation_token && $n->expiresInHours === 24);
+        Notification::assertSentTo($bela, AccountInvitationNotification::class,
+            fn (AccountInvitationNotification $n) => $n->activationToken === $bela->activation_token && $n->expiresInHours === 24);
 
         // Both the existing and the new student are in the course and the ticked faculty.
         $this->assertSame(['Databases', 'Faculty of Informatics'], $this->placesOf($anna));
         $this->assertSame(['Databases', 'Faculty of Informatics'], $this->placesOf($bela));
-        Notification::assertNotSentTo($anna, StudentInvitationNotification::class);
+        Notification::assertNotSentTo($anna, AccountInvitationNotification::class);
 
         $result = $this->lastResult();
         $this->assertStringContainsString('2 student(s) now have the role "Student" in Databases.', $result);
@@ -219,9 +220,10 @@ class AreaAdminPeopleTest extends TopicTestCase
         $nora = User::where('email', 'nora.new@student.pte.hu')->firstOrFail();
         $this->assertSame('NOR001', $nora->neptun_code);
         $this->assertSame('invited', $nora->status);
-        $this->assertTrue($nora->hasRole(UserRole::Student));
+        $this->assertSame([], $nora->getRoleNames()->all());
+        $this->assertTrue(app(Powers::class)->earnsPoints($nora));
         $this->assertSame(['Databases', 'Faculty of Informatics'], $this->placesOf($nora));
-        Notification::assertSentTo($nora, StudentInvitationNotification::class);
+        Notification::assertSentTo($nora, AccountInvitationNotification::class);
 
         // The Access tab shows the person as invited.
         $this->actingAs($this->areaAdmin)->get("/topics/{$this->course->id}?tab=access")
@@ -236,7 +238,6 @@ class AreaAdminPeopleTest extends TopicTestCase
         $otto = [
             'name' => 'Otto Organiser',
             'email' => 'otto@pte.hu',
-            'account_type' => 'organiser',
             'neptun_code' => '',
             'role_definition_id' => $this->organiser->id,
         ];
@@ -258,10 +259,12 @@ class AreaAdminPeopleTest extends TopicTestCase
         $otto = User::where('email', 'otto@pte.hu')->firstOrFail();
         $this->assertNull($otto->neptun_code);
         $this->assertSame('invited', $otto->status);
-        $this->assertTrue($otto->hasRole(UserRole::Teacher));
-        $this->assertFalse($otto->hasRole(UserRole::Student));
+        // The Organiser role runs events and earns nothing (Task #171), without an account type.
+        $this->assertSame([], $otto->getRoleNames()->all());
+        $this->assertTrue(app(Powers::class)->organises($otto));
+        $this->assertFalse(app(Powers::class)->earnsPoints($otto));
         $this->assertSame(['Databases'], $this->placesOf($otto, $this->organiser));
-        Notification::assertSentTo($otto, OrganizerInvitationNotification::class);
+        Notification::assertSentTo($otto, AccountInvitationNotification::class);
     }
 
     public function test_a_student_needs_a_valid_neptun_code(): void
@@ -283,7 +286,7 @@ class AreaAdminPeopleTest extends TopicTestCase
         $this->assertSame(['Databases'], $this->placesOf($anna));
         $this->assertSame(1, User::where('neptun_code', 'ANNA01')->count());
         // No invitation, only the message that she has the role now (Task #176).
-        Notification::assertNotSentTo($anna, StudentInvitationNotification::class);
+        Notification::assertNotSentTo($anna, AccountInvitationNotification::class);
         Notification::assertSentToTimes($anna, AddedToAreaNotification::class, 1);
 
         // Asked again: they have it already.
@@ -389,9 +392,9 @@ class AreaAdminPeopleTest extends TopicTestCase
         $this->assertTrue($nora->activation_token_expires_at->gt(now()->addHours(23)));
         // The old link no longer finds the account.
         $this->assertNull(User::where('activation_token', $oldToken)->first());
-        Notification::assertSentToTimes($nora, StudentInvitationNotification::class, 2);
-        Notification::assertSentTo($nora, StudentInvitationNotification::class,
-            fn (StudentInvitationNotification $n) => $n->activationToken === $nora->activation_token && $n->expiresInHours === 24);
+        Notification::assertSentToTimes($nora, AccountInvitationNotification::class, 2);
+        Notification::assertSentTo($nora, AccountInvitationNotification::class,
+            fn (AccountInvitationNotification $n) => $n->activationToken === $nora->activation_token && $n->expiresInHours === 24);
     }
 
     public function test_a_resend_is_refused_for_an_active_account(): void
@@ -419,13 +422,13 @@ class AreaAdminPeopleTest extends TopicTestCase
 
         // An organiser's invitation also needs Give a role.
         $lead = $this->leadWhoMayGiveRoles();
-        $this->invite(['name' => 'Otto', 'email' => 'otto@pte.hu', 'account_type' => 'organiser', 'neptun_code' => '', 'role_definition_id' => $this->organiser->id], $lead)
+        $this->invite(['name' => 'Otto', 'email' => 'otto@pte.hu', 'neptun_code' => '', 'role_definition_id' => $this->organiser->id], $lead)
             ->assertSessionHasNoErrors();
         $otto = User::where('email', 'otto@pte.hu')->firstOrFail();
         $this->resend($otto)->assertRedirect('/');
         $this->resend($otto, $lead)->assertSessionHas('success');
-        Notification::assertSentToTimes($otto, OrganizerInvitationNotification::class, 2);
+        Notification::assertSentToTimes($otto, AccountInvitationNotification::class, 2);
 
-        Notification::assertSentToTimes($nora, StudentInvitationNotification::class, 1);
+        Notification::assertSentToTimes($nora, AccountInvitationNotification::class, 1);
     }
 }

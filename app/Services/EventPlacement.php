@@ -57,8 +57,12 @@ class EventPlacement
 
     public function mayOwn(User $user, Topic $topic): bool
     {
-        return ! $this->access->isHidden($topic)
-            && $this->access->can($user, self::CREATE_CAPABILITY, $topic);
+        // The system admin creates events only through a role of their own (Task #171).
+        $may = $this->access->isSystemAdmin($user)
+            ? $this->access->holdsThroughRole($user, self::CREATE_CAPABILITY, $topic)
+            : $this->access->can($user, self::CREATE_CAPABILITY, $topic);
+
+        return ! $this->access->isHidden($topic) && $may;
     }
 
     /**

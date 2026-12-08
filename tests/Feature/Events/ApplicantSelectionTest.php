@@ -356,7 +356,7 @@ class ApplicantSelectionTest extends TopicTestCase
         $event = $this->event();
         $this->teacher->update(['neptun_code' => 'TCH001']);
         // The organiser is also allowed to apply here, as a student would be (Task #65).
-        $this->assign($this->teacher, $this->role('Participant', [Capability::View, Capability::EventsView, Capability::EventsApply]), $this->course);
+        $this->assign($this->teacher, $this->role('Participant', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $this->course);
         $application = app(EventApplicationService::class)->apply($this->teacher, $event);
 
         $this->actingAs($this->teacher)

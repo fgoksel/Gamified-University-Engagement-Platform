@@ -127,14 +127,16 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference,
     }
 
     /**
-     * The people who create and run events (see App\Services\Powers). Today: the teacher accounts;
-     * Task #171 makes it the people who hold "Create events" somewhere.
+     * The people who run events (see App\Services\Powers): they hold a power that runs events on
+     * some area through a role that has not ended (Task #171).
      *
      * @param  Builder<User>  $query
      */
     public function scopeOrganising(Builder $query): void
     {
-        $query->role(UserRole::Teacher);
+        $query->whereIn('users.id', RoleAssignment::query()->active()
+            ->whereIn('role_definition_id', RoleDefinition::query()->organising()->select('id'))
+            ->select('user_id'));
     }
 
     /** The kinds of message a person may also get by e-mail, each with its own switch (Sprint 5, U16). */

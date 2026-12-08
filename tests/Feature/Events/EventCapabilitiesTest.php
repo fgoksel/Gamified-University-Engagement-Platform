@@ -164,9 +164,22 @@ class EventCapabilitiesTest extends TopicTestCase
         $this->assertFalse($this->can($labTeacher, 'credit'));
     }
 
-    public function test_system_admin_can_run_every_event(): void
+    public function test_the_system_admin_sees_every_event_and_runs_one_only_through_a_role(): void
     {
-        foreach (['staff', 'manage', 'credit', 'manageQr', 'manageApplicants', 'view'] as $ability) {
+        // Task #171: the flag gives sight of every event (N1) and the panel's moderation; the event
+        // work itself goes through a role, as for anyone else.
+        $this->assertTrue($this->can($this->admin, 'view'));
+        $this->assertTrue($this->can($this->admin, 'staff'));
+        foreach (['manage', 'credit', 'manageQr', 'manageApplicants'] as $ability) {
+            $this->assertFalse($this->can($this->admin, $ability), $ability);
+        }
+        $this->assertFalse(Gate::forUser($this->admin)->allows('create', Event::class));
+
+        $runs = [Capability::View, Capability::EventsView, Capability::EventsCreate, Capability::EventsManage, Capability::ApplicationsManage, Capability::PointsCredit, Capability::QrCodesManage];
+        $this->assign($this->admin, $this->role('Organiser', $runs), $this->course);
+        app()->forgetScopedInstances();
+
+        foreach (['manage', 'credit', 'manageQr', 'manageApplicants'] as $ability) {
             $this->assertTrue($this->can($this->admin, $ability), $ability);
         }
         $this->assertTrue(Gate::forUser($this->admin)->allows('create', Event::class));
@@ -211,7 +224,7 @@ class EventCapabilitiesTest extends TopicTestCase
 
     public function test_applying_needs_the_apply_capability_in_the_audience_and_a_neptun_code(): void
     {
-        $apply = $this->role('Applicant', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $apply = $this->role('Applicant', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
         $student = $this->student();
         $this->assign($student, $apply, $this->course);
         $this->assertTrue($this->can($student, 'apply'));

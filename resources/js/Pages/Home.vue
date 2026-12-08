@@ -1,4 +1,5 @@
 <script setup>
+import { usePowers } from "../composables/usePowers.js";
 import ChallengesPanel from "../Components/Leaderboards/ChallengesPanel.vue";
 import GoalRing from "../Components/Home/GoalRing.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
@@ -61,6 +62,8 @@ const props = defineProps({
 });
 
 const page = usePage();
+// Task #171: someone who also runs events gets a way to their organiser day.
+const { organises } = usePowers();
 
 const firstName = computed(() => props.name.split(" ")[0] ?? "");
 
@@ -154,6 +157,16 @@ const linkClass =
 
         <!-- First steps of a new student (Sprint 5, U23) -->
         <FirstSteps v-if="first_steps" :steps="first_steps" />
+        <!-- Task #171: someone who also runs events finds their day at /today -->
+        <Link
+            v-if="organises"
+            href="/today"
+            class="flex min-h-11 items-center justify-between gap-3 rounded-card border border-line bg-surface p-4 text-sm font-medium text-fg shadow-card hover:bg-surface-muted"
+            data-test="today-link"
+        >
+            {{ $t("home.today_link") }}
+            <span aria-hidden="true">→</span>
+        </Link>
         <!-- Sprint 5 (U26): the student's own goal for the semester -->
         <GoalRing v-if="goal" :goal="goal" />
         <ChallengesPanel v-if="challenges.length" :challenges="challenges" />

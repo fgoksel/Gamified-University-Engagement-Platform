@@ -29,8 +29,13 @@ class NavigationTest extends TestCase
     {
         $user = User::factory()->create()->assignRole($role);
 
-        // A student earns points (Task #171): the account type alone no longer says so.
-        return $role === UserRole::Student ? $this->earnPoints($user) : $user;
+        // A student earns points and a teacher runs events (Task #171): the account type alone
+        // no longer says so.
+        return match ($role) {
+            UserRole::Student => $this->earnPoints($user),
+            UserRole::Teacher => $this->runEvents($user),
+            default => $user,
+        };
     }
 
     /**
@@ -96,10 +101,12 @@ class NavigationTest extends TestCase
      */
     public static function teacherAndStudentPages(): array
     {
+        // Pages that need a power (Task #171): taking part, or running events.
         return [
             'my events' => ['/my-events'],
             'scanner' => ['/scan'],
-            'profile' => ['/profile'],
+            'passport' => ['/passport'],
+            'new event' => ['/events/create'],
         ];
     }
 
@@ -107,6 +114,15 @@ class NavigationTest extends TestCase
     public function test_admins_cannot_open_the_pages_of_teachers_and_students(string $url): void
     {
         $this->actingAs($this->userWithRole(UserRole::Admin))->get($url)->assertRedirect('/');
+    }
+
+    public function test_everyone_who_signs_in_opens_their_profile_the_system_admin_too(): void
+    {
+        // Task #171: the app's own pages are for everyone who signs in; the system admin adds a
+        // passkey there like anyone else.
+        $this->actingAs($this->userWithRole(UserRole::Admin))->get('/profile')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Profile/Edit'));
     }
 
     /**

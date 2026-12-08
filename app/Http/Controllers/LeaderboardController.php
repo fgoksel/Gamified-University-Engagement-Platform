@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Services\OrganiserToday;
 use App\Services\OwnLeaderboards;
 use App\Services\Powers;
@@ -28,6 +29,8 @@ class LeaderboardController extends Controller
             return Inertia::location('/admin');
         }
 
+        // Someone who earns points gets the student Home; someone who also runs events finds their
+        // day at /today, linked from Home (Task #171).
         if ($powers->earnsPoints($user)) {
             return Inertia::render('Home', [
                 'name' => $user->name,
@@ -36,16 +39,32 @@ class LeaderboardController extends Controller
             ]);
         }
 
-        // Teachers start on Today (Sprint 5, U2): the day's work, with their leaderboards below.
-        // The full leaderboard list stays at /leaderboards.
+        // People who run events start on Today (Sprint 5, U2): the day's work, with their
+        // leaderboards below. The full leaderboard list stays at /leaderboards.
         if ($powers->organises($user)) {
-            return Inertia::render('Teacher/Today', [
-                'name' => $user->name,
-                ...$today->for($user),
-                ...$own->for($user),
-            ]);
+            return $this->todayPage($user, $today, $own);
         }
 
         return Inertia::render('Leaderboard/Index', $own->for($user));
+    }
+
+    /**
+     * The organiser's day on its own address (Task #171), for someone who also earns points: their
+     * Home is the student Home, and this is the other half.
+     */
+    public function today(Request $request, OrganiserToday $today, OwnLeaderboards $own, Powers $powers): Response
+    {
+        abort_unless($powers->organises($request->user()), 403);
+
+        return $this->todayPage($request->user(), $today, $own);
+    }
+
+    private function todayPage(User $user, OrganiserToday $today, OwnLeaderboards $own): Response
+    {
+        return Inertia::render('Teacher/Today', [
+            'name' => $user->name,
+            ...$today->for($user),
+            ...$own->for($user),
+        ]);
     }
 }

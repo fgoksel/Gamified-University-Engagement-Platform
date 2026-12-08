@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsurePasswordIsChanged;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RequirePower;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -36,6 +37,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'role_or_permission' => RoleOrPermissionMiddleware::class,
             // Temporary password must be changed first (UC-2.1)
             'password.changed' => EnsurePasswordIsChanged::class,
+            // Task #171: a route for people who earn points, or who run events (App\Services\Powers).
+            'power' => RequirePower::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

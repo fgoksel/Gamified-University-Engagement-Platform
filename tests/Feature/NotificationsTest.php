@@ -31,7 +31,8 @@ class NotificationsTest extends TestCase
         $student = User::factory()->create(['status' => 'active', 'must_change_password' => false]);
         $student->assignRole(UserRole::Student);
 
-        return $student;
+        // A student earns points (Task #171): the account type alone no longer says so.
+        return $this->earnPoints($student);
     }
 
     private int $minute = 0;
@@ -156,14 +157,15 @@ class NotificationsTest extends TestCase
         $this->assertSame(1, $other->unreadNotifications()->count());
     }
 
-    public function test_guests_and_admins_cannot_use_the_page(): void
+    public function test_guests_cannot_use_the_page_and_everyone_who_signs_in_can(): void
     {
         $this->get('/notifications')->assertRedirect('/login');
         $this->post('/notifications/read-all')->assertRedirect('/login');
 
+        // The app's pages are for everyone who signs in (Task #171), the system admin included.
         $admin = User::factory()->create(['status' => 'active', 'must_change_password' => false]);
         $admin->assignRole(UserRole::Admin);
-        $this->actingAs($admin)->get('/notifications')->assertRedirect();
+        $this->actingAs($admin)->get('/notifications')->assertOk();
     }
 
     public function test_an_empty_page_is_fine(): void

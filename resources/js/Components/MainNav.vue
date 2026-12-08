@@ -2,17 +2,20 @@
 import { computed } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import NavLink from "./NavLink.vue";
-import { navigation } from "../navigation.js";
-import { useRole } from "../composables/useRole.js";
+import { menuFor } from "../navigation.js";
+import { usePowers } from "../composables/usePowers.js";
 
 const page = usePage();
-const { role } = useRole();
+const { earnsPoints, organises, isSystemAdmin } = usePowers();
 
-// Items marked "needs" show only when the backend says this person has topics
+// The menu follows what the person may do (Task #171). Items marked "needs" show only when the
+// backend says this person has topics.
 const items = computed(() =>
-    (navigation[role.value] ?? []).filter(
-        (item) => !item.needs || page.props.topics?.[item.needs],
-    ),
+    menuFor({
+        earnsPoints: earnsPoints.value,
+        organises: organises.value,
+        isSystemAdmin: isSystemAdmin.value,
+    }).filter((item) => !item.needs || page.props.topics?.[item.needs]),
 );
 
 // Current path without the query string, e.g. "/events?page=2" -> "/events"

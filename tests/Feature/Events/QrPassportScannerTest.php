@@ -13,6 +13,7 @@ use App\Models\TopicTag;
 use App\Models\User;
 use App\Services\EventCreditService;
 use App\Services\QrPassport;
+use Illuminate\Auth\Access\AuthorizationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Topics\TopicTestCase;
 
@@ -207,12 +208,22 @@ class QrPassportScannerTest extends TopicTestCase
             ]);
     }
 
-    public function test_system_admin_is_authorized_at_service_level(): void
+    public function test_the_system_admin_gives_points_only_through_a_role(): void
     {
         $event = $this->makeEvent();
         $student = $this->makeStudent('ADMSTU', 'Admin Student');
         $this->makeAcceptedApplication($event, $student);
 
+        // Task #171: the flag gives sight of every event, not the event work.
+        try {
+            app(EventCreditService::class)->credit($this->admin, $event, $this->passportOf($student));
+            $this->fail('The system admin gave points without a role.');
+        } catch (AuthorizationException) {
+            $this->assertSame(0, PointTransaction::query()->count());
+        }
+
+        $this->assign($this->admin, $this->role('Door', [Capability::View, Capability::EventsView, Capability::PointsCredit]), $event->owningTopic);
+        app()->forgetScopedInstances();
         $result = app(EventCreditService::class)->credit($this->admin, $event, $this->passportOf($student));
 
         $this->assertSame('credited', $result['status']);

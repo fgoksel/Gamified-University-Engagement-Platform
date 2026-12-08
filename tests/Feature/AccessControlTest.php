@@ -45,8 +45,13 @@ class AccessControlTest extends TestCase
     {
         $user = User::factory()->create()->assignRole($role);
 
-        // A student earns points (Task #171): the account type alone no longer says so.
-        return $role === UserRole::Student ? $this->earnPoints($user) : $user;
+        // A student earns points and a teacher runs events (Task #171): the account type alone
+        // no longer says so.
+        return match ($role) {
+            UserRole::Student => $this->earnPoints($user),
+            UserRole::Teacher => $this->runEvents($user),
+            default => $user,
+        };
     }
 
     #[DataProvider('roles')]

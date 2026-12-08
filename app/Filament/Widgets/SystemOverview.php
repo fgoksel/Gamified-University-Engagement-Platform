@@ -2,7 +2,6 @@
 
 namespace App\Filament\Widgets;
 
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\Semester;
 use App\Models\Topic;
@@ -34,8 +33,8 @@ class SystemOverview extends StatsOverviewWidget
     protected function getStats(): array
     {
         return [
-            $this->accountsStat(__('admin.overview.organizers'), User::role(UserRole::Teacher), Heroicon::OutlinedUserGroup),
-            // People who earn points (Task #171), not the old student accounts.
+            // People who run events and people who earn points (Task #171), not account types.
+            $this->accountsStat(__('admin.overview.organizers'), User::query()->organising(), Heroicon::OutlinedUserGroup),
             $this->accountsStat(__('admin.overview.students'), User::query()->earningPoints(), Heroicon::OutlinedAcademicCap),
             $this->semesterStat(),
             $this->eventsStat(),

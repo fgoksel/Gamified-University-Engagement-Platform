@@ -159,6 +159,17 @@ class TopicAccess
     }
 
     /**
+     * Whether the person holds the capability through a role of their own on this topic or one
+     * above, leaving out the system admin's powers over everything (Task #171). Running events is
+     * done through a role, by the system admin too; their flag gives sight of every event and the
+     * admin panel's moderation, not the event work itself.
+     */
+    public function holdsThroughRole(User $user, Capability $capability, Topic $topic): bool
+    {
+        return $this->coveringAssignments($user, $topic)->contains(fn (RoleAssignment $a) => $a->role?->has($capability) === true);
+    }
+
+    /**
      * Whether the person holds the capability through an assignment on this very topic.
      * Unlike can(), nothing is inherited from the topics above: used where a topic means
      * "the people assigned to it", such as the audience of an event (Task #71).

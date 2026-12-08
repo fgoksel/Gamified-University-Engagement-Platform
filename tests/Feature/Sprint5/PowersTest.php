@@ -28,7 +28,13 @@ class PowersTest extends TopicTestCase
 
     public function test_a_teacher_organises_and_does_not_earn_points(): void
     {
-        $teacher = $this->makeUser(UserRole::Teacher);
+        // Running events comes from a role (Task #171): a teacher account alone does neither.
+        $this->assertSame(
+            ['earnsPoints' => false, 'organises' => false, 'systemAdmin' => false],
+            app(Powers::class)->shared($this->makeUser(UserRole::Teacher)),
+        );
+
+        $teacher = $this->runEvents($this->makeUser(UserRole::Teacher));
 
         $this->assertSame(
             ['earnsPoints' => false, 'organises' => true, 'systemAdmin' => false],

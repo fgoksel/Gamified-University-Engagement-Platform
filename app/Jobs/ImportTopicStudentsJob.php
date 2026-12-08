@@ -10,7 +10,7 @@ use App\Models\Topic;
 use App\Models\User;
 use App\Services\AreaInvitations;
 use App\Services\AssignmentService;
-use App\Services\StudentAccounts;
+use App\Services\PeopleAccounts;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -300,7 +300,7 @@ class ImportTopicStudentsJob extends ImportCsvJob
 
     /**
      * A Neptun code without an account (Task #104): with Full Name and Email in the file, the
-     * account is created and invited the way the admin panel does it (StudentAccounts). Without
+     * account is created and invited by PeopleAccounts, as from the Access tab. Without
      * them, the row is skipped as before, with a hint how to create it. Returns null when skipped.
      *
      * @param  array<string, mixed>  $row
@@ -323,7 +323,7 @@ class ImportTopicStudentsJob extends ImportCsvJob
             return null;
         }
 
-        $accounts = app(StudentAccounts::class);
+        $accounts = app(PeopleAccounts::class);
 
         if (($problem = $accounts->problem($name, $email, $neptun)) !== null) {
             $this->skip($line, __('jobs.area_students.row_problem', ['neptun' => $neptun, 'reason' => $problem]));
