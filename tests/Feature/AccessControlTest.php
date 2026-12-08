@@ -38,7 +38,6 @@ class AccessControlTest extends TestCase
             'admin' => [UserRole::Admin],
             'teacher' => [UserRole::Teacher],
             'student' => [UserRole::Student],
-            'observer' => [UserRole::Observer],
         ];
     }
 

@@ -44,6 +44,8 @@ const props = defineProps({
     tab: { type: String, required: true },
     search: { type: String, default: "" },
     isAdmin: { type: Boolean, required: true },
+    // "New top area" only while the tree has none (N3, Task #167)
+    canAddTopArea: { type: Boolean, default: false },
     canSeeRoles: { type: Boolean, required: true },
     canSeeArchived: { type: Boolean, default: false },
     maxDepth: { type: Number, required: true },
@@ -217,7 +219,11 @@ const branchRange = computed(() => {
                     />
                     {{ $t("areas.explorer.archived_areas") }}
                 </Link>
-                <Btn v-if="isAdmin" variant="primary" @click="dialog = 'root'">
+                <Btn
+                    v-if="canAddTopArea"
+                    variant="primary"
+                    @click="dialog = 'root'"
+                >
                     <Plus class="size-4" :stroke-width="2" aria-hidden="true" />
                     {{ $t("areas.explorer.new_top_level_area") }}
                 </Btn>
@@ -953,7 +959,6 @@ const branchRange = computed(() => {
         <MoveDialog
             v-if="dialog === 'move' && selected"
             :topic="selected"
-            :is-admin="isAdmin"
             @close="dialog = null"
         />
     </div>

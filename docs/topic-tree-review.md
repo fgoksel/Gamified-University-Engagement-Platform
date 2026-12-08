@@ -28,7 +28,7 @@ Use two browsers (or a private window) to be signed in as two people at once; th
 
 Structure
 - [ ] Fresh install (no demo data): Topics is empty and there are no roles; the admin sees "No topics yet".
-- [ ] Admin creates two unrelated top-level topics and nests several levels; no faculty/course/dean is asked for.
+- [ ] Admin creates the top-level area and nests several levels below it; no faculty/course/dean is asked for. A second top-level area is refused (Task #167).
 - [ ] Moving a topic into itself or into something below it is refused (Move dialog shows the reason).
 - [ ] Expanding a chevron does not change the selection; clicking or Enter selects. The URL changes on select; reload, back, forward and a copied link land on the same topic with the tree open.
 

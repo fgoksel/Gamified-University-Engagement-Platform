@@ -82,18 +82,19 @@ Route::middleware('auth')->group(function () {
         // refused visits are redirected to "/", so it must open for every user.
         Route::get('/', [LeaderboardController::class, 'index'])->name('home');
 
+        // The event list and one event's page (Task #40) are open to every account type, the system
+        // admin included (Task #165, N1): what each person sees follows the catalog and EventPolicy::view,
+        // which let the system admin see every event. The other event pages stay with teachers and students.
+        Route::get('/events', [EventController::class, 'index'])
+            ->middleware('permission:events.view')
+            ->name('events.index');
+        Route::get('/events/{event}', [EventController::class, 'show'])
+            ->whereNumber('event')
+            ->middleware('permission:events.view')
+            ->name('events.show');
+
         // Main menu of teachers and students (AppLayout sidebar)
         Route::middleware('role:teacher|student')->group(function () {
-            Route::get('/events', [EventController::class, 'index'])
-                ->middleware('permission:events.view')
-                ->name('events.index');
-
-            // One event's detail page and direct URL (Task #40); visibility follows EventPolicy::view
-            Route::get('/events/{event}', [EventController::class, 'show'])
-                ->whereNumber('event')
-                ->middleware('permission:events.view')
-                ->name('events.show');
-
             // Student apply to an event (Task #39, UC-2.3)
             Route::post('/events/{event}/apply', [EventApplicationController::class, 'store'])
                 ->middleware('permission:events.apply')
