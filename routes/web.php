@@ -279,6 +279,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
             Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
             Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
+            // Sprint 5 (U16): which kinds of message also come by e-mail.
+            Route::put('/profile/notifications', [ProfileController::class, 'updateNotifications'])->name('profile.notifications.update');
             // Sprint 5 (U17): make a new calendar feed link, or turn the feed off.
             Route::post('/profile/calendar-feed', [EventCalendarController::class, 'renew'])->name('profile.calendar.renew');
             Route::delete('/profile/calendar-feed', [EventCalendarController::class, 'disable'])->name('profile.calendar.disable');

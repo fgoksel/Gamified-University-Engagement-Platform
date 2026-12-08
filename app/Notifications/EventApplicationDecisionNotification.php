@@ -77,7 +77,8 @@ class EventApplicationDecisionNotification extends Notification implements Shoul
      */
     public function via(object $notifiable): array
     {
-        return ['mail', 'database'];
+        // Sprint 5 (U16): the e-mail follows the person's choice in Profile.
+        return $notifiable->wantsMail('decisions') ? ['mail', 'database'] : ['database'];
     }
 
     public function toMail(object $notifiable): MailMessage

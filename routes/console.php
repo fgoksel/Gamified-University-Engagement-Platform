@@ -43,6 +43,9 @@ Schedule::call(fn () => Cache::forever(SystemHealth::HEARTBEAT, now()->toIso8601
     ->name('scheduler-heartbeat')
     ->withoutOverlapping();
 
+// Sprint 5 (U16): reminders a day and an hour before events, each sent once.
+Schedule::command('events:remind')->everyFiveMinutes()->withoutOverlapping();
+
 // Task #101: an event becomes Completed when it ends. Run by the scheduler container
 // (docker-compose.yml) or, on a server, by cron calling `php artisan schedule:run` every minute.
 Schedule::command('events:complete')->everyMinute()->withoutOverlapping();

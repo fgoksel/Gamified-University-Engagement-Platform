@@ -107,7 +107,7 @@ class LiveAttendanceQr
             throw new EventActionRefused('inactive', __('qr.live.this_event_is_no_longer'), 409);
         }
 
-        return DB::transaction(function () use ($actor, $event) {
+        $session = DB::transaction(function () use ($actor, $event) {
             // One session at a time: the event row is the lock.
             Event::query()->whereKey($event->id)->lockForUpdate()->first();
 
@@ -128,6 +128,13 @@ class LiveAttendanceQr
 
             return $session;
         });
+
+        // Sprint 5 (U16): the first time check-in opens, the students with a place are told.
+        if ($session->wasRecentlyCreated) {
+            app(EventReminders::class)->send($event, EventReminders::CHECKIN);
+        }
+
+        return $session;
     }
 
     /**

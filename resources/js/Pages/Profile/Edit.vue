@@ -3,6 +3,7 @@ import AppearanceSection from "../../Components/Profile/AppearanceSection.vue";
 import BadgesSection from "../../Components/Profile/BadgesSection.vue";
 import CalendarSection from "../../Components/Profile/CalendarSection.vue";
 import LanguageSection from "../../Components/Profile/LanguageSection.vue";
+import NotificationsSection from "../../Components/Profile/NotificationsSection.vue";
 import PasswordSection from "../../Components/Profile/PasswordSection.vue";
 import ProfileDataSection from "../../Components/Profile/ProfileDataSection.vue";
 import { t } from "../../i18n.js";
@@ -16,6 +17,8 @@ defineProps({
     badges: { type: Array, default: null },
     // The personal calendar feed link while it is on (Sprint 5, U17)
     calendarFeed: { type: String, default: null },
+    // Which kinds of message also come by e-mail (Sprint 5, U16): { reminders: true, ... }
+    mailChoices: { type: Object, default: () => ({}) },
 });
 </script>
 
@@ -26,6 +29,7 @@ defineProps({
         <div v-if="badges !== null" id="badges">
             <BadgesSection :badges="badges" />
         </div>
+        <NotificationsSection :choices="mailChoices" />
         <CalendarSection :feed="calendarFeed" />
         <LanguageSection />
         <AppearanceSection />
