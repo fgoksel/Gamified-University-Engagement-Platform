@@ -1,7 +1,10 @@
 <script setup>
+import { computed } from "vue";
+import { usePage } from "@inertiajs/vue3";
 import { CalendarCheck, QrCode, Trophy } from "@lucide/vue";
 import AppLogo from "../Components/AppLogo.vue";
 import LanguageSwitch from "../Components/LanguageSwitch.vue";
+import { medal } from "../medals.js";
 
 defineProps({
     title: { type: String, default: "" },
@@ -9,6 +12,12 @@ defineProps({
     // The login page is also the front door (Sprint 5, U23): what students get, beside the form.
     welcome: { type: Boolean, default: false },
 });
+
+// A live teaser on the front door (Sprint 5, U23): the top three of the first board on the
+// public hall screen, as the hall shows them (codes, names only where turned on). Null when no
+// board is on the hall screen.
+const page = usePage();
+const teaser = computed(() => page.props.teaser ?? null);
 </script>
 
 <template>
@@ -95,6 +104,54 @@ defineProps({
                         </span>
                     </li>
                 </ul>
+
+                <figure
+                    v-if="teaser"
+                    class="mt-8 rounded-card border border-line bg-surface p-4 shadow-card"
+                    data-test="login-teaser"
+                >
+                    <figcaption class="text-sm font-semibold text-fg">
+                        {{
+                            $t("auth.welcome.teaser_title", {
+                                board: teaser.board,
+                                area: teaser.area,
+                            })
+                        }}
+                    </figcaption>
+                    <ol class="mt-3 space-y-2">
+                        <li
+                            v-for="row in teaser.rows"
+                            :key="row.rank + row.label"
+                            class="flex items-center gap-3 text-sm"
+                        >
+                            <span
+                                class="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+                                :class="
+                                    medal(row.rank)?.soft ??
+                                    'bg-surface-muted text-fg-muted'
+                                "
+                                aria-hidden="true"
+                                >{{ row.rank }}</span
+                            >
+                            <span class="min-w-0 flex-1 truncate font-medium">
+                                <span class="sr-only">{{
+                                    $t("auth.welcome.teaser_place", {
+                                        rank: row.rank,
+                                    })
+                                }}</span>
+                                {{ row.label }}
+                            </span>
+                            <span class="tabular-nums text-fg-muted">{{
+                                $t("auth.welcome.teaser_points", {
+                                    points: row.points,
+                                })
+                            }}</span>
+                        </li>
+                    </ol>
+                    <p class="mt-3 text-xs text-fg-muted">
+                        {{ $t("auth.welcome.teaser_join") }}
+                    </p>
+                </figure>
             </section>
 
             <main
