@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\SetPasswordController;
+use App\Http\Controllers\BadgeGalleryController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\EventApplicationController;
 use App\Http\Controllers\EventBadgeController;
@@ -269,6 +270,9 @@ Route::middleware('auth')->group(function () {
                 Route::post('/qr/redeem', [ScanController::class, 'redeem'])
                     ->middleware('throttle:qr-redeem')->name('qr.redeem');
             });
+
+            // Sprint 5 (U13): the badges won and the ones still to win.
+            Route::get('/badges', [BadgeGalleryController::class, 'index'])->name('badges.index');
 
             // Profile Settings: profile data, change password, appearance
             Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

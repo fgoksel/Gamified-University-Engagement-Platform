@@ -138,6 +138,8 @@ export const navigation = {
             children: [
                 { label: myEvents.label, href: myEvents.href },
                 { label: t("navigation.my_qr_passport"), href: "/passport" },
+                // Sprint 5 (U13): the badge gallery
+                { label: t("navigation.badges"), href: "/badges" },
             ],
         },
         leaderboards,
