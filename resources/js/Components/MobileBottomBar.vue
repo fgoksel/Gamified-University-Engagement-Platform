@@ -25,7 +25,7 @@ function isActive(href, match) {
     <nav
         v-if="items.length > 0"
         :aria-label="$t('navigation.bottom_bar.main')"
-        class="fixed inset-x-0 bottom-0 z-30 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around border-t border-line bg-surface px-2 pb-[env(safe-area-inset-bottom)] lg:hidden"
+        class="fixed inset-x-0 bottom-0 z-30 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around border-t border-line bg-surface px-2 pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
     >
         <template v-for="item in items" :key="item.label">
             <!-- Large round button in the middle (Scan for students) -->

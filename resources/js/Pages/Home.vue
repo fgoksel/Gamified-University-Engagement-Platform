@@ -53,6 +53,8 @@ const props = defineProps({
     first_steps: { type: Object, default: null },
     // Sprint 5 (U26): { semester, points, earned } or null without an active semester
     goal: { type: Object, default: null },
+    // Sprint 5 (U24, U25): whether the semester recap is switched on (P4)
+    recap: { type: Boolean, default: false },
 });
 
 const page = usePage();
@@ -151,6 +153,16 @@ const linkClass =
         <FirstSteps v-if="first_steps" :steps="first_steps" />
         <!-- Sprint 5 (U26): the student's own goal for the semester -->
         <GoalRing v-if="goal" :goal="goal" />
+        <!-- Sprint 5 (U24, U25, P4): the recap and the activity summary -->
+        <Link
+            v-if="recap"
+            href="/recap"
+            class="flex min-h-11 items-center justify-between gap-3 rounded-card border border-line bg-surface p-4 text-sm font-medium text-fg shadow-card hover:bg-surface-muted"
+            data-test="recap-link"
+        >
+            {{ $t("recap.home_link") }}
+            <span aria-hidden="true">→</span>
+        </Link>
 
         <!-- The student's leaderboards, starred first (leaderboards redesign, 9 November) -->
         <section

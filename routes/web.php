@@ -27,6 +27,7 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PassportController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RecapController;
 use App\Http\Controllers\RoleAssignmentController;
 use App\Http\Controllers\RoleDefinitionController;
 use App\Http\Controllers\ScanController;
@@ -275,6 +276,12 @@ Route::middleware('auth')->group(function () {
                 Route::post('/qr/redeem', [ScanController::class, 'redeem'])
                     ->middleware('throttle:qr-redeem')->name('qr.redeem');
             });
+
+            // Sprint 5 (U24, U25, P4): the semester recap and the activity summary to print.
+            Route::get('/recap', [RecapController::class, 'recap'])->name('recap');
+            Route::get('/activity-summary', [RecapController::class, 'summary'])->name('activity-summary');
+            Route::put('/activity-summary/{event}/reflection', [RecapController::class, 'reflect'])
+                ->whereNumber('event')->name('activity-summary.reflect');
 
             // Sprint 5 (U13): the badges won and the ones still to win.
             Route::get('/badges', [BadgeGalleryController::class, 'index'])->name('badges.index');

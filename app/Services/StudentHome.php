@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Enums\Feature;
 use App\Models\Badge;
 use App\Models\Category;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\PointTransaction;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -65,6 +67,8 @@ class StudentHome
             'next_badge' => $this->nextBadge($student, $eligible),
             'first_steps' => $this->firstSteps($student),
             'goal' => $this->goal($student),
+            // Sprint 5 (U24, U25): the recap and the summary, once the professor said yes to P4.
+            'recap' => Setting::isOn(Feature::Recap),
         ];
     }
 
