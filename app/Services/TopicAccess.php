@@ -133,11 +133,19 @@ class TopicAccess
 
         $held = $this->capabilities($user, $topic);
 
-        return Capability::normalise(
+        $ceiling = Capability::normalise(
             $this->coveringAssignments($user, $topic)
                 ->flatMap(fn (RoleAssignment $a) => $a->role->delegable ?? [])
                 ->filter(fn ($value) => in_array($value, $held, true))
         );
+
+        // "Earn points" goes with "Apply to events" (Task #171): whoever may pass on Apply to events
+        // may pass on Earn points too, without earning points themselves.
+        if (in_array(Capability::EventsApply->value, $ceiling, true)) {
+            $ceiling = Capability::normalise([...$ceiling, Capability::EarnPoints->value]);
+        }
+
+        return $ceiling;
     }
 
     public function can(User $user, Capability $capability, Topic $topic): bool

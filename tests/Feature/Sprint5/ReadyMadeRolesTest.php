@@ -30,8 +30,13 @@ class ReadyMadeRolesTest extends TopicTestCase
             $this->assertNotEmpty($role->description);
         }
 
-        $this->assertSame(Capability::values(), $this->ready(ReadyMadeRolesSeeder::AREA_ADMIN)->capabilityList());
-        $this->assertSame(Capability::values(), $this->ready(ReadyMadeRolesSeeder::AREA_ADMIN)->delegableList());
+        // Area admin: everything in the area except earning points there (Task #171); the Student
+        // role earns them.
+        $allButEarning = array_map(fn (Capability $capability) => $capability->value, RoleDefinition::areaAdminCapabilities());
+        $this->assertSame($allButEarning, $this->ready(ReadyMadeRolesSeeder::AREA_ADMIN)->capabilityList());
+        $this->assertSame($allButEarning, $this->ready(ReadyMadeRolesSeeder::AREA_ADMIN)->delegableList());
+        $this->assertNotContains(Capability::EarnPoints->value, $allButEarning);
+        $this->assertTrue($this->ready(ReadyMadeRolesSeeder::STUDENT)->has(Capability::EarnPoints));
     }
 
     public function test_every_ready_made_role_holds_what_its_powers_need_and_passes_on_only_what_it_has(): void

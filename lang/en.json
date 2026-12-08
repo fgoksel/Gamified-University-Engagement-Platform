@@ -819,6 +819,8 @@
     "capabilities.create_events_and_edit_their": "Create events and edit their drafts under this area.",
     "capabilities.credit_points": "Credit points",
     "capabilities.define_roles": "Define roles",
+    "capabilities.earn_points": "Earn points",
+    "capabilities.earn_points_help": "Get points for the events taken part in, and appear on the leaderboards.",
     "capabilities.edit_any_area": "Edit any area",
     "capabilities.edit_publish_put_on_hold": "Edit, publish, put on hold, cancel or delete the events under this area and everything below it.",
     "capabilities.end_and_replace_roles": "End and replace roles",

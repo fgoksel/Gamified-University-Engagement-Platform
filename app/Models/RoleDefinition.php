@@ -109,7 +109,19 @@ class RoleDefinition extends Model
      */
     public static function plainStudentCapabilities(): array
     {
-        return [Capability::View, Capability::EventsView, Capability::EventsApply];
+        return [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints];
+    }
+
+    /**
+     * Everything an area admin does in their area (the ready-made Area admin role, Task #166),
+     * except earning points there (Task #171): running an area does not make someone a student of
+     * it. They still pass Earn points on with the Student role (TopicAccess::delegable).
+     *
+     * @return list<Capability>
+     */
+    public static function areaAdminCapabilities(): array
+    {
+        return array_values(array_filter(Capability::cases(), fn (Capability $capability) => $capability !== Capability::EarnPoints));
     }
 
     /**

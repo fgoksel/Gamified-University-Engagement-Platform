@@ -155,8 +155,8 @@ class Sprint4DemoSeeder extends Seeder
             ?? app(RoleService::class)->create($admin, null, [
                 'name' => self::AREA_ADMIN,
                 'description' => 'Runs an area and everything below it: its structure, people, roles, events and leaderboards. On the University root also the category list (N3).',
-                'capabilities' => Capability::values(),
-                'delegable' => Capability::values(),
+                'capabilities' => array_map(fn (Capability $capability) => $capability->value, RoleDefinition::areaAdminCapabilities()),
+                'delegable' => array_map(fn (Capability $capability) => $capability->value, RoleDefinition::areaAdminCapabilities()),
             ]);
     }
 
