@@ -80,6 +80,15 @@ area and everything below it, nothing above or beside it (N1, N5). In the topic 
 Branch lead role; the presentation data (`Sprint4DemoSeeder`, `docs/sprint4-demo.md`) has an *Area admin*
 role on the University root and on each course (N2, N3).
 
+A new installation starts with four **ready-made roles** (Task #166, `ReadyMadeRolesSeeder`, called
+by `DatabaseSeeder`): *Area admin* (every power, may pass on every power, so an area admin appoints
+area admins below), *Organiser* (runs events and makes leaderboards), *Student* (a plain student role,
+so a general area can give it) and *Student tutor* (makes drafts that an organiser publishes, selects
+applicants and checks attendance). They are ordinary global roles, full by default. For less, *Make a
+copy* on the Roles page starts a new role from any role's powers, for example "Area admin, no imports".
+The seeder adds a role only while no global role has that name, so running it again changes nothing.
+An existing database gets them with `php artisan db:seed --class=ReadyMadeRolesSeeder`.
+
 The **system admin** (the global `admin` account role) is for maintenance. An area admin does all
 of their area's work in the main app, never in the admin panel: the structure, roles, leaderboards,
 events, and the people. To add people they use the area's Access tab:

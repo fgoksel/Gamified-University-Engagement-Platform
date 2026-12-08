@@ -5,12 +5,15 @@ import Modal from "./Modal.vue";
 import Btn from "./Btn.vue";
 import TextField from "../TextField.vue";
 import { api } from "../../topicsApi.js";
+import { t } from "../../i18n.js";
 
 // Define a reusable role: a name plus things from the fixed list of
 // capabilities. Nothing in a name gives power. The server checks the same
 // limits again: you can only include what you are allowed to pass on.
 const props = defineProps({
     role: { type: Object, default: null }, // editing when set
+    // A new role that starts from another one's powers (Task #166): a lighter copy of a ready-made role.
+    copyOf: { type: Object, default: null },
     registry: { type: Array, required: true },
     scopes: { type: Array, required: true },
     isAdmin: { type: Boolean, required: true },
@@ -21,12 +24,16 @@ const emit = defineEmits(["close"]);
 const editing = computed(() => props.role !== null);
 const usage = ref(null);
 
+const start = props.role ?? props.copyOf;
+
 const form = useForm({
-    name: props.role?.name ?? "",
-    description: props.role?.description ?? "",
+    name: props.copyOf
+        ? t("areas.role_form.copy_of", { name: props.copyOf.name })
+        : (props.role?.name ?? ""),
+    description: start?.description ?? "",
     scope_topic_id: props.isAdmin ? "" : (props.scopes[0]?.id ?? ""),
-    capabilities: [...(props.role?.capabilities ?? ["topic.view"])],
-    delegable: [...(props.role?.delegable ?? [])],
+    capabilities: [...(start?.capabilities ?? ["topic.view"])],
+    delegable: [...(start?.delegable ?? [])],
     acknowledge_affected: false,
 });
 
@@ -112,6 +119,13 @@ function submit() {
         @close="emit('close')"
     >
         <form id="role-form" class="space-y-5" @submit.prevent="submit">
+            <p
+                v-if="copyOf"
+                class="rounded-control bg-surface-muted px-3 py-2 text-sm text-fg"
+                data-test="copy-hint"
+            >
+                {{ $t("areas.role_form.copy_hint", { name: copyOf.name }) }}
+            </p>
             <p
                 v-if="editing && usage && usage.assignments > 0"
                 class="rounded-control bg-warning-soft px-3 py-2 text-sm text-warning-fg"
