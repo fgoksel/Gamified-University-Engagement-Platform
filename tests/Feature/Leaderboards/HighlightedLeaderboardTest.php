@@ -176,7 +176,7 @@ class HighlightedLeaderboardTest extends EventTestCase
         $sixth = $boards->last();
         $this->actingAs($anna)->post("/leaderboards/{$sixth->id}/highlight")
             ->assertRedirect()
-            ->assertSessionHasErrors(['highlight' => 'You can highlight up to 5 leaderboards. Remove a highlight first.']);
+            ->assertSessionHasErrors(['highlight' => 'You can pin up to 5 leaderboards. Unpin one first.']);
         $this->assertSame(5, $this->highlightCount($anna));
 
         // Highlighting one that is already highlighted is no sixth, so it is not refused

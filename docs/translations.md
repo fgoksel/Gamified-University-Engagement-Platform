@@ -111,3 +111,33 @@ Not part of the dictionary, and to look at when Hungarian is added:
 - the Vue bundle holds every `lang/*.json` file. With one language that is nothing to think about;
   when `hu.json` is added, load only the language of the page (`import.meta.glob` without
   `eager`).
+
+## Words we use (Sprint 5, U9)
+
+One word for each thing, the student's and the teacher's word, never the data model's. The same
+word in every screen, e-mail and help text:
+
+| Say | Not | Meaning |
+|---|---|---|
+| area | topic, node, subject area | A place in the tree: a faculty, a course, a club |
+| role, power | capability, permission | What someone may do in an area; a role is a set of powers |
+| system admin, area admin, top area admin | admin, super admin, topic admin | The three admins ("Accounts, roles and admins", Names; #131) |
+| organiser | event manager | Someone who runs events |
+| tag | topic tag | What an event is about; it brings its category |
+| run by, who can join | managed from, audience | The area that runs an event, and whose students may apply |
+| part of | path in the tree | The areas above an event or area |
+| place | acceptance | "You have a place" when an application is accepted |
+| check in | redeem, verify attendance | Confirming you came, with a QR code |
+| pin | star, highlight | Keeping a leaderboard at the top of your list |
+| invite, import a file | create account, bulk upload | Bringing people into an area |
+
+Style:
+
+- **Sentence case** for every label, button and heading: "Browse events", not "Browse Events".
+  Names keep their capitals: Campus Engage, Neptun, Where am I?, All events, My events, the
+  Notifications page. A CSV heading stays as the file has it ("Neptun Code"). The texts Laravel asks
+  for itself keep their English words as they are (`TranslationsTest::FROM_LARAVEL`).
+- **A button names its object**: "Undo my application", "Save template", "Send the request", never
+  a bare "Undo" or "Submit" when the object is not obvious from the place.
+- **Dates** are written by one helper that follows the app's language (PR #130); a range on one day
+  says the day once ("Thursday 26 November 2026, 13:22–15:22").
