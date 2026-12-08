@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Exceptions\EventActionRefused;
 use App\Imports\NeptunCodeFile;
 use App\Models\Event;
@@ -42,7 +41,7 @@ class EventPointsImportTest extends EventTestCase
      */
     private function member(string $neptun, ?Topic $at = null, string $status = 'active'): User
     {
-        $student = $this->makeUser(UserRole::Student, "Student {$neptun}", $status);
+        $student = $this->makeUser("Student {$neptun}", $status);
         $student->forceFill(['neptun_code' => $neptun])->save();
         $this->assign($student, $this->studentRole(), $at ?? $this->course);
 
@@ -86,7 +85,7 @@ class EventPointsImportTest extends EventTestCase
         $bela = $this->member('BELA02');
         app(PointLedger::class)->creditImported($this->event, $bela, $this->organiser);
         $this->member('FACU03', $this->faculty);
-        $teacher = $this->makeUser(UserRole::Teacher, 'A teacher');
+        $teacher = $this->makeUser('A teacher');
         $teacher->forceFill(['neptun_code' => 'TEAC04'])->save();
         $this->member('INVI05', status: 'invited');
         $this->member('GONE06', status: 'inactive');
@@ -223,7 +222,7 @@ class EventPointsImportTest extends EventTestCase
     public function test_someone_in_the_area_who_does_not_earn_points_gets_none(): void
     {
         // Task #171: the account type check went; earning points is checked like the area.
-        $helper = $this->makeUser(UserRole::Teacher, 'Helper HELP01');
+        $helper = $this->makeUser('Helper HELP01');
         $helper->forceFill(['neptun_code' => 'HELP01'])->save();
         $this->assign($helper, $this->role('Helper', [Capability::View, Capability::EventsView]), $this->course);
         $this->member('EARN02');

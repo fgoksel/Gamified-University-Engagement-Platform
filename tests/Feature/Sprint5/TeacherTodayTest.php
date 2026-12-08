@@ -3,7 +3,6 @@
 namespace Tests\Feature\Sprint5;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\EventCheckinSession;
@@ -39,7 +38,7 @@ class TeacherTodayTest extends TopicTestCase
             'status' => 'active',
         ]);
 
-        $this->organiser = $this->makeUser(UserRole::Teacher, 'Ivan Kovács');
+        $this->organiser = $this->makeUser('Ivan Kovács');
         $this->assign($this->organiser, $this->role('Organiser', [
             Capability::View, Capability::EventsView, Capability::EventsCreate, Capability::EventsManage,
             Capability::ApplicationsManage, Capability::PointsCredit, Capability::QrCodesManage,
@@ -71,7 +70,7 @@ class TeacherTodayTest extends TopicTestCase
 
     private function student(string $name): User
     {
-        $student = $this->makeUser(UserRole::Student, $name);
+        $student = $this->makeUser($name);
         $student->forceFill(['neptun_code' => strtoupper(substr($name, 0, 4)).'01'])->save();
 
         return $student;

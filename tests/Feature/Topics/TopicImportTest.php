@@ -3,7 +3,6 @@
 namespace Tests\Feature\Topics;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Jobs\ImportTopicStudentsJob;
 use App\Models\Event;
 use App\Models\RoleAssignment;
@@ -55,7 +54,7 @@ class TopicImportTest extends TopicTestCase
         $this->organiser = $this->role('Organiser', [Capability::View, Capability::EventsView, Capability::EventsCreate]);
 
         // A faculty administrator: the faculty is the top of their own branch.
-        $this->importer = $this->makeUser(UserRole::Teacher, 'Faculty Admin');
+        $this->importer = $this->makeUser('Faculty Admin');
         $this->importerAssignment = $this->assign($this->importer, $this->role('Faculty importer', [
             Capability::View, Capability::AccessView, Capability::InvitePeople, Capability::EventsView, Capability::EventsApply,
         ]), $this->faculty);
@@ -63,7 +62,7 @@ class TopicImportTest extends TopicTestCase
 
     private function studentAccount(string $neptun, string $status = 'active'): User
     {
-        $user = $this->makeUser(UserRole::Student, "Student {$neptun}", $status);
+        $user = $this->makeUser("Student {$neptun}", $status);
         $user->forceFill(['neptun_code' => $neptun])->save();
 
         return $user;
@@ -111,7 +110,7 @@ class TopicImportTest extends TopicTestCase
                 // The faculty is offered; the university above the importer's own branch is not (S3).
                 ->where('selected.access.import.parents', [['id' => $this->faculty->id, 'title' => 'Faculty of Informatics']]));
 
-        $viewer = $this->makeUser(UserRole::Teacher, 'Viewer');
+        $viewer = $this->makeUser('Viewer');
         $this->assign($viewer, $this->role('Access viewer', [Capability::View, Capability::AccessView]), $this->faculty);
 
         $this->actingAs($viewer)->get("/topics/{$this->course->id}?tab=access")
@@ -171,7 +170,7 @@ class TopicImportTest extends TopicTestCase
     {
         $anna = $this->studentAccount('ANNA01');
 
-        $viewer = $this->makeUser(UserRole::Teacher, 'Viewer');
+        $viewer = $this->makeUser('Viewer');
         $this->assign($viewer, $this->role('Access viewer', [Capability::View, Capability::AccessView]), $this->faculty);
         // A refusal (403) on a page sends the person home with a message, like everywhere in the app.
         $this->import($this->course, $this->csv('ANNA01'), as: $viewer)
@@ -179,7 +178,7 @@ class TopicImportTest extends TopicTestCase
             ->assertSessionHas('error', 'You do not have permission to view this page.');
 
         // Someone who cannot even see the topic learns nothing about it.
-        $outsider = $this->makeUser(UserRole::Teacher, 'Outsider');
+        $outsider = $this->makeUser('Outsider');
         $this->import($this->course, $this->csv('ANNA01'), as: $outsider)->assertNotFound();
 
         $this->assertSame([], $this->placesOf($anna));
@@ -241,7 +240,7 @@ class TopicImportTest extends TopicTestCase
         // Invited: may hold the role, which works once they activate (Task #104).
         $this->studentAccount('IVY009', 'invited');
         $this->studentAccount('OFF001', 'inactive');
-        $teacher = $this->makeUser(UserRole::Teacher, 'A Teacher');
+        $teacher = $this->makeUser('A Teacher');
         $teacher->forceFill(['neptun_code' => 'TEACH1'])->save();
 
         $this->import($this->course, $this->csv('ANNA01', 'ZZZ999', 'IVY009', 'OFF001', 'TEACH1', ''));
@@ -271,13 +270,13 @@ class TopicImportTest extends TopicTestCase
         $anna = $this->studentAccount('ANNA01');
 
         // A faculty lead who may give roles and pass on importing.
-        $lead = $this->makeUser(UserRole::Teacher, 'Faculty Lead');
+        $lead = $this->makeUser('Faculty Lead');
         $this->assign($lead, $this->role('Faculty lead', [
             Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::InvitePeople, Capability::EventsView, Capability::EventsApply,
         ]), $this->faculty);
 
         $courseImporter = $this->role('Course importer', [Capability::View, Capability::AccessView, Capability::InvitePeople, Capability::EventsView, Capability::EventsApply]);
-        $tutor = $this->makeUser(UserRole::Teacher, 'Tutor');
+        $tutor = $this->makeUser('Tutor');
 
         $this->actingAs($lead)->post("/topics/{$this->course->id}/assignments", ['user_id' => $tutor->id, 'role_definition_id' => $courseImporter->id])
             ->assertSessionHasNoErrors();

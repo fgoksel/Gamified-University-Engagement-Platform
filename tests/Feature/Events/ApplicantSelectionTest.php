@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\PointTransaction;
@@ -43,10 +42,10 @@ class ApplicantSelectionTest extends TopicTestCase
         $this->course = $this->topic('Databases', $faculty);
         $this->otherCourse = $this->topic('Programming', $faculty);
 
-        $this->teacher = $this->makeUser(UserRole::Teacher, 'Teacher One');
+        $this->teacher = $this->makeUser('Teacher One');
         $this->assign($this->teacher, $this->role('Teacher', [Capability::View, Capability::Create]), $this->course);
 
-        $this->otherTeacher = $this->makeUser(UserRole::Teacher, 'Teacher Two');
+        $this->otherTeacher = $this->makeUser('Teacher Two');
         $this->assign($this->otherTeacher, $this->role('Teacher B', [Capability::View, Capability::Create]), $this->otherCourse);
 
         $this->semester = Semester::create([
@@ -85,7 +84,7 @@ class ApplicantSelectionTest extends TopicTestCase
 
     private function applicant(Event $event, string $neptun): EventApplication
     {
-        $student = $this->makeUser(UserRole::Student, "Student {$neptun}");
+        $student = $this->makeUser("Student {$neptun}");
         $student->update(['neptun_code' => $neptun]);
         $this->assign($student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $this->course);
         $this->travel(1)->seconds();

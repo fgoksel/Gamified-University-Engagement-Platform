@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\RoleDefinition;
@@ -55,7 +54,7 @@ abstract class EventTestCase extends TopicTestCase
      */
     protected function staff(array $capabilities, ?Topic $at = null, ?string $name = null): User
     {
-        $user = $this->makeUser(UserRole::Teacher, $name);
+        $user = $this->makeUser($name);
         $this->assign($user, $this->role('Staff '.uniqid(), [Capability::View, Capability::EventsView, ...$capabilities]), $at ?? $this->course);
 
         return $user;
@@ -68,7 +67,7 @@ abstract class EventTestCase extends TopicTestCase
      */
     protected function student(?string $name = null, ?string $neptun = null): User
     {
-        $student = $this->makeUser(UserRole::Student, $name);
+        $student = $this->makeUser($name);
         $student->forceFill(['neptun_code' => $neptun ?? strtoupper(substr(md5(uniqid()), 0, 6))])->save();
         $this->earnPoints($student, $this->university);
 

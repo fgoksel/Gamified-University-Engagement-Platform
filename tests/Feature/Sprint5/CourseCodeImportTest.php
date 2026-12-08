@@ -3,7 +3,6 @@
 namespace Tests\Feature\Sprint5;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
 use App\Models\Topic;
@@ -42,7 +41,7 @@ class CourseCodeImportTest extends TopicTestCase
 
         $this->student = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
 
-        $this->bela = $this->makeUser(UserRole::Teacher, 'Béla');
+        $this->bela = $this->makeUser('Béla');
         $this->assign($this->bela, $this->role('Area admin', [
             Capability::View, Capability::AccessView, Capability::InvitePeople, Capability::EventsView, Capability::EventsApply,
         ]), $this->faculty);
@@ -50,7 +49,7 @@ class CourseCodeImportTest extends TopicTestCase
 
     private function student(string $neptun): User
     {
-        $user = $this->makeUser(UserRole::Student, "Student {$neptun}");
+        $user = $this->makeUser("Student {$neptun}");
         $user->forceFill(['neptun_code' => $neptun])->save();
 
         return $user;

@@ -3,12 +3,12 @@
 namespace Tests\Feature\Sprint5;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\RoleDefinition;
 use App\Models\Topic;
 use App\Services\AssignmentService;
 use App\Services\TopicAccess;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
 use Tests\Feature\Topics\TopicTestCase;
 
 /**
@@ -48,8 +48,9 @@ class EarnPointsPowerTest extends TopicTestCase
 
     public function test_every_student_role_gets_earn_points_and_the_rollback_takes_it_away(): void
     {
-        $student = $this->makeUser(UserRole::Student, 'Anna');
-        $teacher = $this->makeUser(UserRole::Teacher, 'Olga');
+        // A database from before #171: the student account type still exists (step 5 removes it).
+        $student = $this->makeUser('Anna')->assignRole(Role::findOrCreate('student', 'web'));
+        $teacher = $this->makeUser('Olga')->assignRole(Role::findOrCreate('teacher', 'web'));
 
         $plain = $this->oldRole('Event student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
         $captain = $this->oldRole('Team captain', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::ApplicationsManage]);
@@ -78,7 +79,7 @@ class EarnPointsPowerTest extends TopicTestCase
 
     public function test_an_area_admin_passes_on_earn_points_without_holding_it(): void
     {
-        $areaAdmin = $this->makeUser(UserRole::Teacher, 'Rita');
+        $areaAdmin = $this->makeUser('Rita');
         $this->assign($areaAdmin, $this->role('Area admin', RoleDefinition::areaAdminCapabilities()), $this->course);
         $student = $this->role('Student', RoleDefinition::plainStudentCapabilities(), []);
 
@@ -86,14 +87,14 @@ class EarnPointsPowerTest extends TopicTestCase
         $this->assertFalse($access->can($areaAdmin, Capability::EarnPoints, $this->course));
         $this->assertContains(Capability::EarnPoints->value, $access->delegable($areaAdmin, $this->course));
 
-        $anna = $this->makeUser(UserRole::Student, 'Anna');
+        $anna = $this->makeUser('Anna');
         app(AssignmentService::class)->grant($areaAdmin, $this->course, $student, $anna);
         $this->assertTrue(app(TopicAccess::class)->can($anna->fresh(), Capability::EarnPoints, $this->course));
     }
 
     public function test_someone_who_cannot_pass_on_apply_to_events_cannot_pass_on_earn_points(): void
     {
-        $organiser = $this->makeUser(UserRole::Teacher, 'Csilla');
+        $organiser = $this->makeUser('Csilla');
         $powers = [Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::EventsView, Capability::EventsCreate];
         $this->assign($organiser, $this->role('Organiser', $powers), $this->course);
 

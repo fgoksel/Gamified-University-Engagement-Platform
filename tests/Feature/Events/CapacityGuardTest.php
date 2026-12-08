@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\Semester;
@@ -44,7 +43,7 @@ class CapacityGuardTest extends TopicTestCase
         $this->course = $this->topic('Databases', $this->faculty);
         $this->otherCourse = $this->topic('Programming', $this->faculty);
 
-        $this->teacher = $this->makeUser(UserRole::Teacher, 'Teacher One');
+        $this->teacher = $this->makeUser('Teacher One');
         $this->assign($this->teacher, $this->role('Teacher', [Capability::View, Capability::Create]), $this->course);
 
         $this->semester = Semester::create([
@@ -92,7 +91,7 @@ class CapacityGuardTest extends TopicTestCase
 
     private function createAudienceStudent(string $neptun = 'STU001', ?Topic $topic = null): User
     {
-        $student = $this->makeUser(UserRole::Student, "Student {$neptun}");
+        $student = $this->makeUser("Student {$neptun}");
         $student->update(['neptun_code' => $neptun, 'status' => 'active']);
 
         $targetTopic = $topic ?? $this->course;
@@ -392,7 +391,7 @@ class CapacityGuardTest extends TopicTestCase
     public function test_student_without_neptun_code_cannot_apply(): void
     {
         $event = $this->createEvent();
-        $student = $this->makeUser(UserRole::Student, 'No Neptun Student');
+        $student = $this->makeUser('No Neptun Student');
         $student->update(['neptun_code' => null, 'status' => 'active']);
         $this->assign($student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $this->course);
 

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Sprint5;
 
-use App\Enums\UserRole;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Topics\TopicTestCase;
@@ -20,7 +19,7 @@ class PasskeysTest extends TopicTestCase
     {
         parent::setUp();
 
-        $this->anna = $this->makeUser(UserRole::Student, 'Anna');
+        $this->anna = $this->makeUser('Anna');
     }
 
     /**
@@ -133,7 +132,7 @@ class PasskeysTest extends TopicTestCase
     public function test_profile_lists_passkeys_and_removes_only_your_own(): void
     {
         $this->addPasskey($this->anna, $this->authenticator());
-        $bela = $this->makeUser(UserRole::Student, 'Béla');
+        $bela = $this->makeUser('Béla');
         $this->addPasskey($bela, $this->authenticator(), 'Béla phone');
 
         $this->actingAs($this->anna)->post('/confirm-password', ['password' => 'password']);

@@ -3,7 +3,6 @@
 namespace Tests\Feature\Sprint5;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Imports\NeptunCodeFile;
 use App\Models\PointTransaction;
 use App\Models\User;
@@ -28,7 +27,7 @@ class PasteCodesTest extends EventTestCase
 
     private function member(string $neptun): User
     {
-        $student = $this->makeUser(UserRole::Student, "Student {$neptun}");
+        $student = $this->makeUser("Student {$neptun}");
         $student->forceFill(['neptun_code' => $neptun])->save();
         $this->assign($student, $this->studentRole(), $this->course);
 

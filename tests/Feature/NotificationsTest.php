@@ -29,7 +29,6 @@ class NotificationsTest extends TestCase
     private function student(): User
     {
         $student = User::factory()->create(['status' => 'active', 'must_change_password' => false]);
-        $student->assignRole(UserRole::Student);
 
         // A student earns points (Task #171): the account type alone no longer says so.
         return $this->earnPoints($student);

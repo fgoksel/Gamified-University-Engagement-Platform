@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Sprint5;
 
-use App\Enums\UserRole;
 use App\Models\RoleAssignment;
 use App\Models\User;
 use App\Services\Powers;
@@ -18,7 +17,7 @@ class PowersTest extends TopicTestCase
 {
     public function test_a_student_earns_points_and_does_not_organise(): void
     {
-        $student = $this->earnPoints($this->makeUser(UserRole::Student));
+        $student = $this->earnPoints($this->makeUser());
 
         $this->assertSame(
             ['earnsPoints' => true, 'organises' => false, 'systemAdmin' => false],
@@ -31,10 +30,10 @@ class PowersTest extends TopicTestCase
         // Running events comes from a role (Task #171): a teacher account alone does neither.
         $this->assertSame(
             ['earnsPoints' => false, 'organises' => false, 'systemAdmin' => false],
-            app(Powers::class)->shared($this->makeUser(UserRole::Teacher)),
+            app(Powers::class)->shared($this->makeUser()),
         );
 
-        $teacher = $this->runEvents($this->makeUser(UserRole::Teacher));
+        $teacher = $this->runEvents($this->makeUser());
 
         $this->assertSame(
             ['earnsPoints' => false, 'organises' => true, 'systemAdmin' => false],
@@ -52,7 +51,7 @@ class PowersTest extends TopicTestCase
 
     public function test_the_screens_get_the_powers_of_the_signed_in_person(): void
     {
-        $student = $this->earnPoints($this->makeUser(UserRole::Student));
+        $student = $this->earnPoints($this->makeUser());
 
         $this->actingAs($student)->get('/events')
             ->assertOk()
@@ -64,10 +63,10 @@ class PowersTest extends TopicTestCase
 
     public function test_the_people_who_earn_points_hold_the_power(): void
     {
-        $anna = $this->earnPoints($this->makeUser(UserRole::Student, 'Anna'));
-        $this->makeUser(UserRole::Teacher, 'Ivan');
+        $anna = $this->earnPoints($this->makeUser('Anna'));
+        $this->makeUser('Ivan');
         // A student account without the power does not earn points (Task #171).
-        $bela = $this->makeUser(UserRole::Student, 'Béla');
+        $bela = $this->makeUser('Béla');
 
         $this->assertSame([$anna->id], User::query()->earningPoints()->pluck('id')->all());
         $this->assertFalse(app(Powers::class)->earnsPoints($bela));
@@ -80,7 +79,7 @@ class PowersTest extends TopicTestCase
 
     public function test_only_people_who_earn_points_close_the_first_steps(): void
     {
-        $teacher = $this->makeUser(UserRole::Teacher);
+        $teacher = $this->makeUser();
 
         $this->actingAs($teacher)->post('/home/first-steps/dismiss')->assertRedirect('/');
         $this->assertNull($teacher->fresh()->onboarding_dismissed_at);

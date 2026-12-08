@@ -3,7 +3,6 @@
 namespace Tests\Feature\Sprint5;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\RoleDefinition;
 use App\Models\Topic;
 use App\Models\User;
@@ -43,7 +42,7 @@ class InvitePeopleTest extends TopicTestCase
 
         $this->student = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
 
-        $this->areaAdmin = $this->makeUser(UserRole::Teacher, 'Béla');
+        $this->areaAdmin = $this->makeUser('Béla');
         $this->assign($this->areaAdmin, $this->role('Faculty admin', [
             Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::InvitePeople,
             Capability::EventsView, Capability::EventsApply,
@@ -52,7 +51,7 @@ class InvitePeopleTest extends TopicTestCase
 
     private function existingStudent(string $name = 'Dóra', string $neptun = 'DORA01', string $status = 'active'): User
     {
-        $user = $this->makeUser(UserRole::Student, $name, $status);
+        $user = $this->makeUser($name, $status);
         $user->forceFill(['neptun_code' => $neptun, 'email' => strtolower($neptun).'@student.pte.hu'])->save();
 
         return $user;

@@ -3,7 +3,6 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Exceptions\EventActionRefused;
 use App\Filament\Pages\EventModeration;
 use App\Models\Event;
@@ -120,7 +119,7 @@ class EventModerationTest extends EventTestCase
     {
         Notification::fake();
 
-        foreach ([$this->organiser, $this->enrolled(), $this->makeUser(UserRole::Teacher)] as $person) {
+        foreach ([$this->organiser, $this->enrolled(), $this->makeUser()] as $person) {
             foreach (['hold', 'cancel', 'remove'] as $action) {
                 $this->refused(fn () => $this->moderator()->{$action}($this->event, $person, 'Reason'), 'forbidden', 403);
             }

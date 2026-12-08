@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\RoleDefinition;
@@ -49,7 +48,7 @@ class ApplyUndoTest extends TopicTestCase
 
     private function student(string $neptun): User
     {
-        $student = $this->makeUser(UserRole::Student);
+        $student = $this->makeUser();
         $student->forceFill(['neptun_code' => $neptun])->save();
         $this->assign($student, $this->studentRole, $this->faculty);
 

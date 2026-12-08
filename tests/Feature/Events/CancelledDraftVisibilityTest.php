@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\Semester;
 use App\Models\Topic;
@@ -36,10 +35,10 @@ class CancelledDraftVisibilityTest extends TopicTestCase
             'status' => 'active',
         ]);
 
-        $this->student = $this->makeUser(UserRole::Student);
+        $this->student = $this->makeUser();
         $this->assign($this->student, $this->role('Student', [Capability::View, Capability::EventsView]), $this->course);
 
-        $this->manager = $this->makeUser(UserRole::Teacher);
+        $this->manager = $this->makeUser();
         $this->assign($this->manager, $this->role('Organiser', [Capability::View, Capability::EventsManage]), $this->course);
     }
 

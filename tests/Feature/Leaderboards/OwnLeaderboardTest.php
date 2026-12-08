@@ -3,7 +3,6 @@
 namespace Tests\Feature\Leaderboards;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Leaderboard;
 use App\Models\PointTransaction;
 use App\Models\Topic;
@@ -176,7 +175,7 @@ class OwnLeaderboardTest extends EventTestCase
 
     public function test_staff_keep_the_areas_they_can_open_and_everything_below(): void
     {
-        $teacher = $this->makeUser(UserRole::Teacher);
+        $teacher = $this->makeUser();
         $this->assign($teacher, $this->viewer(), $this->course);
 
         $this->board($this->course, 'Course board');
@@ -251,7 +250,7 @@ class OwnLeaderboardTest extends EventTestCase
 
     public function test_a_teacher_sees_the_leaderboards_they_may_see_and_no_points(): void
     {
-        $teacher = $this->runEvents($this->makeUser(UserRole::Teacher, 'Teacher One'));
+        $teacher = $this->runEvents($this->makeUser('Teacher One'));
         $this->assign($teacher, $this->role('Reader', [Capability::View]), $this->faculty);
         $anna = $this->student();
         $this->credit($anna, $this->course, 10);
@@ -275,7 +274,7 @@ class OwnLeaderboardTest extends EventTestCase
 
     public function test_a_teacher_without_any_leaderboard_gets_an_empty_list(): void
     {
-        $teacher = $this->runEvents($this->makeUser(UserRole::Teacher, 'Teacher One'));
+        $teacher = $this->runEvents($this->makeUser('Teacher One'));
 
         $this->actingAs($teacher)->get('/')
             ->assertInertia(fn (Assert $page) => $page->component('Teacher/Today')->where('leaderboards', []));
@@ -287,7 +286,7 @@ class OwnLeaderboardTest extends EventTestCase
         // same; a person's own rank is the only thing added, and a teacher earns no points.
         $anna = $this->member($this->student(), $this->course);
         $bence = $this->member($this->student(), $this->course);
-        $teacher = $this->makeUser(UserRole::Teacher);
+        $teacher = $this->makeUser();
         $this->assign($teacher, $this->viewer(), $this->course);
         $this->credit($anna, $this->course, 10);
         $this->credit($bence, $this->course, 30);
@@ -342,8 +341,8 @@ class OwnLeaderboardTest extends EventTestCase
     {
         $this->actingAs($this->student())->get('/')->assertInertia(fn (Assert $page) => $page->component('Home'));
         // Someone who runs events starts on Today; someone with neither power on their leaderboards (Task #171).
-        $this->actingAs($this->runEvents($this->makeUser(UserRole::Teacher)))->get('/')->assertInertia(fn (Assert $page) => $page->component('Teacher/Today'));
-        $this->actingAs($this->makeUser(UserRole::Teacher))->get('/')->assertInertia(fn (Assert $page) => $page->component('Leaderboard/Index'));
+        $this->actingAs($this->runEvents($this->makeUser()))->get('/')->assertInertia(fn (Assert $page) => $page->component('Teacher/Today'));
+        $this->actingAs($this->makeUser())->get('/')->assertInertia(fn (Assert $page) => $page->component('Leaderboard/Index'));
     }
 
     public function test_a_new_credit_shows_on_the_page_at_once_although_the_totals_are_cached(): void

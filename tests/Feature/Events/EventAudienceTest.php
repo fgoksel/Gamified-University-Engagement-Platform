@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\RoleDefinition;
@@ -56,7 +55,7 @@ class EventAudienceTest extends TopicTestCase
     /** A student assigned to the given nodes (more than one is what an import with parent areas ticked does). */
     private function student(string $neptun, Topic ...$nodes): User
     {
-        $student = $this->makeUser(UserRole::Student);
+        $student = $this->makeUser();
         $student->forceFill(['neptun_code' => $neptun])->save();
 
         foreach ($nodes as $node) {
@@ -176,7 +175,7 @@ class EventAudienceTest extends TopicTestCase
     public function test_the_people_who_run_the_event_still_see_it_wherever_it_is_announced(): void
     {
         $event = $this->event('Faculty open day', $this->faculty);
-        $organiser = $this->makeUser(UserRole::Teacher);
+        $organiser = $this->makeUser();
         $this->assign($organiser, $this->role('Organiser', [Capability::View, Capability::EventsView, Capability::EventsCreate, Capability::EventsManage]), $this->databases);
 
         $this->assertTrue($this->mayOpen($organiser, $event));

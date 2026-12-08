@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\EventCheckinSession;
@@ -56,7 +55,7 @@ class LiveAttendanceQrTest extends TopicTestCase
         ]);
 
         $this->tag = TopicTag::create(['name' => 'SQL', 'category' => 'scientific', 'is_active' => true]);
-        $this->organiser = $this->makeUser(UserRole::Teacher, 'Olga Organiser');
+        $this->organiser = $this->makeUser('Olga Organiser');
         $this->assign($this->organiser, $this->role('Organiser', [Capability::View, Capability::EventsView, Capability::EventsCreate, Capability::EventsManage, Capability::QrCodesManage, Capability::PointsCredit]), $this->course);
         $this->studentRole = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
 
@@ -97,7 +96,7 @@ class LiveAttendanceQrTest extends TopicTestCase
 
     private function student(string $neptun, ?string $status = EventApplication::ACCEPTED, ?Event $event = null): User
     {
-        $student = $this->makeUser(UserRole::Student, "Student {$neptun}");
+        $student = $this->makeUser("Student {$neptun}");
         $student->forceFill(['neptun_code' => $neptun])->save();
         $this->assign($student, $this->studentRole, $this->course);
 
@@ -430,9 +429,9 @@ class LiveAttendanceQrTest extends TopicTestCase
     public function test_only_people_with_the_qr_capability_at_the_topic_control_check_in(): void
     {
         $student = $this->student('LIVE16');
-        $creator = $this->makeUser(UserRole::Teacher, 'Only creates');
+        $creator = $this->makeUser('Only creates');
         $this->assign($creator, $this->role('Creator', [Capability::View, Capability::EventsView, Capability::EventsCreate]), $this->course);
-        $elsewhere = $this->makeUser(UserRole::Teacher, 'Other branch');
+        $elsewhere = $this->makeUser('Other branch');
         $this->assign($elsewhere, $this->role('Other organiser', [Capability::View, Capability::EventsView, Capability::QrCodesManage]), $this->otherCourse);
 
         foreach ([$student, $creator, $elsewhere] as $person) {
@@ -464,7 +463,7 @@ class LiveAttendanceQrTest extends TopicTestCase
 
     public function test_a_student_who_may_not_see_the_event_cannot_ask_about_it(): void
     {
-        $outsider = $this->makeUser(UserRole::Student);
+        $outsider = $this->makeUser();
         $this->assign($outsider, $this->studentRole, $this->otherCourse);
 
         $this->actingAs($outsider)->getJson("/events/{$this->event->id}/checkin/status")->assertNotFound();

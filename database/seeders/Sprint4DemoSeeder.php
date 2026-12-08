@@ -55,16 +55,16 @@ class Sprint4DemoSeeder extends Seeder
     public const WEB_WORKSHOP = 'Vue.js Workshop';
 
     /**
-     * Demo accounts: key => [name, email, account type, Neptun code].
+     * Demo accounts: key => [name, email, what they do in the demo (Task #171: their roles decide), Neptun code].
      *
-     * @var array<string, array{0: string, 1: string, 2: UserRole, 3: ?string}>
+     * @var array<string, array{0: string, 1: string, 2: 'organiser'|'student', 3: ?string}>
      */
     public const PEOPLE = [
-        'olga' => ['Olga Fodor', 'sprint4.olga@example.test', UserRole::Teacher, null],
-        'rita' => ['Rita Major', 'sprint4.rita@example.test', UserRole::Teacher, null],
-        'tamas' => ['Tamás Bíró', 'sprint4.tamas@example.test', UserRole::Teacher, null],
-        'zsofia' => ['Zsófia Kertész', 'sprint4.zsofia@example.test', UserRole::Teacher, null],
-        'otto' => ['Ottó Vass', 'sprint4.otto@example.test', UserRole::Student, 'OTTO01'],
+        'olga' => ['Olga Fodor', 'sprint4.olga@example.test', 'organiser', null],
+        'rita' => ['Rita Major', 'sprint4.rita@example.test', 'organiser', null],
+        'tamas' => ['Tamás Bíró', 'sprint4.tamas@example.test', 'organiser', null],
+        'zsofia' => ['Zsófia Kertész', 'sprint4.zsofia@example.test', 'organiser', null],
+        'otto' => ['Ottó Vass', 'sprint4.otto@example.test', 'student', 'OTTO01'],
     ];
 
     /**
@@ -106,7 +106,7 @@ class Sprint4DemoSeeder extends Seeder
         $admin = User::role(UserRole::Admin)->where('status', 'active')->orderBy('id')->firstOrFail();
 
         foreach (self::PEOPLE as $key => [$name, $email, $type, $neptun]) {
-            $this->people[$key] = $this->person($name, $email, $type, $neptun);
+            $this->people[$key] = $this->person($name, $email, $neptun);
         }
         foreach ([Sprint2DemoSeeder::PEOPLE, Sprint3DemoSeeder::PEOPLE] as $cast) {
             foreach ($cast as $key => [, $email]) {
@@ -275,7 +275,7 @@ class Sprint4DemoSeeder extends Seeder
         ]);
     }
 
-    private function person(string $name, string $email, UserRole $type, ?string $neptun): User
+    private function person(string $name, string $email, ?string $neptun): User
     {
         $user = User::firstOrCreate(
             ['email' => $email],
@@ -288,7 +288,6 @@ class Sprint4DemoSeeder extends Seeder
             ],
         );
         $user->forceFill(['neptun_code' => $neptun])->save();
-        $user->assignRole($type);
 
         return $user;
     }
@@ -299,7 +298,7 @@ class Sprint4DemoSeeder extends Seeder
 
         foreach (self::PEOPLE as [$name, $email, $type, $neptun]) {
             // mb_str_pad: accented names (Tamás, Zsófia) would push the columns out of line.
-            $this->command?->line('  '.str_pad($email, 30).mb_str_pad($name, 16).str_pad($type->value, 9).($neptun ?? ''));
+            $this->command?->line('  '.str_pad($email, 30).mb_str_pad($name, 16).str_pad($type, 10).($neptun ?? ''));
         }
 
         $this->command?->line('Demo University: Olga is its area admin. Databases: Rita. Web Development: Tamás, who hands it to Zsófia.');

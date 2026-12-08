@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\Semester;
@@ -39,7 +38,7 @@ class ApplicationNotificationsTest extends TopicTestCase
 
         $this->course = $this->topic('Databases', $this->topic('Faculty of Informatics'));
 
-        $this->teacher = $this->makeUser(UserRole::Teacher, 'Teacher One');
+        $this->teacher = $this->makeUser('Teacher One');
         $this->assign($this->teacher, $this->role('Teacher', [Capability::View, Capability::EventsView, Capability::EventsManage]), $this->course);
 
         $this->semester = Semester::create([
@@ -85,7 +84,7 @@ class ApplicationNotificationsTest extends TopicTestCase
 
     private function student(string $neptun): User
     {
-        $student = $this->makeUser(UserRole::Student, "Student {$neptun}");
+        $student = $this->makeUser("Student {$neptun}");
         $student->update(['neptun_code' => $neptun, 'status' => 'active']);
         $this->assign($student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $this->course);
 
@@ -94,7 +93,7 @@ class ApplicationNotificationsTest extends TopicTestCase
 
     private function applicant(Event $event, string $status): User
     {
-        $student = $this->makeUser(UserRole::Student);
+        $student = $this->makeUser();
         EventApplication::create(['event_id' => $event->id, 'student_id' => $student->id, 'status' => $status]);
 
         return $student;

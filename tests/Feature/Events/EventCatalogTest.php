@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\Semester;
@@ -48,12 +47,12 @@ class EventCatalogTest extends TopicTestCase
         ]);
 
         // A student of the Faculty of Informatics: sees the events announced to that node, and only that node (Task #71).
-        $this->student = $this->makeUser(UserRole::Student, 'Student One');
+        $this->student = $this->makeUser('Student One');
         $this->student->forceFill(['neptun_code' => 'ABC123'])->save();
         $this->assign($this->student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $this->faculty);
 
         // A teacher who runs the Databases course.
-        $this->teacher = $this->makeUser(UserRole::Teacher, 'Teacher One');
+        $this->teacher = $this->makeUser('Teacher One');
         $this->assign($this->teacher, $this->role('Teacher', [Capability::View, Capability::EventsView, Capability::EventsCreate, Capability::EventsManage]), $this->course);
     }
 
@@ -277,7 +276,7 @@ class EventCatalogTest extends TopicTestCase
     public function test_each_event_shows_places_and_the_students_own_application(): void
     {
         $event = $this->event('SQL night', ['capacity' => 3]);
-        $other = $this->makeUser(UserRole::Student);
+        $other = $this->makeUser();
         EventApplication::create(['event_id' => $event->id, 'student_id' => $other->id, 'status' => 'accepted']);
         EventApplication::create(['event_id' => $event->id, 'student_id' => $this->student->id, 'status' => 'waitlisted']);
 
@@ -323,7 +322,7 @@ class EventCatalogTest extends TopicTestCase
     public function test_someone_without_any_event_role_sees_nothing(): void
     {
         $this->event('Faculty talk');
-        $outsider = $this->makeUser(UserRole::Student, 'Outsider');
+        $outsider = $this->makeUser('Outsider');
 
         $this->assertSame([], $this->titlesFor($outsider));
     }

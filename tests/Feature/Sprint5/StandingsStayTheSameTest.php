@@ -47,6 +47,30 @@ class StandingsStayTheSameTest extends TestCase
     }
 
     /**
+     * The way an existing database takes #171: the demo data as it was before (both rollbacks give
+     * the account types back and take Earn points off the roles), then the two migrations forward.
+     * The same numbers must come out as written before #171.
+     */
+    public function test_the_migrations_keep_the_standings_of_a_database_from_before(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $this->seed(Sprint4DemoSeeder::class);
+
+        $earnPoints = include database_path('migrations/2026_12_08_200000_add_earn_points_to_student_roles.php');
+        $accountTypes = include database_path('migrations/2026_12_08_210000_remove_teacher_and_student_account_types.php');
+
+        $accountTypes->down();
+        $earnPoints->down();
+        $this->assertSame(0, User::query()->earningPoints()->count(), 'Before #171 nobody holds Earn points.');
+
+        $earnPoints->up();
+        $accountTypes->up();
+        app()->forgetScopedInstances();
+
+        $this->assertSame(json_decode((string) file_get_contents(self::FIXTURE), true), json_decode((string) json_encode($this->standings()), true));
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function standings(): array

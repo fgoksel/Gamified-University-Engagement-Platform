@@ -3,7 +3,6 @@
 namespace Tests\Feature\Sprint5;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\RoleDefinition;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\ReadyMadeRolesSeeder;
@@ -145,7 +144,7 @@ class ReadyMadeRolesTest extends TopicTestCase
         $this->seed(ReadyMadeRolesSeeder::class);
         $university = $this->topic('University');
         $faculty = $this->topic('Faculty of Informatics', $university);
-        $bela = $this->makeUser(UserRole::Teacher, 'Béla');
+        $bela = $this->makeUser('Béla');
         $this->assign($bela, $this->ready(ReadyMadeRolesSeeder::AREA_ADMIN), $faculty);
 
         // The PDF's example: "Area admin, no imports" for someone who should not bring people in.

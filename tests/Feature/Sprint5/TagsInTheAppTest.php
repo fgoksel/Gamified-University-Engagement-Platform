@@ -3,7 +3,6 @@
 namespace Tests\Feature\Sprint5;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\TopicTag;
 use App\Models\TopicTagRequest;
 use App\Models\User;
@@ -30,7 +29,7 @@ class TagsInTheAppTest extends EventTestCase
         parent::setUp();
         Notification::fake();
 
-        $this->rootAdmin = $this->makeUser(UserRole::Teacher, 'Root Admin');
+        $this->rootAdmin = $this->makeUser('Root Admin');
         $this->assign($this->rootAdmin, $this->role('University admin', [Capability::View, Capability::CategoriesManage]), $this->university);
         $this->organiser = $this->staff([Capability::EventsCreate], null, 'Csilla');
     }

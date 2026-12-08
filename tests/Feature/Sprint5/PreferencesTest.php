@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Sprint5;
 
-use App\Enums\UserRole;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Middleware\SetLocale;
 use App\Models\User;
@@ -34,7 +33,7 @@ class PreferencesTest extends TestCase
             'status' => 'active',
             'must_change_password' => false,
             ...$attributes,
-        ])->assignRole(UserRole::Student);
+        ]);
     }
 
     public function test_keep_me_signed_in_sets_a_remember_cookie_for_thirty_days(): void

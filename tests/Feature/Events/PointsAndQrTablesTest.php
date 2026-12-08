@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Events;
 
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\PointTransaction;
@@ -31,7 +30,7 @@ class PointsAndQrTablesTest extends TopicTestCase
 
     private function student(): User
     {
-        $student = $this->makeUser(UserRole::Student);
+        $student = $this->makeUser();
         $student->forceFill(['neptun_code' => strtoupper(substr(md5(uniqid()), 0, 6))])->save();
 
         return $student;

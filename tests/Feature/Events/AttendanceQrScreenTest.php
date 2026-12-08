@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\EventCheckinSession;
@@ -52,7 +51,7 @@ class AttendanceQrScreenTest extends TopicTestCase
             'status' => 'active',
         ]);
 
-        $this->organiser = $this->makeUser(UserRole::Teacher, 'Olga Organiser');
+        $this->organiser = $this->makeUser('Olga Organiser');
         $this->assign($this->organiser, $this->role('Organiser', [Capability::View, Capability::EventsView, Capability::EventsCreate, Capability::EventsManage, Capability::QrCodesManage, Capability::PointsCredit]), $this->course);
         $this->studentRole = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
 
@@ -87,7 +86,7 @@ class AttendanceQrScreenTest extends TopicTestCase
 
     private function student(string $neptun, ?string $status = EventApplication::ACCEPTED): User
     {
-        $student = $this->makeUser(UserRole::Student, "Student {$neptun}");
+        $student = $this->makeUser("Student {$neptun}");
         $student->forceFill(['neptun_code' => $neptun])->save();
         $this->assign($student, $this->studentRole, $this->course);
 
@@ -175,7 +174,7 @@ class AttendanceQrScreenTest extends TopicTestCase
     public function test_someone_else_with_the_qr_right_on_a_parent_node_can_show_the_code(): void
     {
         // A tutor can stand in for the creator, who has no special rights; a right on a node covers the nodes below.
-        $tutor = $this->makeUser(UserRole::Teacher, 'Tom Tutor');
+        $tutor = $this->makeUser('Tom Tutor');
         $this->assign($tutor, $this->role('QR helper', [Capability::View, Capability::EventsView, Capability::QrCodesManage]), $this->faculty);
 
         $this->actingAs($tutor)->get($this->screen())->assertOk();
@@ -186,7 +185,7 @@ class AttendanceQrScreenTest extends TopicTestCase
 
     public function test_staff_without_the_qr_right_are_refused(): void
     {
-        $crediter = $this->makeUser(UserRole::Teacher, 'Cora Crediter');
+        $crediter = $this->makeUser('Cora Crediter');
         $this->assign($crediter, $this->role('Crediter', [Capability::View, Capability::EventsView, Capability::PointsCredit]), $this->course);
 
         // A refused page goes back home with a message (bootstrap/app.php); the JSON behind it says 403.
@@ -201,7 +200,7 @@ class AttendanceQrScreenTest extends TopicTestCase
     public function test_students_and_teachers_of_other_topics_do_not_find_the_screen(): void
     {
         $student = $this->student('SCRN01');
-        $other = $this->makeUser(UserRole::Teacher, 'Otto Other');
+        $other = $this->makeUser('Otto Other');
         $this->assign($other, $this->role('Other organiser', [Capability::View, Capability::EventsView, Capability::QrCodesManage]), $this->topic('Programming', $this->faculty));
 
         foreach ([$student, $other] as $user) {

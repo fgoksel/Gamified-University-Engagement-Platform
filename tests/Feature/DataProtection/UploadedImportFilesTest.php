@@ -3,7 +3,6 @@
 namespace Tests\Feature\DataProtection;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Jobs\ImportTopicStudentsJob;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
@@ -32,7 +31,7 @@ class UploadedImportFilesTest extends TopicTestCase
 
         $faculty = $this->topic('Faculty');
         $role = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
-        $this->makeUser(UserRole::Student, 'Quixote Zephyrine')->forceFill(['neptun_code' => 'QZ0001'])->save();
+        $this->makeUser('Quixote Zephyrine')->forceFill(['neptun_code' => 'QZ0001'])->save();
 
         $job = fn (string $path) => new ImportTopicStudentsJob($path, $this->admin->id, $faculty->id, $role->id);
 

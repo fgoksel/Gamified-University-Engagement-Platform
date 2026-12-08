@@ -3,7 +3,6 @@
 namespace Tests\Feature\Topics;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
 use App\Models\Topic;
@@ -51,7 +50,7 @@ class AreaAdminPeopleTest extends TopicTestCase
         $this->organiser = $this->role('Organiser', [Capability::View, Capability::EventsView, Capability::EventsCreate]);
 
         // The area admin of the faculty: the faculty is the top of their own branch.
-        $this->areaAdmin = $this->makeUser(UserRole::Teacher, 'Faculty Admin');
+        $this->areaAdmin = $this->makeUser('Faculty Admin');
         $this->assign($this->areaAdmin, $this->role('Faculty admin', [
             Capability::View, Capability::AccessView, Capability::InvitePeople,
             Capability::EventsView, Capability::EventsApply, Capability::EventsCreate,
@@ -108,7 +107,7 @@ class AreaAdminPeopleTest extends TopicTestCase
      */
     private function leadWhoMayGiveRoles(): User
     {
-        $lead = $this->makeUser(UserRole::Teacher, 'Faculty Lead');
+        $lead = $this->makeUser('Faculty Lead');
         $this->assign($lead, $this->role('Faculty lead', [
             Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::InvitePeople,
             Capability::EventsView, Capability::EventsApply, Capability::EventsCreate,
@@ -117,9 +116,9 @@ class AreaAdminPeopleTest extends TopicTestCase
         return $lead;
     }
 
-    private function account(string $neptun, string $email, string $status = 'active', UserRole $role = UserRole::Student): User
+    private function account(string $neptun, string $email, string $status = 'active'): User
     {
-        $user = $this->makeUser($role, "Person {$neptun}", $status);
+        $user = $this->makeUser("Person {$neptun}", $status);
         $user->forceFill(['neptun_code' => $neptun, 'email' => $email])->save();
 
         return $user;
@@ -329,7 +328,7 @@ class AreaAdminPeopleTest extends TopicTestCase
     public function test_without_the_import_right_it_is_refused_and_an_area_one_cannot_see_is_not_found(): void
     {
         // Sees the access list of the faculty, may not import.
-        $viewer = $this->makeUser(UserRole::Teacher, 'Viewer');
+        $viewer = $this->makeUser('Viewer');
         $this->assign($viewer, $this->role('Access viewer', [Capability::View, Capability::AccessView]), $this->faculty);
         // A refusal (403) sends the person home with a message, like everywhere in the app.
         $this->invite([], $viewer)
@@ -338,7 +337,7 @@ class AreaAdminPeopleTest extends TopicTestCase
 
         // Holds nothing in this branch at all.
         $other = $this->topic('Faculty of Law', $this->university);
-        $outsider = $this->makeUser(UserRole::Teacher, 'Outsider');
+        $outsider = $this->makeUser('Outsider');
         $this->assign($outsider, $this->role('Law admin', [Capability::View, Capability::AccessView, Capability::InvitePeople]), $other);
         $this->invite([], $outsider)->assertNotFound();
 
@@ -416,7 +415,7 @@ class AreaAdminPeopleTest extends TopicTestCase
         $this->resend($nora, topic: $other)->assertNotFound();
 
         // Sees the area, may not import: refused.
-        $viewer = $this->makeUser(UserRole::Teacher, 'Viewer');
+        $viewer = $this->makeUser('Viewer');
         $this->assign($viewer, $this->role('Access viewer', [Capability::View, Capability::AccessView]), $this->faculty);
         $this->resend($nora, $viewer)->assertRedirect('/')->assertSessionHas('error', 'You do not have permission to view this page.');
 

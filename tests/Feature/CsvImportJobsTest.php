@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Jobs\ImportTopicStudentsJob;
 use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
@@ -40,7 +39,7 @@ class CsvImportJobsTest extends TopicTestCase
         $this->course = $this->topic('Databases', $this->topic('University'));
         $this->student = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
 
-        $this->importer = $this->makeUser(UserRole::Teacher, 'Importer');
+        $this->importer = $this->makeUser('Importer');
         $this->assign($this->importer, $this->role('Course admin', [
             Capability::View, Capability::AccessView, Capability::InvitePeople, Capability::EventsView, Capability::EventsApply,
         ]), $this->course);
@@ -53,7 +52,7 @@ class CsvImportJobsTest extends TopicTestCase
 
     private function student(string $neptun): User
     {
-        $user = $this->makeUser(UserRole::Student, "Student {$neptun}");
+        $user = $this->makeUser("Student {$neptun}");
         $user->forceFill(['neptun_code' => $neptun])->save();
 
         return $user;

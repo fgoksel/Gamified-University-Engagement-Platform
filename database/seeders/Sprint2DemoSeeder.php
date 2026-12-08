@@ -43,20 +43,20 @@ class Sprint2DemoSeeder extends Seeder
     public const ROOT = 'Demo University';
 
     /**
-     * Demo accounts: key => [name, email, account type, Neptun code].
+     * Demo accounts: key => [name, email, what they do in the demo (Task #171: their roles decide), Neptun code].
      *
-     * @var array<string, array{0: string, 1: string, 2: UserRole, 3: ?string}>
+     * @var array<string, array{0: string, 1: string, 2: 'organiser'|'student', 3: ?string}>
      */
     public const PEOPLE = [
-        'ivan' => ['Ivan Kovács', 'sprint2.ivan@example.test', UserRole::Teacher, null],
-        'sara' => ['Sara Szabó', 'sprint2.sara@example.test', UserRole::Teacher, null],
-        'anna' => ['Anna Nagy', 'sprint2.anna@example.test', UserRole::Student, 'ANNA01'],
-        'bence' => ['Bence Tóth', 'sprint2.bence@example.test', UserRole::Student, 'BENC02'],
-        'csilla' => ['Csilla Varga', 'sprint2.csilla@example.test', UserRole::Student, 'CSIL03'],
-        'dani' => ['Dániel Horváth', 'sprint2.dani@example.test', UserRole::Student, 'DANI04'],
-        'eszter' => ['Eszter Kiss', 'sprint2.eszter@example.test', UserRole::Student, 'ESZT05'],
-        'erik' => ['Erik Molnár', 'sprint2.erik@example.test', UserRole::Student, 'ERIK06'],
-        'fanni' => ['Fanni Balogh', 'sprint2.fanni@example.test', UserRole::Student, 'FANN07'],
+        'ivan' => ['Ivan Kovács', 'sprint2.ivan@example.test', 'organiser', null],
+        'sara' => ['Sara Szabó', 'sprint2.sara@example.test', 'organiser', null],
+        'anna' => ['Anna Nagy', 'sprint2.anna@example.test', 'student', 'ANNA01'],
+        'bence' => ['Bence Tóth', 'sprint2.bence@example.test', 'student', 'BENC02'],
+        'csilla' => ['Csilla Varga', 'sprint2.csilla@example.test', 'student', 'CSIL03'],
+        'dani' => ['Dániel Horváth', 'sprint2.dani@example.test', 'student', 'DANI04'],
+        'eszter' => ['Eszter Kiss', 'sprint2.eszter@example.test', 'student', 'ESZT05'],
+        'erik' => ['Erik Molnár', 'sprint2.erik@example.test', 'student', 'ERIK06'],
+        'fanni' => ['Fanni Balogh', 'sprint2.fanni@example.test', 'student', 'FANN07'],
     ];
 
     /**
@@ -99,7 +99,7 @@ class Sprint2DemoSeeder extends Seeder
         }
 
         foreach (self::PEOPLE as $key => [$name, $email, $type, $neptun]) {
-            $this->people[$key] = $this->person($name, $email, $type, $neptun);
+            $this->people[$key] = $this->person($name, $email, $neptun);
         }
 
         // Two branches of one university. Nothing flows between them.
@@ -337,7 +337,7 @@ class Sprint2DemoSeeder extends Seeder
         ]);
     }
 
-    private function person(string $name, string $email, UserRole $type, ?string $neptun): User
+    private function person(string $name, string $email, ?string $neptun): User
     {
         $user = User::firstOrCreate(
             ['email' => $email],
@@ -350,7 +350,6 @@ class Sprint2DemoSeeder extends Seeder
             ],
         );
         $user->forceFill(['neptun_code' => $neptun])->save();
-        $user->assignRole($type);
 
         return $user;
     }
@@ -361,7 +360,7 @@ class Sprint2DemoSeeder extends Seeder
 
         foreach (self::PEOPLE as [$name, $email, $type, $neptun]) {
             // mb_str_pad: accented names (Dániel, Tóth) would push the columns out of line.
-            $this->command?->line('  '.str_pad($email, 29).mb_str_pad($name, 17).str_pad($type->value, 9).($neptun ?? ''));
+            $this->command?->line('  '.str_pad($email, 29).mb_str_pad($name, 17).str_pad($type, 10).($neptun ?? ''));
         }
 
         $this->command?->line('Faculty of Informatics: Ivan organises; Anna, Bence, Csilla, Dániel and Eszter are students.');

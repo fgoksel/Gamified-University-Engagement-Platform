@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ChangePasswordRequest;
+use App\Models\RoleAssignment;
 use App\Models\User;
 use App\Services\BadgeAwards;
 use App\Services\Powers;
@@ -32,7 +33,17 @@ class ProfileController extends Controller
             'profile' => [
                 'name' => $user->name,
                 'email' => $user->email,
-                'role' => $user->getRoleNames()->first(),
+                // What the person is where (Task #171): their roles on areas, and the system admin flag.
+                'roles' => [
+                    ...(app(Powers::class)->isSystemAdmin($user) ? [__('profile.data.system_admin')] : []),
+                    ...RoleAssignment::query()->active()->where('user_id', $user->id)
+                        ->with(['role:id,name', 'topic:id,title'])->orderBy('id')->get()
+                        ->map(fn (RoleAssignment $assignment) => __('profile.data.role_in_area', [
+                            'role' => $assignment->role?->name ?? '',
+                            'area' => $assignment->topic?->title ?? '',
+                        ]))
+                        ->unique()->values()->all(),
+                ],
                 'faculty' => $user->faculty?->name,
                 'neptunCode' => $user->neptun_code,
                 'major' => $user->major,

@@ -3,7 +3,6 @@
 namespace Tests\Feature\Topics;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\Semester;
 use App\Models\Topic;
@@ -70,7 +69,7 @@ class ExplorerEventsTabTest extends TopicTestCase
     /** A teacher with the given capabilities at one topic. */
     private function teacher(Topic $at, Capability ...$capabilities): User
     {
-        $teacher = $this->makeUser(UserRole::Teacher);
+        $teacher = $this->makeUser();
         $this->assign($teacher, $this->role('Staff '.$at->id.count($capabilities).$teacher->id, [Capability::View, ...$capabilities]), $at);
 
         return $teacher;
@@ -78,7 +77,7 @@ class ExplorerEventsTabTest extends TopicTestCase
 
     private function student(Topic $at): User
     {
-        $student = $this->makeUser(UserRole::Student);
+        $student = $this->makeUser();
         $this->assign($student, $this->role('Student '.$student->id, [Capability::View, Capability::EventsView]), $at);
 
         return $student;
