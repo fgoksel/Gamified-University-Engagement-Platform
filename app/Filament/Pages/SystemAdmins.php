@@ -33,7 +33,15 @@ class SystemAdmins extends Page implements HasTable
 
     protected static ?string $slug = 'system-admins';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 2;
+
+    /**
+     * The admin panel's menu groups (Sprint 5, U29): System, Moderation and In the app.
+     */
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.navigation.system');
+    }
 
     protected string $view = 'filament.pages.system-admins';
 

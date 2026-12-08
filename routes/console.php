@@ -1,8 +1,10 @@
 <?php
 
+use App\Filament\Widgets\SystemHealth;
 use App\Mail\TestMail;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Validator;
@@ -34,6 +36,12 @@ Artisan::command('mail:test {email}', function (string $email) {
 
     return 0;
 })->purpose('Send a test email to check the mail settings');
+
+// Sprint 5 (U29): the scheduler says it is running, for the health card on the admin Dashboard.
+Schedule::call(fn () => Cache::forever(SystemHealth::HEARTBEAT, now()->toIso8601String()))
+    ->everyMinute()
+    ->name('scheduler-heartbeat')
+    ->withoutOverlapping();
 
 // Task #101: an event becomes Completed when it ends. Run by the scheduler container
 // (docker-compose.yml) or, on a server, by cron calling `php artisan schedule:run` every minute.

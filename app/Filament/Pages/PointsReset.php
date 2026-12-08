@@ -31,6 +31,16 @@ class PointsReset extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowPath;
 
+    protected static ?int $navigationSort = 2;
+
+    /**
+     * The admin panel's menu groups (Sprint 5, U29): System, Moderation and In the app.
+     */
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.navigation.moderation');
+    }
+
     protected static ?string $slug = 'points-reset';
 
     protected string $view = 'filament.pages.points-reset';

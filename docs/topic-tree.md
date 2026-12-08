@@ -147,7 +147,7 @@ And on the area's Access tab:
 - Creating student and organiser accounts, by invite or import.
 - Resending an invitation.
 
-Staying in the admin panel, for the system admin:
+Staying in the admin panel, for the system admin. Its menu has three groups (Sprint 5, U29): **System** (People, System admins, Semesters, Hall screen), **Moderation** (Event moderation, Points reset) and **In the app** (links to Areas, Area roles, Events, Leaderboards, Categories and tags). The Dashboard has a **System health** card: waiting jobs, failed jobs, whether the scheduler runs (a heartbeat every minute) and where e-mails go. A temporary password asks for all three password fields at once.
 
 | Screen | Why it stays |
 | --- | --- |

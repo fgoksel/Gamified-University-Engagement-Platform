@@ -41,7 +41,15 @@ class EventModeration extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldExclamation;
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 1;
+
+    /**
+     * The admin panel's menu groups (Sprint 5, U29): System, Moderation and In the app.
+     */
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.navigation.moderation');
+    }
 
     protected string $view = 'filament.pages.event-moderation';
 
@@ -82,11 +90,13 @@ class EventModeration extends Page implements HasTable
 
                 TextColumn::make('owningTopic.title')
                     ->label(__('admin.event_moderation.area'))
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(),
 
                 TextColumn::make('creator.name')
                     ->label(__('admin.event_moderation.organizer'))
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(),
 
                 TextColumn::make('status')
                     ->label(__('admin.event_moderation.status'))
@@ -107,7 +117,8 @@ class EventModeration extends Page implements HasTable
                 TextColumn::make('open_applications_count')
                     ->label(__('admin.event_moderation.applicants'))
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
 
                 TextColumn::make('points_given')
                     ->label(__('admin.event_moderation.points_given'))
