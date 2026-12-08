@@ -126,10 +126,18 @@ class EventModeration extends Page implements HasTable
                     ->label(__('admin.event_moderation.status'))
                     ->options($this->statusLabels()),
             ])
-            // One menu for the three actions: the table is wide, and three buttons would push the
-            // last of them out of sight.
+            // One menu for the actions: the table is wide, and a button each would push the last of
+            // them out of sight.
             ->recordActions([
                 ActionGroup::make([
+                    // The event's own page in the app (Task #169): the system admin sees every event there.
+                    Action::make('openInApp')
+                        ->label(__('admin.event_moderation.open_in_app'))
+                        ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                        ->color('gray')
+                        ->visible(fn (Event $record): bool => ! $record->isRemoved())
+                        ->url(fn (Event $record): string => route('events.show', $record)),
+
                     Action::make('holdEvent')
                         ->label(__('admin.event_moderation.hold'))
                         ->icon(Heroicon::OutlinedPauseCircle)
