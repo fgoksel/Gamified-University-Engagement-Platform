@@ -137,6 +137,13 @@ Route::middleware('auth')->group(function () {
             Route::post('/events/{event}/applicants/{application}/reject', [ApplicantController::class, 'reject'])
                 ->middleware('permission:applications.manage')
                 ->name('events.applicants.reject');
+            // Sprint 5 (U19): the list as a CSV file, and one e-mail to every accepted student.
+            Route::get('/events/{event}/applicants/export', [ApplicantController::class, 'export'])
+                ->middleware('permission:applications.manage')
+                ->name('events.applicants.export');
+            Route::post('/events/{event}/applicants/email', [ApplicantController::class, 'email'])
+                ->middleware(['permission:applications.manage', 'throttle:20,1'])
+                ->name('events.applicants.email');
 
             // Organizer: QR Passport scanner and attendance crediting (Task #43, UC-1.7)
             Route::get('/events/{event}/scan', [EventCreditController::class, 'showScan'])
