@@ -13,6 +13,7 @@ use App\Services\AssignmentService;
 use App\Services\StudentAccounts;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -20,9 +21,12 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
- * "Import students" on a topic (Task #72): a file with a column of Neptun codes. With the
+ * "Import a file" on a topic (Task #72): a file with a column of Neptun codes. With the
  * columns Full Name and Email as well, a code without an account gets a new, invited student
- * account first (Task #104), so an area admin needs no help from the system admin.
+ * account first (Task #104), so an area admin needs no help from the system admin. With a
+ * Course Code column, each row goes to the area below that has that code instead (Task #173):
+ * the Neptun course export of a whole faculty in one file, which replaces the admin panel's
+ * course enrolment import. The importer chooses the role either way.
  *
  * Each student gets the chosen role at the topic and at the topics above that the
  * importer ticked, so a topic above holds the union of the sets imported into it
@@ -59,6 +63,12 @@ class ImportTopicStudentsJob extends ImportCsvJob
 
     /** @var array<int, int> topic id => students who got the role at that topic above */
     private array $addedAbove = [];
+
+    /** @var array<string, Topic|false> course code => the area below with that code; false when several have it */
+    private array $byCode = [];
+
+    /** @var array<int, int> area id => people placed there by their Course Code (Task #173) */
+    private array $addedByCode = [];
 
     /**
      * @param  int  $importerId  Who started the import; the result is sent to them.
@@ -138,6 +148,23 @@ class ImportTopicStudentsJob extends ImportCsvJob
             ->values();
 
         $this->semesterId = Semester::where('status', 'active')->orderByDesc('starts_at')->value('id');
+
+        // Task #173: the areas below that a Course Code column can name, by their code. A code that
+        // several areas share names none of them.
+        $this->byCode = $this->addedByCode = [];
+        $below = Topic::query()
+            ->whereIn('id', DB::table('topic_closure')->where('ancestor_id', $this->topic->id)->where('distance', '>', 0)->select('descendant_id'))
+            ->notArchived()
+            ->whereNotNull('code')
+            ->get();
+
+        foreach ($below as $area) {
+            $code = Str::upper(trim((string) $area->code));
+
+            if ($code !== '') {
+                $this->byCode[$code] = array_key_exists($code, $this->byCode) ? false : $area;
+            }
+        }
     }
 
     protected function processRow(array $row, int $line): void
@@ -150,9 +177,15 @@ class ImportTopicStudentsJob extends ImportCsvJob
             return;
         }
 
+        $area = $this->areaOf($row, $neptun, $line);
+
+        if ($area === null) {
+            return;
+        }
+
         $student = User::query()->earningPoints()->where('neptun_code', $neptun)->first();
         $isNew = $student === null;
-        $student ??= $this->createAccount($row, $neptun, $line);
+        $student ??= $this->createAccount($row, $neptun, $line, $area);
 
         if ($student === null) {
             return;
@@ -160,8 +193,8 @@ class ImportTopicStudentsJob extends ImportCsvJob
 
         $addedHere = false;
 
-        foreach ([$this->topic, ...$this->parents] as $target) {
-            $here = $target->id === $this->topic->id;
+        foreach ([$area, ...$this->parents] as $target) {
+            $here = $target->id === $area->id;
 
             if ($this->holds($student, $target)) {
                 if ($here) {
@@ -193,6 +226,10 @@ class ImportTopicStudentsJob extends ImportCsvJob
             if ($here) {
                 $this->added++;
                 $addedHere = true;
+
+                if ($area->isNot($this->topic)) {
+                    $this->addedByCode[$area->id] = ($this->addedByCode[$area->id] ?? 0) + 1;
+                }
             } else {
                 $this->addedAbove[$target->id] = ($this->addedAbove[$target->id] ?? 0) + 1;
             }
@@ -200,13 +237,49 @@ class ImportTopicStudentsJob extends ImportCsvJob
 
         // Someone who already had an account is told in the app (Task #176); a whole file sends no e-mails.
         if ($addedHere && ! $isNew) {
-            app(AreaInvitations::class)->tellAdded($student, $this->topic, $this->role, $this->importer, withMail: false);
+            app(AreaInvitations::class)->tellAdded($student, $area, $this->role, $this->importer, withMail: false);
         }
+    }
+
+    /**
+     * Where the row's person gets the role: the area the import runs on, or with a Course Code the
+     * area below that has this code (Task #173: the Neptun course export of a whole faculty in one
+     * file). Null, and the row skipped, when no area or several areas below have the code.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function areaOf(array $row, string $neptun, int $line): ?Topic
+    {
+        $code = Str::upper(trim((string) ($row['course_code'] ?? '')));
+
+        if ($code === '') {
+            return $this->topic;
+        }
+
+        $area = $this->byCode[$code] ?? null;
+
+        if ($area === null || $area === false) {
+            $names = ['neptun' => $neptun, 'code' => $code, 'area' => $this->topic->title];
+
+            $this->skip($line, $area === false
+                ? __('jobs.area_students.several_areas_have_code', $names)
+                : __('jobs.area_students.no_area_has_code', $names));
+
+            return null;
+        }
+
+        return $area;
     }
 
     protected function summary(): string
     {
-        $text = __('jobs.area_students.added', ['count' => $this->added, 'role' => $this->role->name, 'area' => $this->topic->title]);
+        $text = $this->addedByCode === []
+            ? __('jobs.area_students.added', ['count' => $this->added, 'role' => $this->role->name, 'area' => $this->topic->title])
+            : __('jobs.area_students.added_by_code', ['count' => $this->added, 'role' => $this->role->name, 'area' => $this->topic->title]);
+
+        foreach (Topic::query()->whereIn('id', array_keys($this->addedByCode))->orderBy('title')->get() as $course) {
+            $text .= ' '.__('jobs.area_students.added_in', ['area' => $course->title, 'count' => $this->addedByCode[$course->id]]);
+        }
 
         if ($this->created > 0) {
             $text .= ' '.__('jobs.area_students.accounts_created', ['count' => $this->created]);
@@ -230,7 +303,7 @@ class ImportTopicStudentsJob extends ImportCsvJob
      *
      * @param  array<string, mixed>  $row
      */
-    private function createAccount(array $row, string $neptun, int $line): ?User
+    private function createAccount(array $row, string $neptun, int $line, Topic $area): ?User
     {
         $name = trim((string) ($row['full_name'] ?? ''));
         $email = trim((string) ($row['email'] ?? ''));
@@ -257,7 +330,7 @@ class ImportTopicStudentsJob extends ImportCsvJob
         }
 
         // No account for someone who could not get the role here anyway.
-        $allowed = Gate::forUser($this->importer)->inspect('importRole', [RoleAssignment::class, $this->topic, $this->role]);
+        $allowed = Gate::forUser($this->importer)->inspect('importRole', [RoleAssignment::class, $area, $this->role]);
 
         if ($allowed->denied()) {
             $this->skip($line, __('jobs.area_students.row_problem', ['neptun' => $neptun, 'reason' => $allowed->message()]));

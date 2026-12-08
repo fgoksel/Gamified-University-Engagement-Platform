@@ -339,16 +339,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
         ->name('import.organizers');
     Route::post('/import/students', [ImportController::class, 'students'])
         ->name('import.students');
-    Route::post('/import/enrolments', [ImportController::class, 'enrolments'])
-        ->name('import.enrolments');
-    Route::get('/topics/{topic}/branch-nodes', [ImportController::class, 'branchNodes'])
-        ->name('topics.branch-nodes');
     Route::get('/sample-csv/organizers', [ImportController::class, 'sampleOrganizersCsv'])
         ->name('sample-csv.organizers');
     Route::get('/sample-csv/students', [ImportController::class, 'sampleStudentsCsv'])
         ->name('sample-csv.students');
-    Route::get('/sample-csv/enrolments', [ImportController::class, 'sampleEnrolmentsCsv'])
-        ->name('sample-csv.enrolments');
 
     // Topic tag requests from teachers (Task #31, UC-3.4)
     Route::post('/topic-tag-requests/{id}/approve', [AdminTopicTagRequestController::class, 'approve'])

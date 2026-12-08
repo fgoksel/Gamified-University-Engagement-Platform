@@ -137,7 +137,6 @@ Staying in the admin panel, for the system admin:
 | --- | --- |
 | Deactivating and activating accounts | An account is used everywhere, not in one area (N1). An area admin ends the person's role in their area instead. |
 | Topic tag requests | The tag list is global. It stays until the accounts and roles refactor. |
-| Faculties | University-wide records, not one area's. |
 | Semesters | One calendar for the whole university. |
 | Hall screen | One public screen for the whole university, including whether names show (N13). |
 | Points reset | Starts every total and every leaderboard from zero, for the whole university (Task #102). |
@@ -241,19 +240,19 @@ Ended memberships stay ended history and give nothing. Event-related tutor right
   after the upgrade.
 - The old rule "a tutor is not also a student of the same course" no longer exists.
 
-### Existing course-enrolment import (compatibility path)
+### Course enrolments: now the area import (Task #173)
 
-`ImportCourseEnrollmentsJob` keeps its file format and summary style but is **bounded**: a student is
-placed only on the topic that the upgrade linked to that course (`topics.course_id`), using the role
-created from the old "student" label (created on demand only when a linked topic needs it). It never
-creates a topic or course and never attaches a student to any other topic. Rows that cannot be placed
-are *counted and listed by reason* in the administrator's message: unknown Neptun code, unknown course,
-**course not linked to a topic**, student role archived. On a fresh installation no course is linked, so
-the import reports every row as "not linked" rather than guessing. A new course-link workflow is
-explicitly out of scope for this sprint.
+The admin panel's course-enrolment import (`ImportCourseEnrollmentsJob`, *Faculties → Courses →
+Import Enrolments*) looked for the role by the old "student" label and lived only in the panel. It is
+retired, together with the Faculties and Faculty courses pages: faculties and courses are areas now
+("Accounts, roles and admins", 11 November). The area import does the job instead: on the Faculty's
+Access tab, *Import a file* with a `Course Code` column gives the chosen role in the area below that
+has that code (`topics.code`), one row at a time. A code that no area below has, or that several areas
+share, is skipped and listed in the result. The `faculties`, `courses` and `topics.course_id` data stay
+in the database; nothing reads them any more.
 
 Other legacy coupling removed: creating a course no longer creates a topic; renaming a course or faculty
-no longer renames a topic; Faculties and Faculty courses remain plain admin records. `/my-courses` and
+no longer renames a topic. `/my-courses` and
 its sub-paths redirect to `/topics`. The old Filament Trees/TreeDetail pages, `TreeService`, the
 tree policies/controllers/enums/models and the Vue "My courses" pages were removed (the tables stay).
 

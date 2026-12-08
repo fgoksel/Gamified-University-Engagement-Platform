@@ -60,7 +60,7 @@ Archive and delete
 - [ ] Delete on an empty, never-used topic shows a first "are you sure", then a red final warning where you must type the name; cancelling anywhere deletes nothing.
 
 Other
-- [ ] The existing enrolment import still runs and reports, row by row category, anything it cannot place.
+- [ ] The area import places each row of a file with a Course Code column in the area below with that code, and lists the rows it cannot place (Task #173).
 - [ ] Phone width: "Browse topics" opens the tree as a drawer; Escape closes it; no sideways page scroll.
 
 ## Questions to compare with the supervisor's intent
