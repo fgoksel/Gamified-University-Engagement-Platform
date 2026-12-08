@@ -163,7 +163,7 @@ class EventEditController extends Controller
                 },
                 'application_type' => $value === 'teacher_select' ? __('events.edit_log.organiser_chooses') : __('events.edit_log.first_come_first_served'),
                 'is_hidden', 'qr_enabled' => $value ? __('events.edit_log.yes') : __('events.edit_log.no'),
-                'event_starts_at', 'event_ends_at', 'applications_open_at', 'application_deadline', 'completion_deadline' => Carbon::parse($value)->translatedFormat('D j M Y, H:i'),
+                'event_starts_at', 'event_ends_at', 'applications_open_at', 'application_deadline', 'completion_deadline' => Carbon::parse($value)->localFormat('D j M Y, H:i'),
                 // Long text: the log keeps it all, the page only says that it changed.
                 'description' => __('events.edit_log.changed'),
                 default => (string) $value,
@@ -172,7 +172,7 @@ class EventEditController extends Controller
 
         return $edits->map(fn (EventEdit $edit) => [
             'id' => $edit->id,
-            'at' => $edit->created_at->translatedFormat('D j M Y, H:i'),
+            'at' => $edit->created_at->localFormat('D j M Y, H:i'),
             'by' => $edit->actor?->name,
             'changes' => collect($edit->changes)
                 ->map(fn (array $change, string $field) => [

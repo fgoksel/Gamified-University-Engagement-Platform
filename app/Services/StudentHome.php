@@ -186,7 +186,7 @@ class StudentHome
             'location' => $event->location,
             'start_time' => $event->event_starts_at->format('H:i'),
             'when' => __('home.now.when', [
-                'day' => $event->event_starts_at->translatedFormat('l j M'),
+                'day' => $event->event_starts_at->localFormat('l j M'),
                 'start' => $event->event_starts_at->format('H:i'),
                 'end' => $event->event_ends_at->format('H:i'),
             ]),
@@ -231,7 +231,7 @@ class StudentHome
             'icon' => Badge::iconOf($event->badge->icon),
             'event_id' => $event->id,
             'event' => $event->title,
-            'starts' => $event->event_starts_at->translatedFormat('D j M, H:i'),
+            'starts' => $event->event_starts_at->localFormat('D j M, H:i'),
             // "attend": they have a place, so going is enough; "apply": they still need a place.
             'how' => $attending !== null ? 'attend' : 'apply',
         ];
@@ -362,7 +362,7 @@ class StudentHome
             'application_type' => $event->application_type,
             'capacity' => $event->capacity,
             'places_left' => max(0, $event->capacity - (int) $event->accepted_count),
-            'applications_close' => $event->application_deadline->translatedFormat('D j M, H:i'),
+            'applications_close' => $event->application_deadline->localFormat('D j M, H:i'),
         ];
     }
 
@@ -426,7 +426,7 @@ class StudentHome
                 'category' => $row->category,
                 'points' => $row->points,
                 'correction' => $row->type === PointTransaction::REVERSAL,
-                'at' => $row->created_at?->translatedFormat('D j M Y'),
+                'at' => $row->created_at?->localFormat('D j M Y'),
             ])
             ->all();
     }
@@ -444,7 +444,7 @@ class StudentHome
             'category' => $event->category,
             'tag' => $event->tag?->name,
             'points' => $event->points_value,
-            'starts' => $event->event_starts_at->translatedFormat('D j M Y, H:i'),
+            'starts' => $event->event_starts_at->localFormat('D j M Y, H:i'),
         ];
     }
 }

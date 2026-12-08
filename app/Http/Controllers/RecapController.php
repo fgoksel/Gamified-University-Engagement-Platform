@@ -67,12 +67,12 @@ class RecapController extends Controller
         return Inertia::render('Recap/Summary', [
             'name' => $user->name,
             'neptun' => $user->neptun_code,
-            'printedOn' => now()->translatedFormat('j F Y'),
+            'printedOn' => now()->localFormat('j F Y'),
             'rows' => $this->credits($user)->map(fn (PointTransaction $credit) => [
                 'event_id' => $credit->event_id,
                 'title' => $credit->event?->title,
                 'area' => $credit->event?->owningTopic?->title,
-                'date' => $credit->event?->event_starts_at?->translatedFormat('j M Y'),
+                'date' => $credit->event?->event_starts_at?->localFormat('j M Y'),
                 'points' => (int) $credit->points,
                 'badge' => $badges[$credit->event_id] ?? null,
                 'reflection' => $reflections[$credit->event_id] ?? null,

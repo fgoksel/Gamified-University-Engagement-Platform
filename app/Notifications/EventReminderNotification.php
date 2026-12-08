@@ -39,7 +39,7 @@ class EventReminderNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $when = Carbon::parse($this->startsAt)->timezone(config('app.timezone'))->translatedFormat('D j M, H:i');
+        $when = Carbon::parse($this->startsAt)->timezone(config('app.timezone'))->localFormat('D j M, H:i');
 
         $mail = (new MailMessage)
             ->subject(match ($this->kind) {

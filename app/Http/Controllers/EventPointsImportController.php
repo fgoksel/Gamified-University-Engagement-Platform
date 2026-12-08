@@ -39,7 +39,7 @@ class EventPointsImportController extends Controller
                 'category' => $event->category,
                 'is_surprise' => (bool) $event->is_hidden,
                 'area' => $this->ledger->importArea($event)->title,
-                'points_until' => $event->completion_deadline->translatedFormat('D j M Y, H:i'),
+                'points_until' => $event->completion_deadline->localFormat('D j M Y, H:i'),
             ],
             // Why points cannot be given right now, or null
             'refusal' => $this->ledger->refusalFor($event)?->getMessage(),

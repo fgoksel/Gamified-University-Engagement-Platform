@@ -245,7 +245,7 @@ class AreaLeaderboardController extends Controller
             ->map(fn (Event $event) => [
                 'id' => $event->id,
                 'title' => $event->title,
-                'starts' => $event->event_starts_at->translatedFormat('D j M, H:i'),
+                'starts' => $event->event_starts_at->localFormat('D j M, H:i'),
                 'location' => $event->location,
                 'qr' => 'data:image/svg+xml;base64,'.base64_encode(app(QrImage::class)->svg(url("/events/{$event->id}"), 256)),
             ])

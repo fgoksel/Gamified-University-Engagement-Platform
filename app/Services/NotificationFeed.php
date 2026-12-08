@@ -171,7 +171,7 @@ class NotificationFeed
         // A reminder before an event, or check-in opening (Sprint 5, U16).
         if ($notification->type === EventReminderNotification::class) {
             $event = $data['event_title'] ?? '';
-            $when = isset($data['starts_at']) ? Carbon::parse($data['starts_at'])->timezone(config('app.timezone'))->translatedFormat('D j M, H:i') : '';
+            $when = isset($data['starts_at']) ? Carbon::parse($data['starts_at'])->timezone(config('app.timezone'))->localFormat('D j M, H:i') : '';
 
             return match ($data['kind'] ?? null) {
                 EventReminders::CHECKIN => [__('notifications.feed.reminder.checkin_title', ['event' => $event]), __('notifications.feed.reminder.checkin_body'), '/scan'],

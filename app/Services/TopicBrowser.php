@@ -223,7 +223,7 @@ class TopicBrowser
                 'category' => $event->category,
                 'status' => $event->status,
                 // Formatted here: the dates are stored as typed, so the browser must not shift them.
-                'starts' => $event->event_starts_at->translatedFormat('D j M Y, H:i'),
+                'starts' => $event->event_starts_at->localFormat('D j M Y, H:i'),
                 'path' => $event->owning_topic_id === $topic->id
                     ? []
                     : [...($trails[$event->owning_topic_id] ?? []), $event->owningTopic->title],

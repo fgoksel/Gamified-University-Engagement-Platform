@@ -112,7 +112,7 @@ class BadgeAwards
                 'description' => $award->badge->description,
                 'icon' => Badge::iconOf($award->badge->icon),
                 'event' => $award->badge->event?->title,
-                'at' => $award->awarded_at->translatedFormat('D j M Y'),
+                'at' => $award->awarded_at->localFormat('D j M Y'),
             ])
             ->all();
     }
