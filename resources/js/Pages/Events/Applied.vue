@@ -321,16 +321,14 @@ function reapply(app) {
                 :title="$t('events.applied.you_have_not_applied')"
             >
                 {{ $t("events.applied.events_you_apply_to_will") }}
+                <template #action>
+                    <Link
+                        href="/events"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        >{{ $t("events.applied.find_events_to_join") }}</Link
+                    >
+                </template>
             </EmptyState>
-            <div class="flex justify-center">
-                <Link
-                    href="/events"
-                    class="inline-flex items-center gap-2 rounded-control bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover transition"
-                >
-                    <Calendar class="size-4" />
-                    {{ $t("events.applied.find_events_to_join") }}
-                </Link>
-            </div>
         </div>
 
         <!-- Empty state: Tab has 0 applications -->

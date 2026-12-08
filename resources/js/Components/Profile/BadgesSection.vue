@@ -1,4 +1,5 @@
 <script setup>
+import { Link } from "@inertiajs/vue3";
 import BadgeList from "../Badges/BadgeList.vue";
 import SettingsSection from "./SettingsSection.vue";
 
@@ -16,6 +17,11 @@ defineProps({
         <BadgeList v-if="badges.length > 0" :badges="badges" />
         <p v-else class="text-sm text-fg-muted" data-test="no-badges">
             {{ $t("badges.none_yet") }}
+            <Link
+                href="/events"
+                class="font-medium text-link underline focus-visible:outline-2 focus-visible:outline-ring"
+                >{{ $t("empty.find_an_event_with_a_badge") }}</Link
+            >
         </p>
     </SettingsSection>
 </template>

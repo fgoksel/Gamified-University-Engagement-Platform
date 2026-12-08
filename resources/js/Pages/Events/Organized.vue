@@ -142,6 +142,13 @@ function confirmDelete() {
             :title="$t('events.organized.you_have_no_events_yet')"
         >
             {{ $t("events.organized.events_you_create_and_organize") }}
+            <template #action>
+                <Link
+                    href="/events/create"
+                    class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >{{ $t("empty.new_event") }}</Link
+                >
+            </template>
         </EmptyState>
 
         <template v-else>

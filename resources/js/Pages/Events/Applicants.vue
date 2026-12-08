@@ -1,7 +1,8 @@
 <script setup>
 import { computed, ref } from "vue";
 import { Link, router, useForm } from "@inertiajs/vue3";
-import { ArrowLeft, Check, Download, Mail, Trash2 } from "@lucide/vue";
+import { ArrowLeft, Check, Download, Mail, Trash2, Users } from "@lucide/vue";
+import EmptyState from "../../Components/EmptyState.vue";
 import Modal from "../../Components/Topics/Modal.vue";
 import Btn from "../../Components/Topics/Btn.vue";
 import Trans from "../../Components/Trans.vue";
@@ -255,12 +256,20 @@ function formatDateTime(iso) {
             </Btn>
         </div>
 
-        <div
+        <EmptyState
             v-if="rows.length === 0"
-            class="rounded-card border border-line bg-surface p-8 text-center text-sm text-fg-muted"
+            :icon="Users"
+            :title="$t('events.applicants.no_applicants_to_show')"
         >
-            {{ $t("events.applicants.no_applicants_to_show") }}
-        </div>
+            {{ $t("empty.applicants_text") }}
+            <template #action>
+                <Link
+                    :href="`/events/${event.id}`"
+                    class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >{{ $t("empty.open_the_event") }}</Link
+                >
+            </template>
+        </EmptyState>
 
         <div
             v-else

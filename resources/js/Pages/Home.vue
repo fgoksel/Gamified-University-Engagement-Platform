@@ -450,6 +450,13 @@ const linkClass =
                 :title="$t('home.nothing_open_right_now')"
             >
                 {{ $t("home.new_events_show_up_here") }}
+                <template #action>
+                    <Link
+                        href="/events"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        >{{ $t("empty.see_all_events") }}</Link
+                    >
+                </template>
             </EmptyState>
         </section>
     </div>
