@@ -149,7 +149,7 @@ Staying in the admin panel, for the system admin:
 | --- | --- |
 | People (Task #174) | Every account on one page, with its status, what it does (earns points, organises, system admin) and its roles in areas. Deactivate, bring back, resend the setup link, correct the name, e-mail or Neptun code; no inviting. An account is used everywhere, not in one area (N1); an area admin ends the person's role in their area instead. It replaced Organizers and Students. Subject areas, the model from before the tree, went with them, and so did the Subject areas panel in teachers' sidebar. |
 | Topic tag requests | The tag list is global. It stays until the accounts and roles refactor. |
-| Semesters | One calendar for the whole university. |
+| Semesters (Task #177) | One calendar for the whole university. Add the next semester ahead (upcoming), start it when it begins, which closes the one before (`SemesterCalendar::activate`, never two active), correct names and dates, delete an upcoming one nothing belongs to. A closed semester keeps its points; single awards from it can no longer be taken back. |
 | Hall screen | One public screen for the whole university, including whether names show (N13). |
 | Points reset | Starts every total and every leaderboard from zero, for the whole university (Task #102). |
 | Event moderation | Oversight of every event, above any single area: hold, cancel, remove, take back one student's points (Tasks #58, #170). |

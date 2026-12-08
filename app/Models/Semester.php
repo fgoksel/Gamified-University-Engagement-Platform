@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Semester extends Model
 {
@@ -24,5 +25,13 @@ class Semester extends Model
             'starts_at' => 'date',
             'ends_at' => 'date',
         ];
+    }
+
+    /**
+     * The events that belong to this semester (Task #177, the Semesters page counts them).
+     */
+    public function events(): HasMany
+    {
+        return $this->hasMany(Event::class);
     }
 }
