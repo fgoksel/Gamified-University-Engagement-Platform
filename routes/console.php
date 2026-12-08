@@ -43,6 +43,9 @@ Schedule::call(fn () => Cache::forever(SystemHealth::HEARTBEAT, now()->toIso8601
     ->name('scheduler-heartbeat')
     ->withoutOverlapping();
 
+// Sprint 5 (U27): course challenges that are reached are marked, and their students told.
+Schedule::command('challenges:check')->hourly()->withoutOverlapping();
+
 // Sprint 5 (U16): reminders a day and an hour before events, each sent once.
 Schedule::command('events:remind')->everyFiveMinutes()->withoutOverlapping();
 

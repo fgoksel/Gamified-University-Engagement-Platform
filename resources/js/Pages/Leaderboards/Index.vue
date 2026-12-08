@@ -1,4 +1,5 @@
 <script setup>
+import ChallengesPanel from "../../Components/Leaderboards/ChallengesPanel.vue";
 import { computed, ref } from "vue";
 import { Link, router } from "@inertiajs/vue3";
 import BoardBoxes from "../../Components/Leaderboards/BoardBoxes.vue";
@@ -15,6 +16,10 @@ import { t, tc } from "../../i18n.js";
 defineOptions({ layout: { title: t("leaderboards.index.title") } });
 
 const props = defineProps({
+    // Sprint 5 (U27, P5): course challenges and where this person may set one
+    challenges: { type: Array, default: () => [] },
+    challengeAreas: { type: Array, default: () => [] },
+    challengeIcons: { type: Array, default: () => [] },
     isStudent: { type: Boolean, default: false },
     // The boxes of this list: [{ id, name, highlighted, topic, students, you, leader, ... }]
     leaderboards: { type: Array, required: true },
@@ -143,5 +148,12 @@ function showAll() {
         </div>
 
         <WhereAmI v-if="rankings" :rankings="rankings" />
+
+        <!-- Sprint 5 (U27, P5): course challenges -->
+        <ChallengesPanel
+            :challenges="challenges"
+            :areas="challengeAreas"
+            :icons="challengeIcons"
+        />
     </div>
 </template>

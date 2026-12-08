@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Event;
 use App\Notifications\AddedToAreaNotification;
+use App\Notifications\ChallengeReachedNotification;
 use App\Notifications\EventApplicationDecisionNotification;
 use App\Notifications\EventModeratedNotification;
 use App\Notifications\EventReminderNotification;
@@ -155,6 +156,15 @@ class NotificationFeed
                     : __('notifications.feed.points.body', ['event' => $eventTitle]),
                 // Linked only while the student may open the event: a surprise event can stay hidden from them.
                 $event !== null && $notification->notifiable?->can('view', $event) ? "/events/{$event->id}" : null,
+            ];
+        }
+
+        // A course challenge reached (Sprint 5, U27).
+        if ($notification->type === ChallengeReachedNotification::class) {
+            return [
+                __('notifications.feed.challenge.title', ['area' => $data['area'] ?? '', 'title' => $data['title'] ?? '']),
+                __('notifications.feed.challenge.body', ['badge' => $data['badge'] ?? '']),
+                '/leaderboards',
             ];
         }
 

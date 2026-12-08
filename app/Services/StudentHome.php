@@ -69,6 +69,8 @@ class StudentHome
             'goal' => $this->goal($student),
             // Sprint 5 (U24, U25): the recap and the summary, once the professor said yes to P4.
             'recap' => Setting::isOn(Feature::Recap),
+            // Sprint 5 (U27, P5): the challenges of the student's areas that are still running.
+            'challenges' => collect(app(Challenges::class)->visibleTo($student))->where('achieved', false)->take(3)->values()->all(),
         ];
     }
 

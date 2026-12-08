@@ -12,6 +12,7 @@ use App\Models\Setting;
 use App\Models\Topic;
 use App\Models\User;
 use App\Services\AreaLeaderboards;
+use App\Services\Challenges;
 use App\Services\LeaderboardStandings;
 use App\Services\NextEventSuggestion;
 use App\Services\OwnLeaderboards;
@@ -85,6 +86,10 @@ class AreaLeaderboardController extends Controller
             'show' => $all ? 'all' : 'highlighted',
             'hasHighlights' => $starred !== [],
             'selected' => fn () => $this->selected($user, $chosen ?? ($selectedId ? Leaderboard::find($selectedId) : null), $everyone),
+            // Sprint 5 (U27, P5): course challenges, and where this person may set one.
+            'challenges' => fn () => app(Challenges::class)->visibleTo($user),
+            'challengeAreas' => fn () => app(Challenges::class)->enabled() ? app(Challenges::class)->areasFor($user)->toArray() : [],
+            'challengeIcons' => Badge::ICONS,
             'rankings' => fn () => $student
                 ? $rankings->for($user, $area, $request->string('category')->toString(), $request->integer('tag'))
                 : null,

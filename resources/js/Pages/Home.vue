@@ -1,4 +1,5 @@
 <script setup>
+import ChallengesPanel from "../Components/Leaderboards/ChallengesPanel.vue";
 import GoalRing from "../Components/Home/GoalRing.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { Link, usePage } from "@inertiajs/vue3";
@@ -55,6 +56,8 @@ const props = defineProps({
     goal: { type: Object, default: null },
     // Sprint 5 (U24, U25): whether the semester recap is switched on (P4)
     recap: { type: Boolean, default: false },
+    // Sprint 5 (U27, P5): the running challenges of the student's areas
+    challenges: { type: Array, default: () => [] },
 });
 
 const page = usePage();
@@ -153,6 +156,7 @@ const linkClass =
         <FirstSteps v-if="first_steps" :steps="first_steps" />
         <!-- Sprint 5 (U26): the student's own goal for the semester -->
         <GoalRing v-if="goal" :goal="goal" />
+        <ChallengesPanel v-if="challenges.length" :challenges="challenges" />
         <!-- Sprint 5 (U24, U25, P4): the recap and the activity summary -->
         <Link
             v-if="recap"

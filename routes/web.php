@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\SetPasswordController;
 use App\Http\Controllers\BadgeGalleryController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ChallengeController;
 use App\Http\Controllers\EventApplicationController;
 use App\Http\Controllers\EventBadgeController;
 use App\Http\Controllers\EventCalendarController;
@@ -373,6 +374,10 @@ Route::middleware('auth')->group(function () {
             Route::delete('/{leaderboard}/highlight', [AreaLeaderboardController::class, 'removeHighlight'])->whereNumber('leaderboard')->name('unhighlight');
             Route::delete('/{leaderboard}', [AreaLeaderboardController::class, 'destroy'])->whereNumber('leaderboard')->name('destroy');
         });
+
+        // Sprint 5 (U27, P5): course challenges, set and ended on the Leaderboards page.
+        Route::post('/challenges', [ChallengeController::class, 'store'])->name('challenges.store');
+        Route::delete('/challenges/{challenge}', [ChallengeController::class, 'destroy'])->whereNumber('challenge')->name('challenges.destroy');
 
         // The previous "My courses" pages now live in Topics.
         Route::redirect('/my-courses', '/topics');
