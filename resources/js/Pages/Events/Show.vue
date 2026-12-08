@@ -50,11 +50,17 @@ const status = computed(() => myStatus(props.event));
 const { isStudent } = useRole();
 
 // Sprint 5 (U17): directions to the event's place in the phone's own maps app.
-const mapsUrl = computed(() =>
-    props.event.location
-        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(props.event.location)}`
-        : null,
-);
+const mapsUrl = computed(() => {
+    if (!props.event.location) {
+        return null;
+    }
+
+    const url = new URL("https://www.google.com/maps/search/");
+    url.searchParams.set("api", "1");
+    url.searchParams.set("query", props.event.location);
+
+    return url.toString();
+});
 const showActions = computed(
     () =>
         isStudent.value &&
@@ -136,7 +142,11 @@ const showActions = computed(
                     data-test="reward"
                 >
                     <Trophy class="size-4" aria-hidden="true" />
-                    {{ $t("events.show.reward_points", { points: event.points }) }}
+                    {{
+                        $t("events.show.reward_points", {
+                            points: event.points,
+                        })
+                    }}
                 </span>
                 <span
                     v-if="event.badge"
@@ -148,7 +158,11 @@ const showActions = computed(
                         class="size-4"
                         aria-hidden="true"
                     />
-                    {{ $t("events.show.and_the_badge", { badge: event.badge.name }) }}
+                    {{
+                        $t("events.show.and_the_badge", {
+                            badge: event.badge.name,
+                        })
+                    }}
                 </span>
             </div>
             <div class="mt-3 flex flex-wrap gap-2">
