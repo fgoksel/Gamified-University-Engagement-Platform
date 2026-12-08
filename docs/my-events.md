@@ -1,6 +1,6 @@
 # My events: search and sort (Task #121)
 
-Both "My events" pages, the student's list and the organizer's "Organized by me", have a search box and a sort list. What they hold is in the address, so a reload, the back button or a shared link shows the same list.
+Both "My events" pages, the student's list and the organizer's "Organized by me", have a search box and a sort list. `/my-events` shows the events someone runs when they run events, and their applications when they earn points; someone who does both (Task #171) finds their applications at `/my-events?view=applied`. What they hold is in the address, so a reload, the back button or a shared link shows the same list.
 
 | In the address | What it does |
 | --- | --- |

@@ -31,9 +31,9 @@ below, for students and staff alike. The separate board page is gone; old links 
   and a tile per category of the list (Task #116), with no period (L3), so they see where they are
   lacking. A retired category keeps its tile while it holds points, and points of events without a
   category have a tile of their own, so the tiles add up to the total. Below it come the same boxes,
-  starred first, then the rest. A teacher starts on the same boxes (`/`). A box opens the
-  Leaderboards page with that board selected.
-- *Where am I?* stays below the ranking, for students only.
+  starred first, then the rest. Someone who runs events starts on Today with the same boxes below
+  (`/`). A box opens the Leaderboards page with that board selected.
+- *Where am I?* stays below the ranking, for people who earn points only (Task #171).
 
 ### Highlighted leaderboards (D6, 7 November)
 
@@ -129,8 +129,9 @@ found", and a category or tag that does not fit is dropped. Tags are narrowed to
   to draw level with the next place up ("15 points to reach number 3", none in first place). No
   other student's name, Neptun code or row leaves the server. With no points there: "You have no
   points here yet."
-- **Only students** get this section (Task #112). A ranked list exists only on a leaderboard that an
-  admin created (D1 and D3, 7 November), so teachers and staff see no *Where am I?* and their
+- **Only people who earn points** get this section (Task #112, #171). A ranked list exists only on a
+  leaderboard that an admin created (D1 and D3, 7 November), so people who only run events see no
+  *Where am I?* and their
   `rankings` prop is `null`; an `?area=` in their address is ignored.
 - **The area can turn own places off (Task #132).** "These are different types of motivation and
   that should be decided by the organizer of the area" (7 November, D1, 18:39). On an area's
