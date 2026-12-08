@@ -56,24 +56,11 @@ class HardCodedTextTest extends TestCase
     ];
 
     /**
-     * The headings of the CSV files the importers read. They are the file format that was agreed,
-     * not text on a screen, and an importer matches them by name.
-     */
-    private const CSV_HEADINGS = ['Full Name', 'Email', 'Faculty', 'Neptun Code', 'Major', 'Year of Study'];
-
-    /**
      * Strings that read like text but are not interface text, by file, with the reason.
      * A line that no longer matches anything fails the test, so the list cannot go stale.
      */
     private const NOT_INTERFACE_TEXT = [
-        'app/Http/Controllers/Admin/ImportController.php' => [
-            // The headings of the sample CSV files, and the made-up rows under them.
-            ...self::CSV_HEADINGS,
-            'Dr. Kovács István', 'Faculty of Engineering and Information Technology', 'Nagy Katalin',
-            'Faculty of Sciences', 'Computer Science BSc', 'Kiss Anna', 'Electrical Engineering BSc',
-        ],
-        'app/Jobs/ImportOrganizersJob.php' => ['Full Name', 'Email'],
-        'app/Jobs/ImportStudentsJob.php' => ['Full Name', 'Email', 'Neptun Code'],
+        // The heading of the column the area import reads: the file format, not a text on a screen.
         'app/Jobs/ImportTopicStudentsJob.php' => ['Neptun Code'],
         // The font family of the admin panel.
         'app/Providers/Filament/AdminPanelProvider.php' => ['Instrument Sans'],

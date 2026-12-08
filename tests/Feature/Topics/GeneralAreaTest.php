@@ -4,8 +4,7 @@ namespace Tests\Feature\Topics;
 
 use App\Enums\Capability;
 use App\Enums\UserRole;
-use App\Filament\Pages\OrganizerManagement;
-use App\Filament\Pages\StudentManagement;
+use App\Filament\Pages\People;
 use App\Jobs\JoinGeneralAreaJob;
 use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
@@ -123,7 +122,7 @@ class GeneralAreaTest extends TopicTestCase
         $this->assertTrue(TopicAuditEvent::query()->where('action', 'assignment.joined_general_area')->exists());
     }
 
-    public function test_the_filament_activate_adds_the_student_and_a_held_role_is_not_doubled(): void
+    public function test_activating_on_the_people_page_adds_the_student_and_a_held_role_is_not_doubled(): void
     {
         $this->makeGeneral($this->university);
         $student = $this->makeUser(UserRole::Student, 'Back Again', 'inactive');
@@ -132,7 +131,7 @@ class GeneralAreaTest extends TopicTestCase
         $this->assign($student, $this->member, $this->university);
 
         Livewire::actingAs($this->admin)
-            ->test(StudentManagement::class)
+            ->test(People::class)
             ->callTableAction('activate', $student)
             ->assertHasNoTableActionErrors();
 
@@ -142,7 +141,7 @@ class GeneralAreaTest extends TopicTestCase
         // A second student without the role gets it the same way.
         $other = $this->makeUser(UserRole::Student, 'Other', 'inactive');
         $other->forceFill(['email_verified_at' => now(), 'must_change_password' => false, 'neptun_code' => 'OTHE01'])->save();
-        Livewire::actingAs($this->admin)->test(StudentManagement::class)->callTableAction('activate', $other);
+        Livewire::actingAs($this->admin)->test(People::class)->callTableAction('activate', $other);
         $this->assertSame(['University'], $this->areasOf($other));
     }
 
@@ -155,7 +154,7 @@ class GeneralAreaTest extends TopicTestCase
 
         $teacher = $this->makeUser(UserRole::Teacher, 'Teacher', 'inactive');
         $teacher->forceFill(['email_verified_at' => now(), 'must_change_password' => false])->save();
-        Livewire::actingAs($this->admin)->test(OrganizerManagement::class)->callTableAction('activate', $teacher);
+        Livewire::actingAs($this->admin)->test(People::class)->callTableAction('activate', $teacher);
 
         $this->assertSame('active', $teacher->fresh()->status);
         $this->assertSame(0, RoleAssignment::query()->where('user_id', $teacher->id)->count());

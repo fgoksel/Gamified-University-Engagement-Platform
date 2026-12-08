@@ -113,7 +113,8 @@ All of them need *Invite and import people* (Task #176, `Capability::InvitePeopl
 Rights come from the role on the area, not from the account type: a student account can hold a
 helper role, such as student tutor.
 New accounts are made in one place for the whole app: `App\Services\StudentAccounts` and
-`App\Services\OrganizerAccounts`, also used by the admin panel's invite actions and CSV imports.
+`App\Services\OrganizerAccounts`. The admin panel invites and imports nobody any more (Task #174); the
+system admin uses an area's Access tab like everyone else, and holds every power there.
 An invited account may hold a role; it takes effect when the person activates the account, because
 `TopicAccess` counts active accounts only. A deactivated account cannot be given a role.
 
@@ -135,7 +136,7 @@ Staying in the admin panel, for the system admin:
 
 | Screen | Why it stays |
 | --- | --- |
-| Deactivating and activating accounts | An account is used everywhere, not in one area (N1). An area admin ends the person's role in their area instead. |
+| People (Task #174) | Every account on one page, with its status, what it does (earns points, organises, system admin) and its roles in areas. Deactivate, bring back, resend the setup link, correct the name, e-mail or Neptun code; no inviting. An account is used everywhere, not in one area (N1); an area admin ends the person's role in their area instead. It replaced Organizers and Students. Subject areas, the model from before the tree, went with them, and so did the Subject areas panel in teachers' sidebar. |
 | Topic tag requests | The tag list is global. It stays until the accounts and roles refactor. |
 | Semesters | One calendar for the whole university. |
 | Hall screen | One public screen for the whole university, including whether names show (N13). |

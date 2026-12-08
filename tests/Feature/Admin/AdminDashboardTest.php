@@ -192,7 +192,7 @@ class AdminDashboardTest extends TestCase
         $this->actingAs($this->admin);
 
         $this->get('/admin')->assertRedirect('/admin/profile');
-        $this->get('/admin/organizers')->assertRedirect('/admin/profile');
+        $this->get('/admin/people')->assertRedirect('/admin/profile');
         $this->get('/admin/profile')->assertOk()->assertSee('You are using a temporary password');
     }
 

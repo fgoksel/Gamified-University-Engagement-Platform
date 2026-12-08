@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\TopicTagRequestController as AdminTopicTagRequestController;
 use App\Http\Controllers\AppearanceController;
 use App\Http\Controllers\ApplicantController;
@@ -334,16 +333,6 @@ Route::middleware('auth')->group(function () {
 
 // Admin endpoints specified in Technical Specification Table 22
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
-    // Neptun CSV imports (Tasks #24, #27, and #29)
-    Route::post('/import/organizers', [ImportController::class, 'organizers'])
-        ->name('import.organizers');
-    Route::post('/import/students', [ImportController::class, 'students'])
-        ->name('import.students');
-    Route::get('/sample-csv/organizers', [ImportController::class, 'sampleOrganizersCsv'])
-        ->name('sample-csv.organizers');
-    Route::get('/sample-csv/students', [ImportController::class, 'sampleStudentsCsv'])
-        ->name('sample-csv.students');
-
     // Topic tag requests from teachers (Task #31, UC-3.4)
     Route::post('/topic-tag-requests/{id}/approve', [AdminTopicTagRequestController::class, 'approve'])
         ->name('topic-tag-requests.approve');
