@@ -16,8 +16,12 @@ supervisor approval.
   Expanding a branch (chevron, or the Right arrow key) never changes the selection; selecting (click,
   Enter) does. Every selection is a URL (`/topics/{id}`, plus `?view=branch`, `?tab=access`), so back,
   forward, reload and links work.
-- A **root** is just an area without a parent. There can be several. No level has a required meaning:
-  names such as Hungary, Pécs, Programming or Database are examples the user types.
+- A **root** is an area without a parent. The tree has one, the **top area** (N3, Task #167): the
+  system admin adds it while the tree is empty ("New top area"), and every other area goes inside it.
+  A second one is refused with the name of the first, archived ones included, and no area is moved up
+  next to it. A database from before #167 may still have several roots; moving one inside the other
+  is allowed. No level has a required meaning: names such as Hungary, Pécs, Programming or Database
+  are examples the user types.
 - **Direct contents** shows the immediate children. **Whole branch** lists every area below that the
   person may see, with the path from the selected area, a filter and paging. The stored tree is never
   flattened.
@@ -250,7 +254,7 @@ tree policies/controllers/enums/models and the Vue "My courses" pages were remov
 
 | Operation | Status |
 | --- | --- |
-| **Move** a topic with its subtree | **Implemented.** Needs `topic.organise` at the topic *and* at the destination (moving to top level: System Admin). Refuses itself/descendants and the depth limit. Preview shows how many topics move and how many people would gain or lose inherited access (counts only). Refuses when a branch-scoped role held inside would end up outside the branch it belongs to ("end or replace first"). One transaction; closure and depth rewritten; audited. Direct assignments stay with their topics. |
+| **Move** a topic with its subtree | **Implemented.** Needs `topic.organise` at the topic *and* at the destination; never to the top level, because the tree has one top area (Task #167). Refuses itself/descendants and the depth limit. Preview shows how many topics move and how many people would gain or lose inherited access (counts only). Refuses when a branch-scoped role held inside would end up outside the branch it belongs to ("end or replace first"). One transaction; closure and depth rewritten; audited. Direct assignments stay with their topics. |
 | **Archive / restore topics** | **Implemented** (power `topic.archive`, checked at the topic; part of the delegation ceiling). Archiving marks only that topic; it and everything below it leave the tree, search, counts, entry points and every normal view, for System Admins too. **Nothing is deleted or ended**: topics, roles, assignments and history stay (roles inside cannot be changed while it is archived, because nobody can open it). Descendants are *included* because they sit below an archived topic; one archived on its own stays archived when an ancestor is restored. **Restore** (same power) is refused while the topic still sits inside another archived topic ("Restore that one first"), so a branch is never put back under something hidden. The **Archived topics** page lists the top of each archived branch to people who hold the power; to anyone else a hidden topic looks like one that does not exist. |
 | **Permanent delete of a topic** | **Implemented, System Admin only, unused topics only.** Refused when the topic has any topic inside (archived ones count), any role assignment ever (current or ended), any role defined for it, or a linked course; the refusal lists the reasons and offers "Archive instead". Two confirmations: a first "are you sure", then a red *final warning* where the topic name must be typed. Server side it is `prepareDelete` (checks, signed token bound to the actor, the topic and its `updated_at`) and `executeDelete` (token + typed name, rechecked on the locked row). Audited with the topic's last data. |
 | **Archive / restore role definitions** | Implemented: stops new assignments, nobody loses access, restore any time. |
