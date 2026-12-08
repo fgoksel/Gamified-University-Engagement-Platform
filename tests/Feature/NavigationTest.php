@@ -88,11 +88,35 @@ class NavigationTest extends TestCase
         $this->get($url)->assertRedirect('/login');
     }
 
-    #[DataProvider('appPages')]
-    public function test_admins_and_observers_cannot_open_the_app_pages(string $url): void
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function teacherAndStudentPages(): array
+    {
+        return [
+            'my events' => ['/my-events'],
+            'scanner' => ['/scan'],
+            'profile' => ['/profile'],
+        ];
+    }
+
+    #[DataProvider('teacherAndStudentPages')]
+    public function test_admins_cannot_open_the_pages_of_teachers_and_students(string $url): void
     {
         $this->actingAs($this->userWithRole(UserRole::Admin))->get($url)->assertRedirect('/');
-        $this->actingAs($this->userWithRole(UserRole::Observer))->get($url)->assertRedirect('/');
+    }
+
+    /**
+     * The system admin sees every event in the app (Task #165, N1); the rest of their work is in the admin panel.
+     */
+    public function test_admins_open_all_events(): void
+    {
+        $this->actingAs($this->userWithRole(UserRole::Admin))
+            ->get('/events')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Events/Index')
+                ->where('auth.user.role', UserRole::Admin->value));
     }
 
     #[DataProvider('appPages')]
