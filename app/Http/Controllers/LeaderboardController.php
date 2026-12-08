@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\UserRole;
 use App\Services\OrganiserToday;
 use App\Services\OwnLeaderboards;
+use App\Services\Powers;
 use App\Services\StudentHome;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,16 +19,16 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
  */
 class LeaderboardController extends Controller
 {
-    public function index(Request $request, StudentHome $home, OwnLeaderboards $own, OrganiserToday $today): Response|HttpResponse
+    public function index(Request $request, StudentHome $home, OwnLeaderboards $own, OrganiserToday $today, Powers $powers): Response|HttpResponse
     {
         $user = $request->user();
 
         // Admins work in the Filament panel
-        if ($user->hasRole(UserRole::Admin)) {
+        if ($powers->isSystemAdmin($user)) {
             return Inertia::location('/admin');
         }
 
-        if ($user->hasRole(UserRole::Student)) {
+        if ($powers->earnsPoints($user)) {
             return Inertia::render('Home', [
                 'name' => $user->name,
                 ...$home->for($user),
@@ -38,7 +38,7 @@ class LeaderboardController extends Controller
 
         // Teachers start on Today (Sprint 5, U2): the day's work, with their leaderboards below.
         // The full leaderboard list stays at /leaderboards.
-        if ($user->hasRole(UserRole::Teacher)) {
+        if ($powers->organises($user)) {
             return Inertia::render('Teacher/Today', [
                 'name' => $user->name,
                 ...$today->for($user),

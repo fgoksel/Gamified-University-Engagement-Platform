@@ -111,7 +111,6 @@ Route::middleware('auth')->group(function () {
         Route::middleware('role:teacher|student')->group(function () {
             // Student Home: close the first-steps list for good (Sprint 5, U23)
             Route::post('/home/first-steps/dismiss', [FirstStepsController::class, 'dismiss'])
-                ->middleware('role:student')
                 ->name('home.first-steps.dismiss');
 
             // Student apply to an event (Task #39, UC-2.3)

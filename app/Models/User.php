@@ -11,6 +11,7 @@ use Filament\Panel;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -104,6 +105,17 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
     public function highlightedLeaderboards(): BelongsToMany
     {
         return $this->belongsToMany(Leaderboard::class, 'leaderboard_user')->withTimestamps();
+    }
+
+    /**
+     * The people who earn points and appear on leaderboards (see App\Services\Powers). Today: the
+     * student accounts; Task #171 makes it the people who hold the "Earn points" power.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeEarningPoints(Builder $query): void
+    {
+        $query->role(UserRole::Student);
     }
 
     /**

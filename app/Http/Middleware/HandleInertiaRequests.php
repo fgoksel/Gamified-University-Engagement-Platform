@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Enums\Capability;
 use App\Enums\UserRole;
 use App\Services\CategoryList;
+use App\Services\Powers;
 use App\Services\TopicAccess;
 use App\Support\SubjectAreaTree;
 use Illuminate\Http\Request;
@@ -51,6 +52,9 @@ class HandleInertiaRequests extends Middleware
                     'name' => $request->user()->name,
                     'email' => $request->user()->email,
                     'role' => $request->user()->getRoleNames()->first(),
+                    // What the person does in the app (Sprint 5): the menu and the screens ask this,
+                    // not the account type, so Task #171 only changes App\Services\Powers.
+                    'powers' => app(Powers::class)->shared($request->user()),
                     'appearance' => $request->user()->appearance,
                     // Profile photo URL, or null to show initials
                     'avatar' => $request->user()->avatar

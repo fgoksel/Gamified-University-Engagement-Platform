@@ -6,6 +6,7 @@ import AppLogo from "../Components/AppLogo.vue";
 import FlashToast from "../Components/FlashToast.vue";
 import MobileBottomBar from "../Components/MobileBottomBar.vue";
 import SidebarContent from "../Components/SidebarContent.vue";
+import { usePowers } from "../composables/usePowers.js";
 
 defineProps({
     title: { type: String, default: "" },
@@ -15,7 +16,7 @@ defineProps({
 
 const page = usePage();
 const mobileMenuOpen = ref(false);
-const isSystemAdmin = computed(() => page.props.auth?.user?.role === "admin");
+const { isSystemAdmin } = usePowers();
 const unread = computed(() => page.props.notifications?.unread ?? 0);
 
 function closeMobileMenu() {
