@@ -127,7 +127,7 @@ class TopicPolicy
     public function setGeneral(User $user, Topic $topic): Response
     {
         return $this->access->can($user, Capability::AccessAssign, $topic)
-            && $this->access->can($user, Capability::AccessImport, $topic)
+            && $this->access->can($user, Capability::InvitePeople, $topic)
             && ! $this->access->isHidden($topic)
             ? Response::allow()
             : Response::deny(__('policies.area.you_cannot_make_it_general'));

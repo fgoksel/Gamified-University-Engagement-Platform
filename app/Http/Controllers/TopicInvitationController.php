@@ -46,7 +46,7 @@ class TopicInvitationController extends Controller
     {
         $user = $request->user();
         abort_unless($this->access->canView($user, $topic), 404);
-        abort_unless($this->access->can($user, Capability::AccessImport, $topic), 403);
+        abort_unless($this->access->can($user, Capability::InvitePeople, $topic), 403);
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -99,6 +99,12 @@ class TopicInvitationController extends Controller
 
             return $person;
         });
+
+        // Someone who already had an account is told about the role (Task #176); a new person gets
+        // only the setup e-mail.
+        if ($existing !== null) {
+            $this->invitations->tellAdded($person, $topic, $role, $user);
+        }
 
         $message = $existing === null
             ? __('areas.invite_flash.invitation_sent', ['email' => $person->email, 'role' => $role->name, 'area' => $topic->title])

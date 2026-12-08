@@ -49,7 +49,7 @@ class GeneralAreaTest extends TopicTestCase
         // The area admin of the faculty: may give roles and import students there (N1).
         $this->areaAdmin = $this->makeUser(UserRole::Teacher, 'Faculty Admin');
         $this->assign($this->areaAdmin, $this->role('Faculty admin', [
-            Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::AccessImport,
+            Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::InvitePeople,
             Capability::EventsView, Capability::EventsApply,
         ]), $this->faculty);
     }
@@ -211,14 +211,14 @@ class GeneralAreaTest extends TopicTestCase
     {
         // Import only, no Give a role.
         $importer = $this->makeUser(UserRole::Teacher, 'Importer');
-        $this->assign($importer, $this->role('Importer', [Capability::View, Capability::AccessView, Capability::AccessImport, Capability::EventsView, Capability::EventsApply]), $this->faculty);
+        $this->assign($importer, $this->role('Importer', [Capability::View, Capability::AccessView, Capability::InvitePeople, Capability::EventsView, Capability::EventsApply]), $this->faculty);
         $this->save($this->faculty, $this->member, $importer)
             ->assertRedirect('/')
             ->assertSessionHas('error', 'You do not have permission to view this page.');
 
         // Cannot see the area at all.
         $outsider = $this->makeUser(UserRole::Teacher, 'Outsider');
-        $this->assign($outsider, $this->role('Sport admin', [Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::AccessImport]), $this->sibling);
+        $this->assign($outsider, $this->role('Sport admin', [Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::InvitePeople]), $this->sibling);
         $this->save($this->faculty, $this->member, $outsider)->assertNotFound();
 
         // A role with powers the area admin may not pass on.
@@ -264,7 +264,7 @@ class GeneralAreaTest extends TopicTestCase
     public function test_only_a_plain_student_role_can_be_the_general_role(): void
     {
         // Roles the area admin may hand out, but with more than a student's powers.
-        $areaAdminRole = $this->role('Area admin', [Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::AccessImport, Capability::EventsView, Capability::EventsApply]);
+        $areaAdminRole = $this->role('Area admin', [Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::InvitePeople, Capability::EventsView, Capability::EventsApply]);
         $organiser = $this->role('Event organiser', [Capability::View, Capability::EventsView, Capability::EventsCreate]);
         $student = $this->role('Event student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
 
@@ -283,7 +283,7 @@ class GeneralAreaTest extends TopicTestCase
 
     public function test_the_dialog_offers_only_plain_student_roles(): void
     {
-        $this->role('Area admin', [Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::AccessImport, Capability::EventsView, Capability::EventsApply]);
+        $this->role('Area admin', [Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::InvitePeople, Capability::EventsView, Capability::EventsApply]);
         $this->role('Viewer only', [Capability::View]);
         $this->role('Nothing', []);
 

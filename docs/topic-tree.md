@@ -97,7 +97,7 @@ The **system admin** (the global `admin` account role) is for maintenance. An ar
 of their area's work in the main app, never in the admin panel: the structure, roles, leaderboards,
 events, and the people. To add people they use the area's Access tab:
 
-- **Import students**: a CSV file with a Neptun Code column. With the columns Full Name and Email
+- **Import a file**: a CSV file with a Neptun Code column. With the columns Full Name and Email
   too, a code that has no account gets a new, invited student account first (`ImportTopicStudentsJob`).
 - **Invite a person**: one student or organiser (`POST /topics/{topic}/invitations`,
   `TopicInvitationController`). Someone who already has an account with that email gets the role
@@ -107,8 +107,8 @@ events, and the people. To add people they use the area's Access tab:
 - **Resend invitation**: a new 24-hour activation link for someone who holds a role on the area or
   below and has not activated yet (`POST /topics/{topic}/invitations/{user}/resend`).
 
-All of them need *Import students* (`access.import`) on the area and pass the same `importRole`
-check. Inviting an organiser, or resending an organiser's invitation, also needs *Give a role*
+All of them need *Invite and import people* (Task #176, `Capability::InvitePeople`, stored as
+`access.import`) on the area and pass the same `importRole` check. Inviting an organiser, or resending an organiser's invitation, also needs *Give a role*
 (`access.assign`), because organisers create and run events (`App\Services\AreaInvitations`).
 Rights come from the role on the area, not from the account type: a student account can hold a
 helper role, such as student tutor.
@@ -116,6 +116,13 @@ New accounts are made in one place for the whole app: `App\Services\StudentAccou
 `App\Services\OrganizerAccounts`, also used by the admin panel's invite actions and CSV imports.
 An invited account may hold a role; it takes effect when the person activates the account, because
 `TopicAccess` counts active accounts only. A deactivated account cannot be given a role.
+
+**Telling people (Task #176).** Someone who already has an active account and is given a role, by
+*Give a role*, *Invite a person* or *Import a file*, gets "You've been added to Databases as Student"
+(`AddedToAreaNotification`, `AreaInvitations::tellAdded`): in the app and by e-mail for one person, in
+the app only for a whole file, once per action however many areas above are ticked. A new person
+gets the setup e-mail instead and nothing else; an invited account that has not activated yet is not
+told again.
 
 #### Admin panel screens
 

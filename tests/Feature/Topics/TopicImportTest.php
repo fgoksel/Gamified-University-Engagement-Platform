@@ -57,7 +57,7 @@ class TopicImportTest extends TopicTestCase
         // A faculty administrator: the faculty is the top of their own branch.
         $this->importer = $this->makeUser(UserRole::Teacher, 'Faculty Admin');
         $this->importerAssignment = $this->assign($this->importer, $this->role('Faculty importer', [
-            Capability::View, Capability::AccessView, Capability::AccessImport, Capability::EventsView, Capability::EventsApply,
+            Capability::View, Capability::AccessView, Capability::InvitePeople, Capability::EventsView, Capability::EventsApply,
         ]), $this->faculty);
     }
 
@@ -272,10 +272,10 @@ class TopicImportTest extends TopicTestCase
         // A faculty lead who may give roles and pass on importing.
         $lead = $this->makeUser(UserRole::Teacher, 'Faculty Lead');
         $this->assign($lead, $this->role('Faculty lead', [
-            Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::AccessImport, Capability::EventsView, Capability::EventsApply,
+            Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::InvitePeople, Capability::EventsView, Capability::EventsApply,
         ]), $this->faculty);
 
-        $courseImporter = $this->role('Course importer', [Capability::View, Capability::AccessView, Capability::AccessImport, Capability::EventsView, Capability::EventsApply]);
+        $courseImporter = $this->role('Course importer', [Capability::View, Capability::AccessView, Capability::InvitePeople, Capability::EventsView, Capability::EventsApply]);
         $tutor = $this->makeUser(UserRole::Teacher, 'Tutor');
 
         $this->actingAs($lead)->post("/topics/{$this->course->id}/assignments", ['user_id' => $tutor->id, 'role_definition_id' => $courseImporter->id])

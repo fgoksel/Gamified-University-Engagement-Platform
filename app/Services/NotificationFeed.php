@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Event;
+use App\Notifications\AddedToAreaNotification;
 use App\Notifications\EventApplicationDecisionNotification;
 use App\Notifications\EventModeratedNotification;
 use App\Notifications\EventStatusChangedNotification;
@@ -152,6 +153,13 @@ class NotificationFeed
                 // Linked only while the student may open the event: a surprise event can stay hidden from them.
                 $event !== null && $notification->notifiable?->can('view', $event) ? "/events/{$event->id}" : null,
             ];
+        }
+
+        // A role on an area for someone who already had an account (Task #176).
+        if ($notification->type === AddedToAreaNotification::class) {
+            $names = ['area' => $data['topic_title'] ?? '', 'role' => $data['role'] ?? ''];
+
+            return [__('notifications.feed.added.title', $names), __('notifications.feed.added.body', $names), '/'];
         }
 
         // Import results are Filament notifications, which keep their text in "body" (Task #72).

@@ -2,13 +2,13 @@
 
 namespace App\Jobs;
 
-use App\Enums\UserRole;
 use App\Imports\CsvDelimiter;
 use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
 use App\Models\Semester;
 use App\Models\Topic;
 use App\Models\User;
+use App\Services\AreaInvitations;
 use App\Services\AssignmentService;
 use App\Services\StudentAccounts;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -150,12 +150,15 @@ class ImportTopicStudentsJob extends ImportCsvJob
             return;
         }
 
-        $student = User::role(UserRole::Student)->where('neptun_code', $neptun)->first()
-            ?? $this->createAccount($row, $neptun, $line);
+        $student = User::query()->earningPoints()->where('neptun_code', $neptun)->first();
+        $isNew = $student === null;
+        $student ??= $this->createAccount($row, $neptun, $line);
 
         if ($student === null) {
             return;
         }
+
+        $addedHere = false;
 
         foreach ([$this->topic, ...$this->parents] as $target) {
             $here = $target->id === $this->topic->id;
@@ -189,9 +192,15 @@ class ImportTopicStudentsJob extends ImportCsvJob
 
             if ($here) {
                 $this->added++;
+                $addedHere = true;
             } else {
                 $this->addedAbove[$target->id] = ($this->addedAbove[$target->id] ?? 0) + 1;
             }
+        }
+
+        // Someone who already had an account is told in the app (Task #176); a whole file sends no e-mails.
+        if ($addedHere && ! $isNew) {
+            app(AreaInvitations::class)->tellAdded($student, $this->topic, $this->role, $this->importer, withMail: false);
         }
     }
 

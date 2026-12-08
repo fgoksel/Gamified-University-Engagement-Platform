@@ -6,6 +6,7 @@ use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
 use App\Models\Topic;
 use App\Models\User;
+use App\Services\AreaInvitations;
 use App\Services\AssignmentService;
 use App\Services\TopicAccess;
 use App\Services\TopicBrowser;
@@ -24,6 +25,7 @@ class RoleAssignmentController extends Controller
         private AssignmentService $assignments,
         private TopicAccess $access,
         private TopicBrowser $browser,
+        private AreaInvitations $invitations,
     ) {}
 
     public function candidates(Request $request, Topic $topic): JsonResponse
@@ -48,6 +50,7 @@ class RoleAssignmentController extends Controller
         abort_if($recipient === null || $role === null, 404);
 
         $assignment = $this->assignments->grant($request->user(), $topic, $role, $recipient);
+        $this->invitations->tellAdded($recipient, $topic, $role, $request->user());
 
         return redirect()
             ->route('topics.show', ['topic' => $topic, 'tab' => 'access'])

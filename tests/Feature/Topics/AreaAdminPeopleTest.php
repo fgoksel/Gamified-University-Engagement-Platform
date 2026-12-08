@@ -8,6 +8,7 @@ use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
 use App\Models\Topic;
 use App\Models\User;
+use App\Notifications\AddedToAreaNotification;
 use App\Notifications\OrganizerInvitationNotification;
 use App\Notifications\StudentInvitationNotification;
 use Filament\Notifications\DatabaseNotification;
@@ -52,7 +53,7 @@ class AreaAdminPeopleTest extends TopicTestCase
         // The area admin of the faculty: the faculty is the top of their own branch.
         $this->areaAdmin = $this->makeUser(UserRole::Teacher, 'Faculty Admin');
         $this->assign($this->areaAdmin, $this->role('Faculty admin', [
-            Capability::View, Capability::AccessView, Capability::AccessImport,
+            Capability::View, Capability::AccessView, Capability::InvitePeople,
             Capability::EventsView, Capability::EventsApply, Capability::EventsCreate,
         ]), $this->faculty);
     }
@@ -110,7 +111,7 @@ class AreaAdminPeopleTest extends TopicTestCase
     {
         $lead = $this->makeUser(UserRole::Teacher, 'Faculty Lead');
         $this->assign($lead, $this->role('Faculty lead', [
-            Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::AccessImport,
+            Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::InvitePeople,
             Capability::EventsView, Capability::EventsApply, Capability::EventsCreate,
         ]), $this->faculty);
 
@@ -281,7 +282,9 @@ class AreaAdminPeopleTest extends TopicTestCase
 
         $this->assertSame(['Databases'], $this->placesOf($anna));
         $this->assertSame(1, User::where('neptun_code', 'ANNA01')->count());
-        Notification::assertNothingSentTo($anna);
+        // No invitation, only the message that she has the role now (Task #176).
+        Notification::assertNotSentTo($anna, StudentInvitationNotification::class);
+        Notification::assertSentToTimes($anna, AddedToAreaNotification::class, 1);
 
         // Asked again: they have it already.
         $this->invite(['email' => 'anna@student.pte.hu', 'neptun_code' => 'ANNA01'])
@@ -333,7 +336,7 @@ class AreaAdminPeopleTest extends TopicTestCase
         // Holds nothing in this branch at all.
         $other = $this->topic('Faculty of Law', $this->university);
         $outsider = $this->makeUser(UserRole::Teacher, 'Outsider');
-        $this->assign($outsider, $this->role('Law admin', [Capability::View, Capability::AccessView, Capability::AccessImport]), $other);
+        $this->assign($outsider, $this->role('Law admin', [Capability::View, Capability::AccessView, Capability::InvitePeople]), $other);
         $this->invite([], $outsider)->assertNotFound();
 
         $this->assertNull(User::where('email', 'nora.new@student.pte.hu')->first());

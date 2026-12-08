@@ -58,7 +58,7 @@ class ReadyMadeRolesTest extends TopicTestCase
 
         // An area admin invites and imports people and appoints area admins below (Tasks #104, #166).
         $areaAdmin = $this->ready(ReadyMadeRolesSeeder::AREA_ADMIN);
-        foreach ([Capability::AccessAssign, Capability::AccessImport, Capability::DefineRoles, Capability::CategoriesManage] as $power) {
+        foreach ([Capability::AccessAssign, Capability::InvitePeople, Capability::DefineRoles, Capability::CategoriesManage] as $power) {
             $this->assertTrue($areaAdmin->has($power), $power->value);
         }
 
@@ -144,7 +144,7 @@ class ReadyMadeRolesTest extends TopicTestCase
         $this->assign($bela, $this->ready(ReadyMadeRolesSeeder::AREA_ADMIN), $faculty);
 
         // The PDF's example: "Area admin, no imports" for someone who should not bring people in.
-        $lighter = array_values(array_diff(Capability::values(), [Capability::AccessImport->value]));
+        $lighter = array_values(array_diff(Capability::values(), [Capability::InvitePeople->value]));
 
         $this->actingAs($bela)
             ->post('/topics/roles', [
@@ -158,7 +158,7 @@ class ReadyMadeRolesTest extends TopicTestCase
 
         $copy = RoleDefinition::query()->where('name', 'Area admin, no imports')->sole();
         $this->assertSame($faculty->id, $copy->topic_id);
-        $this->assertFalse($copy->has(Capability::AccessImport));
-        $this->assertTrue($this->ready(ReadyMadeRolesSeeder::AREA_ADMIN)->has(Capability::AccessImport));
+        $this->assertFalse($copy->has(Capability::InvitePeople));
+        $this->assertTrue($this->ready(ReadyMadeRolesSeeder::AREA_ADMIN)->has(Capability::InvitePeople));
     }
 }

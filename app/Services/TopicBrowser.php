@@ -117,7 +117,7 @@ class TopicBrowser
             'view_access' => $has(Capability::AccessView),
             'assign' => $has(Capability::AccessAssign),
             'end' => $has(Capability::AccessEnd),
-            'import' => $has(Capability::AccessImport),
+            'import' => $has(Capability::InvitePeople),
             // "Invite a person" offers organisers too (Task #104).
             'invite_organisers' => $this->invitations->mayInviteOrganisers($user, $topic),
             // "General area" on the Access tab (Task #133): Give a role and Import students here.
@@ -360,7 +360,7 @@ class TopicBrowser
             'inherited' => $rows->where('topic_id', '!=', $topic->id)->map($format)->values()->all(),
             'history' => $history,
             'roles' => $this->access->can($user, Capability::AccessAssign, $topic) ? $this->assignableRoles($user, $topic) : [],
-            'import' => $this->access->can($user, Capability::AccessImport, $topic) ? $this->importOptions($user, $topic) : null,
+            'import' => $this->access->can($user, Capability::InvitePeople, $topic) ? $this->importOptions($user, $topic) : null,
             // General area (Task #133): its state, and for those who may switch it, the counts.
             'general' => $this->general($user, $topic),
         ];
@@ -455,7 +455,7 @@ class TopicBrowser
             ->whereIn('id', $above)
             ->notArchived()
             ->get(['id', 'title'])
-            ->filter(fn (Topic $parent) => $this->access->can($user, Capability::AccessImport, $parent))
+            ->filter(fn (Topic $parent) => $this->access->can($user, Capability::InvitePeople, $parent))
             ->sortBy(fn (Topic $parent) => array_search($parent->id, $above, true))
             ->map(fn (Topic $parent) => ['id' => $parent->id, 'title' => $parent->title])
             ->values()
