@@ -30,6 +30,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleAssignmentController;
 use App\Http\Controllers\RoleDefinitionController;
 use App\Http\Controllers\ScanController;
+use App\Http\Controllers\SemesterGoalController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TopicController;
 use App\Http\Controllers\TopicGeneralController;
@@ -120,6 +121,10 @@ Route::middleware('auth')->group(function () {
             // Student Home: close the first-steps list for good (Sprint 5, U23)
             Route::post('/home/first-steps/dismiss', [FirstStepsController::class, 'dismiss'])
                 ->name('home.first-steps.dismiss');
+
+            // Sprint 5 (U26): a student's own points goal for the semester.
+            Route::put('/home/goal', [SemesterGoalController::class, 'store'])->name('home.goal.store');
+            Route::delete('/home/goal', [SemesterGoalController::class, 'destroy'])->name('home.goal.destroy');
 
             // Student apply to an event (Task #39, UC-2.3)
             Route::post('/events/{event}/apply', [EventApplicationController::class, 'store'])

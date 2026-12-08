@@ -10,6 +10,7 @@ use App\Models\PointTransaction;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The student's home page (Task #92, 26 Oct, section 4): their points in total and per category
@@ -63,6 +64,30 @@ class StudentHome
             'now' => $this->now($student, $points, $eligible, $next),
             'next_badge' => $this->nextBadge($student, $eligible),
             'first_steps' => $this->firstSteps($student),
+            'goal' => $this->goal($student),
+        ];
+    }
+
+    /**
+     * The student's own goal for the active semester (Sprint 5, U26), with the points earned in it
+     * so far; null without an active semester. "points" is null while they set no goal.
+     *
+     * @return array{semester: string, points: ?int, earned: int}|null
+     */
+    private function goal(User $student): ?array
+    {
+        $semester = app(SemesterCalendar::class)->active();
+
+        if ($semester === null) {
+            return null;
+        }
+
+        $points = DB::table('semester_goals')->where(['user_id' => $student->id, 'semester_id' => $semester->id])->value('points');
+
+        return [
+            'semester' => $semester->name,
+            'points' => $points === null ? null : (int) $points,
+            'earned' => app(PointCalculationService::class)->studentTotals($student->id, $semester->id)['total'] ?? 0,
         ];
     }
 

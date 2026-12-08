@@ -1,4 +1,5 @@
 <script setup>
+import GoalRing from "../Components/Home/GoalRing.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { Link, usePage } from "@inertiajs/vue3";
 import {
@@ -50,6 +51,8 @@ const props = defineProps({
     now: { type: Object, default: () => ({ kind: "empty" }) },
     next_badge: { type: Object, default: null },
     first_steps: { type: Object, default: null },
+    // Sprint 5 (U26): { semester, points, earned } or null without an active semester
+    goal: { type: Object, default: null },
 });
 
 const page = usePage();
@@ -146,6 +149,8 @@ const linkClass =
 
         <!-- First steps of a new student (Sprint 5, U23) -->
         <FirstSteps v-if="first_steps" :steps="first_steps" />
+        <!-- Sprint 5 (U26): the student's own goal for the semester -->
+        <GoalRing v-if="goal" :goal="goal" />
 
         <!-- The student's leaderboards, starred first (leaderboards redesign, 9 November) -->
         <section
