@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * The Sprint 5 features that wait for the professor's answer (Task #179): built, and switched off
- * until he says yes (Settings → Optional features). Each case names the question it waits for.
+ * until the professor says yes (Settings → Optional features). Each case names the question it waits for.
  */
 enum Feature: string
 {

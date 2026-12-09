@@ -8,7 +8,7 @@ Sprint 5 built two things on top of `dev` at `77b91cc` (the end of Sprint 4):
 - **The UX plan** U1 to U30 (`sprint5/ux-ideas/index.html`), for the professor's brief "the best UI,
   not like Neptun".
 
-Branch `feature/sprint5`: one commit per task or UX item and a few follow-ups, 53 on 9 December; 1,443 tests.
+Branch `feature/sprint5`: one commit per task or UX item and a few follow-ups, 54 on 9 December; 1,443 tests.
 
 ## Setting it up
 

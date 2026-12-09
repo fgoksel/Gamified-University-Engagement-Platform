@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Task #179: the features that wait for the professor's answer (P2 to P6) are built, and the system
- * admin turns each one on when he says yes. Stored with the other system-wide values; every switch is
+ * admin turns each one on when the professor says yes. Stored with the other system-wide values; every switch is
  * off until it is set.
  */
 return new class extends Migration
