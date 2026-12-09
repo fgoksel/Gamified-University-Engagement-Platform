@@ -132,5 +132,12 @@ class AppServiceProvider extends ServiceProvider
         // Per student, not per address: a whole lecture hall scans the same live code over one Wi-Fi.
         RateLimiter::for('qr-redeem', fn (Request $request) => Limit::perMinute(60)
             ->by($request->user()?->id ?? $request->ip()));
+
+        // Passkeys (Sprint 5, U28, config/passkeys.php): per browser session, not per address, for the
+        // same reason; a wide cap per address stops floods.
+        RateLimiter::for('passkeys', fn (Request $request) => [
+            Limit::perMinute(30)->by('session:'.$request->session()->getId()),
+            Limit::perMinute(600)->by('address:'.$request->ip()),
+        ]);
     }
 }
