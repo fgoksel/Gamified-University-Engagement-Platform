@@ -8,7 +8,7 @@ Sprint 5 built two things on top of `dev` at `77b91cc` (the end of Sprint 4):
 - **The UX plan** U1 to U30 (`sprint5/ux-ideas/index.html`), for the professor's brief "the best UI,
   not like Neptun".
 
-Branch `feature/sprint5`, 51 commits, one per task or UX item and a few follow-ups; 1,443 tests.
+Branch `feature/sprint5`: one commit per task or UX item and a few follow-ups, 53 on 9 December; 1,443 tests.
 
 ## Setting it up
 
@@ -61,7 +61,7 @@ Branch `feature/sprint5`, 51 commits, one per task or UX item and a few follow-u
 | U5 | Phone-first event list with quick filters | done |
 | U6 | My events as a timeline | done |
 | U7 | A clear success screen on the passport and after scanning | done |
-| U8 | Event templates, a live preview of the student's card, plain labels | done |
+| U8 | Event templates, a live preview of the student's card, plain labels; a half-typed new event asks before the page is left | done |
 | U9 | Plain words, sentence case, verbs that name their object | done (`docs/translations.md`) |
 | U10 | Hungarian | done, machine draft for a native speaker to read |
 | U11 | Optimistic apply, pin and mark as read; an endless list of events | done; deferred props were left out (seven tests read Home's props from the first response) |
