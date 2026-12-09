@@ -8,7 +8,7 @@ Sprint 5 built two things on top of `dev` at `77b91cc` (the end of Sprint 4):
 - **The UX plan** U1 to U30 (`sprint5/ux-ideas/index.html`), for the professor's brief "the best UI,
   not like Neptun".
 
-Branch `feature/sprint5`: one commit per task or UX item and a few follow-ups, 54 on 9 December; 1,443 tests.
+Branch `feature/sprint5`: one commit per task or UX item and a few follow-ups, 56 on 9 December; 1,443 tests.
 
 ## Setting it up
 
@@ -17,7 +17,8 @@ Branch `feature/sprint5`: one commit per task or UX item and a few follow-ups, 5
 - **Migrations**: `php artisan migrate`. On a database from before, the two migrations of Task #171
   turn the student and teacher account types into roles; the second one refuses, and changes nothing,
   while an active or invited student who already has points or a role holds no role with *Earn points*
-  (`docs/topic-tree.md`, "No account types").
+  (`docs/topic-tree.md`, "No account types"). It keeps who had which type in `removed_account_types`,
+  so rolling it back gives every account its type back.
 - **Ready-made roles** on an existing database: `php artisan db:seed --class=ReadyMadeRolesSeeder`.
 - **The scheduler must run** (the `scheduler` container): reminders every five minutes
   (`events:remind`), course challenges every hour (`challenges:check`), and the heartbeat the admin
@@ -40,7 +41,7 @@ Branch `feature/sprint5`: one commit per task or UX item and a few follow-ups, 5
 | #168 | No observer account; the hall screen needs no sign-in | `docs/topic-tree.md` |
 | #169 | The admin panel and the app link to each other; one sign-in opens both | `docs/topic-tree.md` |
 | #170 | Event moderation takes back one student's points | `docs/event-moderation.md` |
-| #171 | *Earn points* replaces the student and teacher account types (P7), five commits | `docs/topic-tree.md` |
+| #171 | *Earn points* replaces the student and teacher account types (P7), six commits | `docs/topic-tree.md` |
 | #172 | A role's "takes part in its own events" box (P8) | `docs/topic-tree.md` |
 | #173 | The importer chooses the role; the Neptun course import moves into the areas | `docs/topic-tree.md` |
 | #174 | One People page in the admin panel; Organizers, Students and Subject areas retire | `docs/topic-tree.md` |
@@ -95,7 +96,7 @@ Branch `feature/sprint5`: one commit per task or UX item and a few follow-ups, 5
 | P4 Semester recap and activity summary | U24, U25 | Off: switch |
 | P5 Course challenges | U27 | Off: switch |
 | P6 Reminders on by default | U16 | Off: switch. Reminders still reach the Notifications page; e-mail only for people who turn it on in Profile. |
-| P7 *Earn points* instead of account types | Task #171 | On. If the answer is no, revert the five commits `941daed` to `0066228` together. |
+| P7 *Earn points* instead of account types | Task #171 | On. If the answer is no, roll back its two migrations on each database (`docs/topic-tree.md`), then revert the six commits `941daed` to `a7802fd` together. |
 | P8 May a student tutor take part in the events they help run | Task #172 | The box exists; the ready-made Student tutor keeps it ticked (D04). |
 
 ## Checked in a browser

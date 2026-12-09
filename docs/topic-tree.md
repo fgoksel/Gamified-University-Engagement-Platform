@@ -145,7 +145,21 @@ data, and again after taking the demo data back to before #171 and through both 
 - `2026_12_08_210000_remove_teacher_and_student_account_types` removes the two types and the
   permissions only they had. It refuses while an active or invited student who is somewhere already
   (points, or a role on an area) holds no role with *Earn points*; a student who is nowhere yet loses
-  nothing. Rollback gives the types back from the powers.
+  nothing. Before the types go it keeps who had which one in `removed_account_types`, so its rollback
+  gives every account exactly its type back, also a teacher with no role yet, and drops the table.
+  Someone who joined after the upgrade gets a type from the powers (*Earn points*: student; runs
+  events and does not earn points: teacher). A new installation has the table too, empty.
+
+To undo #171 on a database (if the answer to P7 is no), roll back these two migrations, newest first,
+before reverting the code:
+
+```bash
+php artisan migrate:rollback --path=database/migrations/2026_12_08_210000_remove_teacher_and_student_account_types.php
+php artisan migrate:rollback --path=database/migrations/2026_12_08_200000_add_earn_points_to_student_roles.php
+```
+
+A plain `php artisan migrate:rollback` takes back the whole last batch, which after one
+`php artisan migrate` is every Sprint 5 migration.
 
 The **system admin** (the one account-wide role, `UserRole::Admin`) is for maintenance. An area admin does all
 of their area's work in the main app, never in the admin panel: the structure, roles, leaderboards,
