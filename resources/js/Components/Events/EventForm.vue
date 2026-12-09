@@ -326,20 +326,21 @@ function submit(action) {
     });
 }
 
-// Unsaved changes (UC-1.3): ask before leaving the edit page.
-const LEAVE_MESSAGE = t("events.form.changes_to_this_event_have");
+// Unsaved changes (UC-1.3): ask before leaving the form, on a new event too (missing.md G19).
+// A template or a duplicate arrives as the form's starting values, so only typing makes it dirty.
+const LEAVE_MESSAGE = editing.value
+    ? t("events.form.changes_to_this_event_have")
+    : t("events.form.this_new_event_has_not");
 let stopListening = () => {};
 
 function warnBeforeUnload(event) {
-    if (editing.value && form.isDirty) {
+    if (form.isDirty) {
         event.preventDefault();
         event.returnValue = "";
     }
 }
 
 onMounted(() => {
-    if (!editing.value) return;
-
     window.addEventListener("beforeunload", warnBeforeUnload);
     stopListening = router.on("before", (visit) => {
         const isLeaving = visit.detail.visit.method === "get";

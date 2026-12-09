@@ -1263,6 +1263,7 @@
     "events.form.the_area_tree_organises_events": "Nem kötelező: a területfa már rendszerezi az eseményeket. A címke a kategóriáját is magával hozza.",
     "events.form.the_area_whose_staff_manage": "Az a terület, amelynek munkatársai szervezik az eseményt.",
     "events.form.this_event_can_no_longer": "Ez az esemény már nem módosítható.",
+    "events.form.this_new_event_has_not": "Az új esemény nincs mentve. Biztosan elhagyod az oldalt?",
     "events.form.title": "Cím",
     "events.form.topic_tag": "Címke",
     "events.form.use_qr_codes_for_attendance": "QR-kódok használata a jelenléthez",
