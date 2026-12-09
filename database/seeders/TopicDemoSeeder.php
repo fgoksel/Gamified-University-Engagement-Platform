@@ -92,7 +92,7 @@ class TopicDemoSeeder extends Seeder
         $reader = $roles->create($admin, null, [
             'name' => 'Reader',
             'description' => 'Can look and apply for events, nothing else.',
-            'capabilities' => ['topic.view', 'events.view', 'events.apply'],
+            'capabilities' => ['topic.view', 'events.view', 'events.apply', 'points.earn'],
         ]);
         $roles->create($admin, null, [
             'name' => 'Admin',
@@ -101,11 +101,11 @@ class TopicDemoSeeder extends Seeder
         ]);
 
         $people = [
-            'lead' => $this->person('Dora Lead', 'demo.lead@example.test', UserRole::Teacher),
-            'delegate' => $this->person('Daniel Delegate', 'demo.delegate@example.test', UserRole::Teacher),
-            'contributor' => $this->person('Cora Contributor', 'demo.contributor@example.test', UserRole::Teacher),
-            'reader' => $this->person('Rita Reader', 'demo.reader@example.test', UserRole::Student),
-            'programmer' => $this->person('Pat Programmer', 'demo.programmer@example.test', UserRole::Teacher),
+            'lead' => $this->person('Dora Lead', 'demo.lead@example.test'),
+            'delegate' => $this->person('Daniel Delegate', 'demo.delegate@example.test'),
+            'contributor' => $this->person('Cora Contributor', 'demo.contributor@example.test'),
+            'reader' => $this->person('Rita Reader', 'demo.reader@example.test'),
+            'programmer' => $this->person('Pat Programmer', 'demo.programmer@example.test'),
         ];
 
         // The admin starts the Pécs branch with a lead; the lead then delegates inside it.
@@ -123,7 +123,7 @@ class TopicDemoSeeder extends Seeder
         }
     }
 
-    private function person(string $name, string $email, UserRole $role): User
+    private function person(string $name, string $email): User
     {
         $user = User::firstOrCreate(
             ['email' => $email],
@@ -135,7 +135,6 @@ class TopicDemoSeeder extends Seeder
                 'email_verified_at' => now(),
             ],
         );
-        $user->assignRole($role);
 
         return $user;
     }

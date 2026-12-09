@@ -111,16 +111,13 @@ function goTo(page) {
                         <span v-if="event.category" class="sr-only"
                             >{{ categoryLabel[event.category] }}:</span
                         >
+                        <!-- Everyone who signs in opens the event pages (Task #171). -->
                         <Link
-                            v-if="event.can_open"
                             :href="`/events/${event.id}`"
                             class="inline-flex min-h-11 items-center text-sm font-medium text-link hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                             @click="morphTitle"
                             >{{ event.title }}</Link
                         >
-                        <span v-else class="text-sm font-medium text-fg">{{
-                            event.title
-                        }}</span>
                     </div>
                     <p class="text-sm text-fg-muted">
                         {{

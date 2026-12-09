@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Feature;
-use App\Enums\UserRole;
 use App\Models\Badge;
 use App\Models\BadgeAward;
 use App\Models\Event;
@@ -16,6 +15,7 @@ use App\Services\Challenges;
 use App\Services\LeaderboardStandings;
 use App\Services\NextEventSuggestion;
 use App\Services\OwnLeaderboards;
+use App\Services\Powers;
 use App\Services\QrImage;
 use App\Services\RankingExplorer;
 use App\Services\TopicAccess;
@@ -56,7 +56,7 @@ class AreaLeaderboardController extends Controller
     {
         $user = $request->user();
         // "Where am I?" is only for students: their own place, never a ranked list (D1, D3, Task #112).
-        $student = $user->hasRole(UserRole::Student);
+        $student = app(Powers::class)->earnsPoints($user);
         $area = null;
 
         if ($student && $request->filled('area')) {

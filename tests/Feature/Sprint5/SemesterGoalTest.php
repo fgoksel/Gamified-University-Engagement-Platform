@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Sprint5;
 
-use App\Enums\UserRole;
 use App\Models\PointTransaction;
 use App\Models\Semester;
 use App\Models\User;
@@ -62,6 +61,6 @@ class SemesterGoalTest extends EventTestCase
 
     public function test_only_people_who_earn_points_set_a_goal(): void
     {
-        $this->actingAs($this->makeUser(UserRole::Teacher))->put('/home/goal', ['points' => 50])->assertRedirect('/');
+        $this->actingAs($this->makeUser())->put('/home/goal', ['points' => 50])->assertRedirect('/');
     }
 }

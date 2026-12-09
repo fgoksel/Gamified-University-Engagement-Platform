@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Leaderboards;
 
-use App\Enums\UserRole;
 use App\Models\Leaderboard;
 use App\Models\Topic;
 use App\Models\User;
@@ -115,7 +114,7 @@ class HighlightedLeaderboardTest extends EventTestCase
 
     public function test_the_start_page_of_a_teacher_lists_the_highlighted_ones_first_too(): void
     {
-        $teacher = $this->makeUser(UserRole::Teacher);
+        $teacher = $this->runEvents($this->makeUser());
         $this->assign($teacher, $this->viewer(), $this->faculty);
         $this->board($this->faculty, 'A board');
         $second = $this->board($this->course, 'B board');

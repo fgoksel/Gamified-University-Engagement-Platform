@@ -3,7 +3,6 @@
 namespace Tests\Feature\Sprint5;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\Semester;
 use App\Models\Topic;
@@ -32,7 +31,7 @@ class DuplicateEventTest extends TopicTestCase
             'status' => 'active',
         ]);
 
-        $this->organiser = $this->makeUser(UserRole::Teacher, 'Ivan Kovács');
+        $this->organiser = $this->makeUser('Ivan Kovács');
         $this->assign($this->organiser, $this->role('Organiser', [
             Capability::View, Capability::EventsView, Capability::EventsCreate, Capability::EventsManage,
             Capability::ApplicationsManage, Capability::PointsCredit, Capability::QrCodesManage,
@@ -82,7 +81,7 @@ class DuplicateEventTest extends TopicTestCase
     public function test_only_staff_of_the_event_can_duplicate_it(): void
     {
         $lab = $this->lab();
-        $outsider = $this->makeUser(UserRole::Teacher, 'Sara Outsider');
+        $outsider = $this->makeUser('Sara Outsider');
         $this->assign($outsider, $this->role('Other organiser', [Capability::View, Capability::EventsView, Capability::EventsCreate]), $this->topic('Athletics'));
 
         $this->actingAs($outsider)->get("/events/create?from={$lab->id}")->assertOk()

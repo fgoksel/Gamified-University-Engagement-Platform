@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Enums\Capability;
 use App\Enums\CategoryColor;
-use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\Event;
 use App\Models\EventApplication;
@@ -51,11 +50,11 @@ class StudentHomeTest extends TopicTestCase
             'status' => 'active',
         ]);
 
-        $this->student = $this->makeUser(UserRole::Student, 'Anna Nagy');
+        $this->student = $this->makeUser('Anna Nagy');
         $this->student->forceFill(['neptun_code' => 'ANNA01'])->save();
-        $this->assign($this->student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]), $this->course);
+        $this->assign($this->student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $this->course);
 
-        $this->organiser = $this->makeUser(UserRole::Teacher, 'Ivan Organiser');
+        $this->organiser = $this->runEvents($this->makeUser('Ivan Organiser'));
     }
 
     /**
@@ -265,7 +264,7 @@ class StudentHomeTest extends TopicTestCase
     public function test_open_events_are_the_ones_the_student_can_apply_to_now(): void
     {
         $open = $this->event(['title' => 'Open', 'capacity' => 3]);
-        $this->applyAs($this->makeUser(UserRole::Student), $open);
+        $this->applyAs($this->makeUser(), $open);
         $applied = $this->event(['title' => 'Already applied']);
         $this->applyAs($this->student, $applied, EventApplication::PENDING);
         $this->event(['title' => 'Closed', 'application_deadline' => now()->subHour()]);
@@ -341,7 +340,7 @@ class StudentHomeTest extends TopicTestCase
 
     public function test_students_never_see_another_students_points_or_places(): void
     {
-        $other = $this->makeUser(UserRole::Student);
+        $other = $this->earnPoints($this->makeUser());
         $event = $this->event();
         $this->applyAs($other, $event);
         $other->forceFill(['neptun_code' => 'OTHR99'])->save();

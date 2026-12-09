@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Exceptions\EventActionRefused;
 use App\Models\Event;
 use App\Models\PointTransaction;
@@ -42,7 +41,8 @@ class EventPointsImport
         $area = $this->ledger->importArea($event);
         $codes = collect($rows)->pluck('code')->filter(fn (string $code) => preg_match(self::NEPTUN, $code) === 1)->unique()->values();
 
-        $students = User::role(UserRole::Student)->whereIn('neptun_code', $codes)->get()
+        // Whoever has the code (Task #171); whether they earn points is a row check below.
+        $students = User::query()->whereIn('neptun_code', $codes)->get()
             ->keyBy(fn (User $student) => strtoupper((string) $student->neptun_code));
         $ids = $students->pluck('id');
         $inArea = RoleAssignment::query()->active()
@@ -55,6 +55,8 @@ class EventPointsImport
         $seesEvents = $inArea->filter(fn (Collection $roles) => $roles->contains(
             fn (RoleAssignment $assignment) => $assignment->role->has(Capability::EventsView)
         ));
+        // Only people who earn points get them (Task #171), as PointLedger::creditImported checks.
+        $earners = User::query()->earningPoints()->whereIn('users.id', $ids)->pluck('users.id');
         $credits = PointTransaction::query()
             ->where('event_id', $event->id)
             ->where('type', PointTransaction::CREDIT)
@@ -73,7 +75,7 @@ class EventPointsImport
                 $code === '' => ['skipped', __('events.points_import.the_neptun_code_is_empty')],
                 preg_match(self::NEPTUN, $code) !== 1 => ['skipped', __('events.points_import.this_is_not_a_neptun')],
                 isset($firstLine[$code]) => ['skipped', __('events.points_import.listed_already', ['line' => $firstLine[$code]])],
-                $student === null => ['skipped', __('events.points_import.no_student_account_has')],
+                $student === null => ['skipped', __('events.points_import.no_account_has')],
                 $student->is($organiser) => ['skipped', __('events.points_import.you_cannot_give_points')],
                 $credits->has($student->id) => ['already', $reversed->has($credits[$student->id])
                     ? __('events.points_import.their_points_for_this_event')
@@ -82,6 +84,7 @@ class EventPointsImport
                 $student->status !== 'active' => ['skipped', __('events.points_import.their_account_is_deactivated')],
                 ! $inArea->has($student->id) => ['skipped', __('events.points_import.not_assigned', ['area' => $area->title])],
                 ! $seesEvents->has($student->id) => ['skipped', __('events.points_import.role_lacks_view', ['area' => $area->title])],
+                ! $earners->contains($student->id) => ['skipped', __('events.points_import.does_not_earn_points')],
                 default => ['credit', null],
             };
 

@@ -3,7 +3,6 @@
 namespace Tests\Feature\Sprint5;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\Semester;
@@ -32,9 +31,9 @@ class EventListTest extends TopicTestCase
             'ends_at' => now()->addMonths(3)->toDateString(),
             'status' => 'active',
         ]);
-        $this->student = $this->makeUser(UserRole::Student, 'Anna Nagy');
+        $this->student = $this->makeUser('Anna Nagy');
         $this->student->forceFill(['neptun_code' => 'ANNA01'])->save();
-        $this->assign($this->student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]), $this->course);
+        $this->assign($this->student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $this->course);
     }
 
     /**
@@ -61,7 +60,7 @@ class EventListTest extends TopicTestCase
     {
         $open = $this->event(['title' => 'Open workshop']);
         $full = $this->event(['title' => 'Full workshop']);
-        EventApplication::create(['event_id' => $full->id, 'student_id' => $this->makeUser(UserRole::Student)->id, 'status' => EventApplication::ACCEPTED, 'applied_at' => now()]);
+        EventApplication::create(['event_id' => $full->id, 'student_id' => $this->makeUser()->id, 'status' => EventApplication::ACCEPTED, 'applied_at' => now()]);
 
         $this->actingAs($this->student)->get('/events')->assertInertia(fn (Assert $page) => $page
             ->where('filters.places', false)

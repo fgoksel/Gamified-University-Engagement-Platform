@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
@@ -124,7 +123,7 @@ class TopicBrowser
             'set_general' => Gate::forUser($user)->allows('setGeneral', $topic),
             'define_roles' => $has(Capability::DefineRoles),
             'manage_leaderboards' => $has(Capability::LeaderboardsManage),
-            'create_event' => $this->opensEventPages($user) && $this->placement->mayOwn($user, $topic),
+            'create_event' => $this->placement->mayOwn($user, $topic),
         ];
     }
 
@@ -216,7 +215,6 @@ class TopicBrowser
         $paginator = $query->paginate(self::EVENTS_PER_PAGE, ['*'], 'page', $page);
 
         $trails = $this->trails($topic, $paginator->getCollection()->pluck('owningTopic')->unique('id'));
-        $canOpen = $this->opensEventPages($user);
 
         return [
             'items' => $paginator->getCollection()->map(fn (Event $event) => [
@@ -229,7 +227,6 @@ class TopicBrowser
                 'path' => $event->owning_topic_id === $topic->id
                     ? []
                     : [...($trails[$event->owning_topic_id] ?? []), $event->owningTopic->title],
-                'can_open' => $canOpen,
             ])->values()->all(),
             'when' => $when,
             'empty_message' => $paginator->total() > 0 ? null : $this->noEventsMessage($user, $topic, $when),
@@ -394,11 +391,11 @@ class TopicBrowser
                 fn (array $role) => in_array($role['id'], $plain, true),
             ));
             $roleIds = array_column($roles, 'id');
-            $active = User::role(UserRole::Student)->where('status', 'active')->count();
+            $active = User::query()->earningPoints()->where('status', 'active')->count();
             $holders = RoleAssignment::query()->active()
                 ->where('topic_id', $topic->id)
                 ->whereIn('role_definition_id', $roleIds)
-                ->whereIn('user_id', User::role(UserRole::Student)->where('status', 'active')->select('users.id'))
+                ->whereIn('user_id', User::query()->earningPoints()->where('status', 'active')->select('users.id'))
                 ->groupBy('role_definition_id')
                 ->selectRaw('role_definition_id, count(distinct user_id) as holders')
                 ->pluck('holders', 'role_definition_id');
@@ -599,15 +596,6 @@ class TopicBrowser
             ->get(['id', 'name', 'email'])
             ->map(fn (User $candidate) => ['id' => $candidate->id, 'name' => $candidate->name, 'email' => $candidate->email])
             ->all();
-    }
-
-    /**
-     * The event pages are for teacher and student accounts (routes/web.php), so an
-     * administrator, who holds every capability, gets no link there that would only refuse them.
-     */
-    private function opensEventPages(User $user): bool
-    {
-        return $user->hasAnyRole(UserRole::Teacher->value, UserRole::Student->value);
     }
 
     /**

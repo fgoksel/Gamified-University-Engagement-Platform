@@ -25,45 +25,68 @@ class NavigationTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
     }
 
-    private function userWithRole(UserRole $role): User
+    /**
+     * A person by what they do (Task #171): 'admin' (the system admin flag), 'organiser' (runs
+     * events), 'student' (earns points) or 'both' (Gergő and Ádám in the roles PDF).
+     */
+    private function person(string $kind): User
     {
-        return User::factory()->create()->assignRole($role);
+        $user = User::factory()->create();
+
+        return match ($kind) {
+            'admin' => $user->assignRole(UserRole::Admin),
+            'organiser' => $this->runEvents($user),
+            'student' => $this->earnPoints($user),
+            'both' => $this->runEvents($this->earnPoints($user)),
+        };
     }
 
     /**
-     * @return array<string, array{0: UserRole, 1: string, 2: string}>
+     * @return array<string, array{0: string, 1: string, 2: string}>
      */
     public static function pagesPerRole(): array
     {
         return [
-            'teacher today (Sprint 5, U2)' => [UserRole::Teacher, '/', 'Teacher/Today'],
-            'teacher all events' => [UserRole::Teacher, '/events', 'Events/Index'],
-            'teacher my events' => [UserRole::Teacher, '/my-events', 'Events/Organized'],
-            'teacher profile' => [UserRole::Teacher, '/profile', 'Profile/Edit'],
-            'teacher topics' => [UserRole::Teacher, '/topics?start=1', 'Topics/Explorer'],
-            'student topics' => [UserRole::Student, '/topics?start=1', 'Topics/Explorer'],
-            'student home' => [UserRole::Student, '/', 'Home'],
-            'student all events' => [UserRole::Student, '/events', 'Events/Index'],
-            'student my events' => [UserRole::Student, '/my-events', 'Events/Applied'],
-            'student profile' => [UserRole::Student, '/profile', 'Profile/Edit'],
-            'student scanner' => [UserRole::Student, '/scan', 'Scan/Index'],
+            'organiser today (Sprint 5, U2)' => ['organiser', '/', 'Teacher/Today'],
+            'organiser all events' => ['organiser', '/events', 'Events/Index'],
+            'organiser my events' => ['organiser', '/my-events', 'Events/Organized'],
+            'organiser profile' => ['organiser', '/profile', 'Profile/Edit'],
+            'organiser topics' => ['organiser', '/topics?start=1', 'Topics/Explorer'],
+            'student topics' => ['student', '/topics?start=1', 'Topics/Explorer'],
+            'student home' => ['student', '/', 'Home'],
+            'student all events' => ['student', '/events', 'Events/Index'],
+            'student my events' => ['student', '/my-events', 'Events/Applied'],
+            'student profile' => ['student', '/profile', 'Profile/Edit'],
+            'student scanner' => ['student', '/scan', 'Scan/Index'],
+            // Task #171: someone who does both gets both.
+            'both home' => ['both', '/', 'Home'],
+            'both today' => ['both', '/today', 'Teacher/Today'],
+            'both organised events' => ['both', '/my-events', 'Events/Organized'],
+            'both applications' => ['both', '/my-events?view=applied', 'Events/Applied'],
+            'both scanner' => ['both', '/scan', 'Scan/Index'],
         ];
     }
 
     #[DataProvider('pagesPerRole')]
-    public function test_each_role_opens_its_menu_pages(UserRole $role, string $url, string $component): void
+    public function test_each_role_opens_its_menu_pages(string $kind, string $url, string $component): void
     {
-        $this->actingAs($this->userWithRole($role))
+        $this->actingAs($this->person($kind))
             ->get($url)
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component($component)
-                ->where('auth.user.role', $role->value));
+                ->where('auth.user.powers.earnsPoints', in_array($kind, ['student', 'both'], true))
+                ->where('auth.user.powers.organises', in_array($kind, ['organiser', 'both'], true)));
+    }
+
+    public function test_only_people_who_run_events_open_today_on_its_own_address(): void
+    {
+        $this->actingAs($this->person('student'))->get('/today')->assertRedirect('/');
     }
 
     public function test_teachers_cannot_open_the_qr_scanner(): void
     {
-        $this->actingAs($this->userWithRole(UserRole::Teacher))
+        $this->actingAs($this->person('organiser'))
             ->get('/scan')
             ->assertRedirect('/')
             ->assertSessionHas('error', 'You do not have permission to view this page.');
@@ -93,17 +116,28 @@ class NavigationTest extends TestCase
      */
     public static function teacherAndStudentPages(): array
     {
+        // Pages that need a power (Task #171): taking part, or running events.
         return [
             'my events' => ['/my-events'],
             'scanner' => ['/scan'],
-            'profile' => ['/profile'],
+            'passport' => ['/passport'],
+            'new event' => ['/events/create'],
         ];
     }
 
     #[DataProvider('teacherAndStudentPages')]
     public function test_admins_cannot_open_the_pages_of_teachers_and_students(string $url): void
     {
-        $this->actingAs($this->userWithRole(UserRole::Admin))->get($url)->assertRedirect('/');
+        $this->actingAs($this->person('admin'))->get($url)->assertRedirect('/');
+    }
+
+    public function test_everyone_who_signs_in_opens_their_profile_the_system_admin_too(): void
+    {
+        // Task #171: the app's own pages are for everyone who signs in; the system admin adds a
+        // passkey there like anyone else.
+        $this->actingAs($this->person('admin'))->get('/profile')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Profile/Edit'));
     }
 
     /**
@@ -111,25 +145,24 @@ class NavigationTest extends TestCase
      */
     public function test_admins_open_all_events(): void
     {
-        $this->actingAs($this->userWithRole(UserRole::Admin))
+        $this->actingAs($this->person('admin'))
             ->get('/events')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Events/Index')
-                ->where('auth.user.role', UserRole::Admin->value));
+                ->where('auth.user.powers.systemAdmin', true));
     }
 
     #[DataProvider('appPages')]
     public function test_a_temporary_password_must_be_changed_first(string $url): void
     {
-        $student = User::factory()->create(['must_change_password' => true])
-            ->assignRole(UserRole::Student);
+        $student = User::factory()->create(['must_change_password' => true]);
 
         $this->actingAs($student)->get($url)->assertRedirect('/password/change');
     }
 
     public function test_admins_are_sent_from_the_leaderboard_to_the_admin_panel(): void
     {
-        $this->actingAs($this->userWithRole(UserRole::Admin))->get('/')->assertRedirect('/admin');
+        $this->actingAs($this->person('admin'))->get('/')->assertRedirect('/admin');
     }
 }

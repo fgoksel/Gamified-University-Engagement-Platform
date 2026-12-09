@@ -3,7 +3,6 @@
 namespace Tests\Feature\Sprint5;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Badge;
 use App\Models\Event;
 use App\Models\EventApplication;
@@ -46,10 +45,10 @@ class HomeNowTest extends TopicTestCase
             'status' => 'active',
         ]);
 
-        $this->student = $this->makeUser(UserRole::Student, 'Anna Nagy');
+        $this->student = $this->makeUser('Anna Nagy');
         $this->student->forceFill(['neptun_code' => 'ANNA01'])->save();
-        $this->assign($this->student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]), $this->course);
-        $this->organiser = $this->makeUser(UserRole::Teacher, 'Ivan Organiser');
+        $this->assign($this->student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $this->course);
+        $this->organiser = $this->makeUser('Ivan Organiser');
     }
 
     /**

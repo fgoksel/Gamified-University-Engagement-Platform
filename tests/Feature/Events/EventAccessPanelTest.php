@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
 use App\Models\Topic;
@@ -49,7 +48,7 @@ class EventAccessPanelTest extends EventTestCase
 
     private function person(string $name, RoleDefinition $role, Topic $at, string $status = 'active'): User
     {
-        $user = $this->makeUser(UserRole::Teacher, $name, $status);
+        $user = $this->makeUser($name, $status);
         $this->assign($user, $role, $at);
 
         return $user;

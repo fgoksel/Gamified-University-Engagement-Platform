@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Events;
 
-use App\Enums\UserRole;
 use App\Exceptions\EventActionRefused;
 use App\Models\Event;
 use App\Models\EventApplication;
@@ -37,7 +36,7 @@ class PointLedgerTest extends TopicTestCase
         $this->faculty = $this->topic('Faculty', $this->topic('University'));
         $this->course = $this->topic('Databases', $this->faculty);
         $this->event = $this->makeEvent();
-        $this->organiser = $this->makeUser(UserRole::Teacher, 'Olga Organiser');
+        $this->organiser = $this->makeUser('Olga Organiser');
     }
 
     /**
@@ -54,7 +53,7 @@ class PointLedgerTest extends TopicTestCase
 
     private function accepted(?Event $event = null, string $status = EventApplication::ACCEPTED): User
     {
-        $student = $this->makeUser(UserRole::Student);
+        $student = $this->makeUser();
         $student->forceFill(['neptun_code' => strtoupper(substr(md5(uniqid()), 0, 6))])->save();
         EventApplication::create([
             'event_id' => ($event ?? $this->event)->id,
@@ -147,7 +146,7 @@ class PointLedgerTest extends TopicTestCase
             $this->refused(fn () => $this->ledger()->credit($this->event, $student, $this->organiser, PointLedger::PASSPORT), 'not_registered');
         }
 
-        $stranger = $this->makeUser(UserRole::Student);
+        $stranger = $this->makeUser();
         $this->refused(fn () => $this->ledger()->credit($this->event, $stranger, $this->organiser, PointLedger::PASSPORT), 'not_registered');
         $this->assertSame(0, PointTransaction::count());
     }

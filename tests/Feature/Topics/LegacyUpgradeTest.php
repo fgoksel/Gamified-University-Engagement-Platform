@@ -3,7 +3,6 @@
 namespace Tests\Feature\Topics;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Course;
 use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
@@ -47,9 +46,9 @@ class LegacyUpgradeTest extends TopicTestCase
         $this->dean = $this->makeUser(name: 'Dean');
         $this->teacher = $this->makeUser(name: 'Teacher');
         $this->coTeacher = $this->makeUser(name: 'Co-teacher');
-        $this->tutor = $this->makeUser(UserRole::Student, 'Tutor');
-        $this->student = $this->makeUser(UserRole::Student, 'Student');
-        $this->formerStudent = $this->makeUser(UserRole::Student, 'Former student');
+        $this->tutor = $this->makeUser('Tutor');
+        $this->student = $this->makeUser('Student');
+        $this->formerStudent = $this->makeUser('Former student');
 
         $this->semester = Semester::create(['name' => '2026/27/1', 'starts_at' => '2026-09-01', 'ends_at' => '2027-01-31', 'status' => 'active']);
         $this->course = Course::factory()->create(['code' => 'BMEINFO1', 'name' => 'Database']);
@@ -197,7 +196,7 @@ class LegacyUpgradeTest extends TopicTestCase
     public function test_a_co_teacher_can_still_give_student_and_tutor_roles_but_not_their_own(): void
     {
         $service = app(AssignmentService::class);
-        $newcomer = $this->makeUser(UserRole::Student);
+        $newcomer = $this->makeUser();
         $student = RoleDefinition::where('legacy_key', 'student')->first();
         $coTeacher = RoleDefinition::where('legacy_key', 'co_teacher')->first();
 

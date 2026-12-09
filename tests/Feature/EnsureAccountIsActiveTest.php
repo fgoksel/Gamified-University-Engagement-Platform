@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\UserRole;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,7 +28,6 @@ class EnsureAccountIsActiveTest extends TestCase
             'must_change_password' => false,
             'email_verified_at' => now(),
         ]);
-        $user->assignRole(UserRole::Student);
 
         $response = $this->actingAs($user)->get('/');
 
@@ -46,7 +44,6 @@ class EnsureAccountIsActiveTest extends TestCase
             'must_change_password' => false,
             'email_verified_at' => now(),
         ]);
-        $user->assignRole(UserRole::Student);
 
         $response = $this->actingAs($user)->get('/');
 
@@ -65,7 +62,6 @@ class EnsureAccountIsActiveTest extends TestCase
             'must_change_password' => false,
             'email_verified_at' => now(),
         ]);
-        $user->assignRole(UserRole::Student);
 
         $response = $this->actingAs($user)->getJson('/');
 

@@ -1,13 +1,20 @@
 <script setup>
 import { computed } from "vue";
 import { Link, usePage } from "@inertiajs/vue3";
-import { useRole } from "../composables/useRole.js";
-import { bottomBar } from "../navigation.js";
+import { usePowers } from "../composables/usePowers.js";
+import { bottomBarFor } from "../navigation.js";
 
 const page = usePage();
-const { role } = useRole();
+const { earnsPoints, organises, isSystemAdmin } = usePowers();
 
-const items = computed(() => bottomBar[role.value] ?? []);
+// The bar follows what the person may do (Task #171).
+const items = computed(() =>
+    bottomBarFor({
+        earnsPoints: earnsPoints.value,
+        organises: organises.value,
+        isSystemAdmin: isSystemAdmin.value,
+    }),
+);
 
 const currentPath = computed(() => page.url.split("?")[0]);
 

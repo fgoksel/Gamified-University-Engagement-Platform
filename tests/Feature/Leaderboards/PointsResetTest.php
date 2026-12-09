@@ -3,7 +3,6 @@
 namespace Tests\Feature\Leaderboards;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Exceptions\EventActionRefused;
 use App\Filament\Pages\PointsReset;
 use App\Models\Leaderboard;
@@ -365,7 +364,7 @@ class PointsResetTest extends EventTestCase
     public function test_the_page_lists_every_reset_with_who_reset_and_when(): void
     {
         $this->freezeSecond();
-        $other = $this->makeUser(UserRole::Admin, 'Admin Two');
+        $other = $this->makeAdmin('Admin Two');
         $this->earn($this->student('Anna'), 10);
         $first = $this->ledger()->resetAll($this->admin);
         $this->travel(2)->days();

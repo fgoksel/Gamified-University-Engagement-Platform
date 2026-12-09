@@ -7,7 +7,11 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class StudentInvitationNotification extends Notification implements ShouldQueue
+/**
+ * The setup e-mail of a new person (Task #171): one for everyone, since what a person does comes
+ * from their roles, not from an account type. The link works once and for LINK_HOURS.
+ */
+class AccountInvitationNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -17,8 +21,6 @@ class StudentInvitationNotification extends Notification implements ShouldQueue
     ) {}
 
     /**
-     * Get the notification's delivery channels.
-     *
      * @return array<int, string>
      */
     public function via(object $notifiable): array
@@ -26,27 +28,25 @@ class StudentInvitationNotification extends Notification implements ShouldQueue
         return ['mail'];
     }
 
-    /**
-     * Get the mail representation of the notification.
-     */
     public function toMail(object $notifiable): MailMessage
     {
-        $activationUrl = url('/auth/activate/'.$this->activationToken);
-
-        return (new MailMessage)
-            ->subject(__('mail.student_invitation.subject'))
+        $mail = (new MailMessage)
+            ->subject(__('mail.invitation.subject'))
             ->greeting(__('mail.greeting', ['name' => $notifiable->name]))
-            ->line(__('mail.student_invitation.registered'))
-            ->line(__('mail.student_invitation.neptun_code', ['code' => $notifiable->neptun_code ?? __('common.not_available')]))
-            ->line(__('mail.student_invitation.activate_prompt'))
-            ->action(__('mail.student_invitation.action'), $activationUrl)
-            ->line(trans_choice('mail.student_invitation.valid', $this->expiresInHours))
-            ->line(__('mail.student_invitation.ignore'));
+            ->line(__('mail.invitation.invited'));
+
+        if (filled($notifiable->neptun_code ?? null)) {
+            $mail->line(__('mail.invitation.neptun_code', ['code' => $notifiable->neptun_code]));
+        }
+
+        return $mail
+            ->line(__('mail.invitation.set_up'))
+            ->action(__('mail.invitation.action'), url('/auth/activate/'.$this->activationToken))
+            ->line(trans_choice('mail.invitation.valid', $this->expiresInHours))
+            ->line(__('mail.invitation.ignore'));
     }
 
     /**
-     * Get the array representation of the notification.
-     *
      * @return array<string, mixed>
      */
     public function toArray(object $notifiable): array

@@ -133,11 +133,19 @@ class TopicAccess
 
         $held = $this->capabilities($user, $topic);
 
-        return Capability::normalise(
+        $ceiling = Capability::normalise(
             $this->coveringAssignments($user, $topic)
                 ->flatMap(fn (RoleAssignment $a) => $a->role->delegable ?? [])
                 ->filter(fn ($value) => in_array($value, $held, true))
         );
+
+        // "Earn points" goes with "Apply to events" (Task #171): whoever may pass on Apply to events
+        // may pass on Earn points too, without earning points themselves.
+        if (in_array(Capability::EventsApply->value, $ceiling, true)) {
+            $ceiling = Capability::normalise([...$ceiling, Capability::EarnPoints->value]);
+        }
+
+        return $ceiling;
     }
 
     public function can(User $user, Capability $capability, Topic $topic): bool
@@ -148,6 +156,17 @@ class TopicAccess
     public function canView(User $user, Topic $topic): bool
     {
         return $this->can($user, Capability::View, $topic) && ! $this->isHidden($topic);
+    }
+
+    /**
+     * Whether the person holds the capability through a role of their own on this topic or one
+     * above, leaving out the system admin's powers over everything (Task #171). Running events is
+     * done through a role, by the system admin too; their flag gives sight of every event and the
+     * admin panel's moderation, not the event work itself.
+     */
+    public function holdsThroughRole(User $user, Capability $capability, Topic $topic): bool
+    {
+        return $this->coveringAssignments($user, $topic)->contains(fn (RoleAssignment $a) => $a->role?->has($capability) === true);
     }
 
     /**

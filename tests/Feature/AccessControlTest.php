@@ -30,27 +30,37 @@ class AccessControlTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: UserRole}>
+     * People by what they do (Task #171): the system admin flag is the one account-wide role;
+     * an organiser and a student get what they do from their roles on areas.
+     *
+     * @return array<string, array{0: string}>
      */
     public static function roles(): array
     {
         return [
-            'admin' => [UserRole::Admin],
-            'teacher' => [UserRole::Teacher],
-            'student' => [UserRole::Student],
+            'admin' => ['admin'],
+            'organiser' => ['organiser'],
+            'student' => ['student'],
         ];
     }
 
-    private function userWithRole(UserRole $role): User
+    private function person(string $kind): User
     {
-        return User::factory()->create()->assignRole($role);
+        $user = User::factory()->create();
+
+        return match ($kind) {
+            'admin' => $user->assignRole(UserRole::Admin),
+            'organiser' => $this->runEvents($user),
+            'student' => $this->earnPoints($user),
+        };
     }
 
     #[DataProvider('roles')]
-    public function test_permission_middleware_follows_the_permission_list_of_each_role(UserRole $role): void
+    public function test_permission_middleware_follows_the_permission_list_of_each_role(string $kind): void
     {
-        $user = $this->userWithRole($role);
-        $granted = RolePermissionSeeder::rolePermissions()[$role->value];
+        $user = $this->person($kind);
+        // Only the system admin holds account-wide permissions since Task #171.
+        $granted = RolePermissionSeeder::rolePermissions()[$kind] ?? [];
 
         foreach (array_keys(RolePermissionSeeder::PERMISSIONS) as $permission) {
             Route::middleware(['web', 'auth', "permission:{$permission}"])
@@ -68,30 +78,26 @@ class AccessControlTest extends TestCase
     }
 
     #[DataProvider('roles')]
-    public function test_role_middleware_lets_in_only_the_named_role(UserRole $role): void
+    public function test_role_middleware_lets_in_only_the_named_role(string $kind): void
     {
-        foreach (UserRole::cases() as $routeRole) {
-            Route::middleware(['web', 'auth', "role:{$routeRole->value}"])
-                ->get("/_rbac/role/{$routeRole->value}", fn () => 'ok');
-        }
+        Route::middleware(['web', 'auth', 'role:admin'])->get('/_rbac/role/admin', fn () => 'ok');
 
-        $user = $this->userWithRole($role);
+        $response = $this->actingAs($this->person($kind))->get('/_rbac/role/admin');
 
-        foreach (UserRole::cases() as $routeRole) {
-            $response = $this->actingAs($user)->get("/_rbac/role/{$routeRole->value}");
-
-            $role === $routeRole ? $response->assertOk() : $response->assertRedirect('/');
-        }
+        $kind === 'admin' ? $response->assertOk() : $response->assertRedirect('/');
     }
 
     public function test_role_or_permission_middleware_accepts_either(): void
     {
-        Route::middleware(['web', 'auth', 'role_or_permission:admin|events.apply'])
+        Route::middleware(['web', 'auth', 'role_or_permission:admin|leaderboard.view'])
             ->get('/_rbac/either', fn () => 'ok');
 
-        $this->actingAs($this->userWithRole(UserRole::Admin))->get('/_rbac/either')->assertOk();
-        $this->actingAs($this->userWithRole(UserRole::Student))->get('/_rbac/either')->assertOk();
-        $this->actingAs($this->userWithRole(UserRole::Teacher))->get('/_rbac/either')->assertRedirect('/');
+        $viewer = User::factory()->create();
+        $viewer->givePermissionTo('leaderboard.view');
+
+        $this->actingAs($this->person('admin'))->get('/_rbac/either')->assertOk();
+        $this->actingAs($viewer)->get('/_rbac/either')->assertOk();
+        $this->actingAs($this->person('student'))->get('/_rbac/either')->assertRedirect('/');
     }
 
     public function test_a_user_without_any_role_has_no_permissions(): void
@@ -109,14 +115,14 @@ class AccessControlTest extends TestCase
         Route::middleware(['web', 'auth'])
             ->get('/_rbac/controller', [RbacProbeController::class, 'manage']);
 
-        $this->actingAs($this->userWithRole(UserRole::Teacher))->get('/_rbac/controller')->assertOk();
-        $this->actingAs($this->userWithRole(UserRole::Student))->get('/_rbac/controller')->assertRedirect('/');
-        $this->actingAs($this->userWithRole(UserRole::Student))->getJson('/_rbac/controller')->assertForbidden();
+        $this->actingAs($this->person('admin'))->get('/_rbac/controller')->assertOk();
+        $this->actingAs($this->person('organiser'))->get('/_rbac/controller')->assertRedirect('/');
+        $this->actingAs($this->person('student'))->getJson('/_rbac/controller')->assertForbidden();
     }
 
     public function test_a_refused_visit_goes_back_to_the_home_page_with_the_spec_message(): void
     {
-        $student = $this->userWithRole(UserRole::Student);
+        $student = $this->person('student');
 
         $this->actingAs($student)->get('/admin')
             ->assertRedirect('/')
@@ -131,7 +137,7 @@ class AccessControlTest extends TestCase
 
     public function test_the_message_is_shown_only_once(): void
     {
-        $teacher = $this->userWithRole(UserRole::Teacher);
+        $teacher = $this->person('organiser');
 
         $this->actingAs($teacher)->followingRedirects()->get('/admin')
             ->assertInertia(fn (Assert $page) => $page->where('flash.error', self::MESSAGE));
@@ -142,14 +148,14 @@ class AccessControlTest extends TestCase
 
     public function test_teachers_and_students_cannot_open_the_admin_panel_but_admins_can(): void
     {
-        $this->actingAs($this->userWithRole(UserRole::Teacher))->get('/admin/people')->assertRedirect('/');
-        $this->actingAs($this->userWithRole(UserRole::Student))->get('/admin/people')->assertRedirect('/');
-        $this->actingAs($this->userWithRole(UserRole::Admin))->get('/admin/people')->assertOk();
+        $this->actingAs($this->person('organiser'))->get('/admin/people')->assertRedirect('/');
+        $this->actingAs($this->person('student'))->get('/admin/people')->assertRedirect('/');
+        $this->actingAs($this->person('admin'))->get('/admin/people')->assertOk();
     }
 
     public function test_requests_that_expect_json_still_get_a_403(): void
     {
-        $this->actingAs($this->userWithRole(UserRole::Student))
+        $this->actingAs($this->person('student'))
             ->getJson('/admin')
             ->assertForbidden();
     }
@@ -161,13 +167,13 @@ class AccessControlTest extends TestCase
 }
 
 /**
- * Stand-in for a real controller: a teacher may manage own events (UC-1.3).
+ * Stand-in for a real controller: only the system admin moderates events (UC-3.5).
  */
 class RbacProbeController extends Controller
 {
     public function manage(): string
     {
-        $this->authorize('events.manage_own');
+        $this->authorize('events.moderate');
 
         return 'ok';
     }

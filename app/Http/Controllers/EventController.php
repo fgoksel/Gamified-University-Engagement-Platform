@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\UserRole;
 use App\Http\Requests\StoreEventRequest;
 use App\Models\Event;
 use App\Models\EventApplication;
@@ -13,6 +12,7 @@ use App\Services\EventAccessPanel;
 use App\Services\EventCatalog;
 use App\Services\EventPlacement;
 use App\Services\OrganizedEvents;
+use App\Services\Powers;
 use App\Support\EventListView;
 use App\Support\Like;
 use Illuminate\Database\Eloquent\Builder;
@@ -64,12 +64,16 @@ class EventController extends Controller
     }
 
     /**
-     * "My events": a teacher sees the events they organize (UC-1.3),
-     * a student sees the events they applied to (UC-2.3).
+     * "My events": someone who runs events sees the events they organise (UC-1.3), someone who earns
+     * points the events they applied to (UC-2.3). Someone who does both (Gergő, Ádám in the roles
+     * PDF) sees the events they run here and their applications at ?view=applied (Task #171).
      */
-    public function mine(Request $request, OrganizedEvents $organized): Response
+    public function mine(Request $request, OrganizedEvents $organized, Powers $powers): Response
     {
-        if ($request->user()->hasRole(UserRole::Teacher)) {
+        // Only for someone who runs events or takes part in them.
+        abort_unless($powers->organises($request->user()) || $powers->earnsPoints($request->user()), 403);
+
+        if ($powers->organises($request->user()) && $request->query('view') !== 'applied') {
             $filter = in_array($request->query('filter'), OrganizedEvents::FILTERS, true)
                 ? $request->query('filter')
                 : 'upcoming';

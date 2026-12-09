@@ -24,7 +24,7 @@ import EventAccessPanel from "../../Components/Events/EventAccessPanel.vue";
 import StatusChip from "../../Components/StatusChip.vue";
 import { categoryDot, categoryLabel } from "../../categoryColors.js";
 import { eventStatusLabel, eventStatusTone } from "../../eventStatus.js";
-import { useRole } from "../../composables/useRole.js";
+import { usePowers } from "../../composables/usePowers.js";
 import { applicationType, myStatus, places } from "../../eventWords.js";
 import { t } from "../../i18n.js";
 
@@ -45,9 +45,9 @@ const props = defineProps({
 // The student's own status in plain words (Task #94)
 const status = computed(() => myStatus(props.event));
 
-// Students always get the action area (Apply, Undo, Leave event, Apply again),
-// except after a rejection, when there is nothing left to do.
-const { isStudent } = useRole();
+// People who earn points always get the action area (Apply, Undo, Leave event, Apply again),
+// except after a rejection, when there is nothing left to do (Task #171: not the account type).
+const { earnsPoints } = usePowers();
 
 // Sprint 5 (U17): directions to the event's place in the phone's own maps app.
 const mapsUrl = computed(() => {
@@ -63,7 +63,7 @@ const mapsUrl = computed(() => {
 });
 const showActions = computed(
     () =>
-        isStudent.value &&
+        earnsPoints.value &&
         (props.event.can_apply ||
             (props.event.my_status && props.event.my_status !== "rejected")),
 );

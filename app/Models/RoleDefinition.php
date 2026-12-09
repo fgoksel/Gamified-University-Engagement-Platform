@@ -109,7 +109,19 @@ class RoleDefinition extends Model
      */
     public static function plainStudentCapabilities(): array
     {
-        return [Capability::View, Capability::EventsView, Capability::EventsApply];
+        return [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints];
+    }
+
+    /**
+     * Everything an area admin does in their area (the ready-made Area admin role, Task #166),
+     * except earning points there (Task #171): running an area does not make someone a student of
+     * it. They still pass Earn points on with the Student role (TopicAccess::delegable).
+     *
+     * @return list<Capability>
+     */
+    public static function areaAdminCapabilities(): array
+    {
+        return array_values(array_filter(Capability::cases(), fn (Capability $capability) => $capability !== Capability::EarnPoints));
     }
 
     /**
@@ -135,6 +147,35 @@ class RoleDefinition extends Model
         $query->whereKey(
             static::query()->get(['id', 'capabilities'])
                 ->filter(fn (RoleDefinition $role) => $role->isPlainStudentRole())
+                ->modelKeys()
+        );
+    }
+
+    /**
+     * The roles with Earn points (Task #171), checked on the short list of roles like plainStudent().
+     *
+     * @param  Builder<RoleDefinition>  $query
+     */
+    public function scopeEarningPoints(Builder $query): void
+    {
+        $query->whereKey(
+            static::query()->get(['id', 'capabilities'])
+                ->filter(fn (RoleDefinition $role) => $role->has(Capability::EarnPoints))
+                ->modelKeys()
+        );
+    }
+
+    /**
+     * The roles that run events (organiserCapabilities(), Task #171), checked on the short list of
+     * roles like plainStudent().
+     *
+     * @param  Builder<RoleDefinition>  $query
+     */
+    public function scopeOrganising(Builder $query): void
+    {
+        $query->whereKey(
+            static::query()->get(['id', 'capabilities'])
+                ->filter(fn (RoleDefinition $role) => collect(self::organiserCapabilities())->contains(fn (Capability $capability) => $role->has($capability)))
                 ->modelKeys()
         );
     }

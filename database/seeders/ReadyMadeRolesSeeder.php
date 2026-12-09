@@ -36,8 +36,8 @@ class ReadyMadeRolesSeeder extends Seeder
         return [
             self::AREA_ADMIN => [
                 'description' => 'Runs an area and everything below it: its areas, people, roles, events and leaderboards, and appoints area admins below. On the top area also the category list.',
-                'capabilities' => Capability::cases(),
-                'delegable' => Capability::cases(),
+                'capabilities' => RoleDefinition::areaAdminCapabilities(),
+                'delegable' => RoleDefinition::areaAdminCapabilities(),
             ],
             self::ORGANISER => [
                 'description' => 'Creates and runs events in the area: publishes them, selects applicants, checks attendance with QR codes, gives the points and makes leaderboards.',
@@ -55,7 +55,7 @@ class ReadyMadeRolesSeeder extends Seeder
                 'delegable' => [],
             ],
             self::STUDENT => [
-                'description' => 'Sees the area and its events and applies to them. A general area can give it to every new student.',
+                'description' => 'Sees the area and its events, applies to them and earns points there. A general area can give it to every new student.',
                 'capabilities' => RoleDefinition::plainStudentCapabilities(),
                 'delegable' => [],
             ],

@@ -3,7 +3,6 @@
 namespace Tests\Feature\Leaderboards;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\PointTransaction;
 use App\Models\Topic;
 use App\Models\TopicTag;
@@ -44,7 +43,7 @@ class RankingExplorerTest extends EventTestCase
         $this->anna = $this->member('Anna Nagy', 'ANNA01');
         $this->bela = $this->member('Bela Kiss', 'BELA02');
 
-        $this->teacher = $this->makeUser(UserRole::Teacher, 'Tom Teacher');
+        $this->teacher = $this->makeUser('Tom Teacher');
         $this->assign($this->teacher, $this->role('Lecturer', [Capability::View, Capability::EventsManage]), $this->faculty);
     }
 
@@ -108,7 +107,7 @@ class RankingExplorerTest extends EventTestCase
     {
         $credit = $this->credit($this->anna, 10);
         $this->credit($this->bela, 5);
-        $staff = $this->makeUser(UserRole::Teacher);
+        $staff = $this->makeUser();
         $this->credit($staff, 50);
 
         PointTransaction::create([

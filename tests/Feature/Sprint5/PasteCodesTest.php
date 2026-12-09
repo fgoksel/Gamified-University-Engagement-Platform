@@ -3,7 +3,6 @@
 namespace Tests\Feature\Sprint5;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Imports\NeptunCodeFile;
 use App\Models\PointTransaction;
 use App\Models\User;
@@ -28,7 +27,7 @@ class PasteCodesTest extends EventTestCase
 
     private function member(string $neptun): User
     {
-        $student = $this->makeUser(UserRole::Student, "Student {$neptun}");
+        $student = $this->makeUser("Student {$neptun}");
         $student->forceFill(['neptun_code' => $neptun])->save();
         $this->assign($student, $this->studentRole(), $this->course);
 
@@ -53,7 +52,7 @@ class PasteCodesTest extends EventTestCase
 
         $this->assertSame(['ANNA01', 'BELA02'], collect($response->json('credit'))->pluck('neptun_code')->all());
         $this->assertSame([
-            3 => 'No student account has this Neptun code.',
+            3 => 'No account has this Neptun code.',
             4 => 'Listed already on row 1.',
         ], collect($response->json('skipped'))->pluck('reason', 'line')->all());
         $this->assertSame(0, PointTransaction::count());

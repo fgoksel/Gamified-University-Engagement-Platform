@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\UserRole;
 use App\Http\Requests\ChangePasswordRequest;
+use App\Models\RoleAssignment;
 use App\Models\User;
 use App\Services\BadgeAwards;
+use App\Services\Powers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -32,7 +33,17 @@ class ProfileController extends Controller
             'profile' => [
                 'name' => $user->name,
                 'email' => $user->email,
-                'role' => $user->getRoleNames()->first(),
+                // What the person is where (Task #171): their roles on areas, and the system admin flag.
+                'roles' => [
+                    ...(app(Powers::class)->isSystemAdmin($user) ? [__('profile.data.system_admin')] : []),
+                    ...RoleAssignment::query()->active()->where('user_id', $user->id)
+                        ->with(['role:id,name', 'topic:id,title'])->orderBy('id')->get()
+                        ->map(fn (RoleAssignment $assignment) => __('profile.data.role_in_area', [
+                            'role' => $assignment->role?->name ?? '',
+                            'area' => $assignment->topic?->title ?? '',
+                        ]))
+                        ->unique()->values()->all(),
+                ],
                 'faculty' => $user->faculty?->name,
                 'neptunCode' => $user->neptun_code,
                 'major' => $user->major,
@@ -52,8 +63,8 @@ class ProfileController extends Controller
             'mailChoices' => collect(User::MAIL_TYPES)->mapWithKeys(fn (string $type) => [$type => $user->wantsMail($type)])->all(),
             // The personal calendar feed (Sprint 5, U17): its link while it is on.
             'calendarFeed' => $user->calendar_token ? route('calendar.feed', ['token' => $user->calendar_token]) : null,
-            // Only students earn badges (Task #103): everyone else gets no section at all.
-            'badges' => $user->hasRole(UserRole::Student) ? $badges->heldBy($user) : null,
+            // Only people who earn points earn badges (Task #103, #171): everyone else gets no section.
+            'badges' => app(Powers::class)->earnsPoints($user) ? $badges->heldBy($user) : null,
         ]);
     }
 

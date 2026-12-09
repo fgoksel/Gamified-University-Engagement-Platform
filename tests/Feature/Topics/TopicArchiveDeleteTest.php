@@ -3,7 +3,6 @@
 namespace Tests\Feature\Topics;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Course;
 use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
@@ -346,7 +345,7 @@ class TopicArchiveDeleteTest extends TopicTestCase
     public function test_the_confirmation_cannot_be_forged_borrowed_expired_or_used_after_things_changed(): void
     {
         $empty = $this->topic('Mistake', $this->root);
-        $second = $this->makeUser(UserRole::Admin);
+        $second = $this->makeAdmin();
         $token = $this->service()->prepareDelete($this->admin, $empty)['token'];
 
         foreach ([['garbage', $this->admin], [$token, $second]] as [$bad, $actor]) {

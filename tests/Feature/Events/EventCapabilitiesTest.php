@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\Semester;
 use App\Models\Topic;
@@ -53,9 +52,9 @@ class EventCapabilitiesTest extends TopicTestCase
      *
      * @param  list<Capability>  $capabilities
      */
-    private function staff(array $capabilities, ?Topic $at = null, UserRole $account = UserRole::Teacher): User
+    private function staff(array $capabilities, ?Topic $at = null): User
     {
-        $user = $this->makeUser($account);
+        $user = $this->makeUser();
         $this->assign($user, $this->role('Role '.uniqid(), [Capability::View, Capability::EventsView, ...$capabilities]), $at ?? $this->course);
 
         return $user;
@@ -63,7 +62,7 @@ class EventCapabilitiesTest extends TopicTestCase
 
     private function student(): User
     {
-        $student = $this->makeUser(UserRole::Student);
+        $student = $this->makeUser();
         $student->forceFill(['neptun_code' => strtoupper(substr(md5(uniqid()), 0, 6))])->save();
 
         return $student;
@@ -146,7 +145,7 @@ class EventCapabilitiesTest extends TopicTestCase
     public function test_a_teacher_account_gives_no_event_authority_by_itself(): void
     {
         // The account role "teacher" carries the old account-wide permissions, but they open nothing here.
-        $teacher = $this->makeUser(UserRole::Teacher);
+        $teacher = $this->makeUser();
 
         $this->assertFalse(Gate::forUser($teacher)->allows('create', Event::class));
         foreach (['staff', 'manage', 'credit', 'manageQr', 'manageApplicants', 'view'] as $ability) {
@@ -164,9 +163,22 @@ class EventCapabilitiesTest extends TopicTestCase
         $this->assertFalse($this->can($labTeacher, 'credit'));
     }
 
-    public function test_system_admin_can_run_every_event(): void
+    public function test_the_system_admin_sees_every_event_and_runs_one_only_through_a_role(): void
     {
-        foreach (['staff', 'manage', 'credit', 'manageQr', 'manageApplicants', 'view'] as $ability) {
+        // Task #171: the flag gives sight of every event (N1) and the panel's moderation; the event
+        // work itself goes through a role, as for anyone else.
+        $this->assertTrue($this->can($this->admin, 'view'));
+        $this->assertTrue($this->can($this->admin, 'staff'));
+        foreach (['manage', 'credit', 'manageQr', 'manageApplicants'] as $ability) {
+            $this->assertFalse($this->can($this->admin, $ability), $ability);
+        }
+        $this->assertFalse(Gate::forUser($this->admin)->allows('create', Event::class));
+
+        $runs = [Capability::View, Capability::EventsView, Capability::EventsCreate, Capability::EventsManage, Capability::ApplicationsManage, Capability::PointsCredit, Capability::QrCodesManage];
+        $this->assign($this->admin, $this->role('Organiser', $runs), $this->course);
+        app()->forgetScopedInstances();
+
+        foreach (['manage', 'credit', 'manageQr', 'manageApplicants'] as $ability) {
             $this->assertTrue($this->can($this->admin, $ability), $ability);
         }
         $this->assertTrue(Gate::forUser($this->admin)->allows('create', Event::class));
@@ -187,7 +199,7 @@ class EventCapabilitiesTest extends TopicTestCase
     public function test_students_see_published_events_of_their_audience_only(): void
     {
         $student = $this->student();
-        $this->assign($student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]), $this->course);
+        $this->assign($student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $this->course);
 
         $this->assertTrue($this->can($student, 'view'));
 
@@ -211,7 +223,7 @@ class EventCapabilitiesTest extends TopicTestCase
 
     public function test_applying_needs_the_apply_capability_in_the_audience_and_a_neptun_code(): void
     {
-        $apply = $this->role('Applicant', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $apply = $this->role('Applicant', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
         $student = $this->student();
         $this->assign($student, $apply, $this->course);
         $this->assertTrue($this->can($student, 'apply'));
@@ -241,7 +253,7 @@ class EventCapabilitiesTest extends TopicTestCase
 
     public function test_creating_events_follows_events_create_not_topic_create(): void
     {
-        $topicCreateOnly = $this->makeUser(UserRole::Teacher);
+        $topicCreateOnly = $this->makeUser();
         $this->assign($topicCreateOnly, $this->role('Adds topics', [Capability::View, Capability::Create]), $this->course);
 
         $this->assertCount(0, app(EventPlacement::class)->owningTopics($topicCreateOnly));
@@ -254,8 +266,8 @@ class EventCapabilitiesTest extends TopicTestCase
 
     public function test_a_student_account_with_the_capability_can_create_events_but_a_teacher_without_it_cannot(): void
     {
-        $tutor = $this->staff([Capability::EventsCreate], account: UserRole::Student);
-        $plainTeacher = $this->makeUser(UserRole::Teacher);
+        $tutor = $this->staff([Capability::EventsCreate]);
+        $plainTeacher = $this->makeUser();
 
         $this->actingAs($tutor)->get('/events/create')->assertOk();
         $this->actingAs($plainTeacher)->get('/events/create')->assertRedirect('/');
@@ -264,7 +276,7 @@ class EventCapabilitiesTest extends TopicTestCase
     public function test_the_create_endpoint_refuses_a_person_without_the_capability(): void
     {
         Semester::create(['name' => 'Autumn', 'starts_at' => now()->subMonth()->toDateString(), 'ends_at' => now()->addMonths(3)->toDateString(), 'status' => 'active']);
-        $plainTeacher = $this->makeUser(UserRole::Teacher);
+        $plainTeacher = $this->makeUser();
 
         $this->actingAs($plainTeacher)->postJson('/events', ['action' => 'draft', 'title' => 'x'])->assertForbidden();
         $this->assertSame(1, Event::count());

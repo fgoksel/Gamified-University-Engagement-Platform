@@ -42,16 +42,14 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            // The logged-in user and their role, used by the layouts to show the
-            // right menu (e.g. the Subject Area panel is for teachers only).
+            // The signed-in person; the layouts build the menu from their powers (Task #171).
             'auth' => [
                 'user' => fn () => $request->user() ? [
                     'id' => $request->user()->id,
                     'name' => $request->user()->name,
                     'email' => $request->user()->email,
-                    'role' => $request->user()->getRoleNames()->first(),
-                    // What the person does in the app (Sprint 5): the menu and the screens ask this,
-                    // not the account type, so Task #171 only changes App\Services\Powers.
+                    // What the person does in the app: the menu and the screens ask this; there is no
+                    // account type to ask since Task #171.
                     'powers' => app(Powers::class)->shared($request->user()),
                     'appearance' => $request->user()->appearance,
                     // Profile photo URL, or null to show initials

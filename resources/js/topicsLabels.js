@@ -14,6 +14,7 @@ export const capabilityLabels = {
     "role.define": t("capabilities.define_roles"),
     "events.view": t("capabilities.view_events"),
     "events.apply": t("capabilities.apply_to_events"),
+    "points.earn": t("capabilities.earn_points"),
     "events.create": t("capabilities.create_draft_events"),
     "events.manage": t("capabilities.manage_events"),
     "applications.manage": t("capabilities.manage_applicants"),

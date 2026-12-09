@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\Semester;
 use App\Models\Topic;
@@ -39,7 +38,7 @@ class EventFormTest extends TopicTestCase
         $this->otherCourse = $this->topic('Programming', $this->faculty);
 
         // A teacher who may create at Databases only.
-        $this->teacher = $this->makeUser(UserRole::Teacher, 'Teacher One');
+        $this->teacher = $this->makeUser('Teacher One');
         $this->assign($this->teacher, $this->role('Teacher', [Capability::View, Capability::EventsView, Capability::EventsCreate, Capability::EventsManage]), $this->course);
 
         Semester::create([
@@ -122,7 +121,7 @@ class EventFormTest extends TopicTestCase
 
     public function test_with_events_create_only_a_draft_can_be_saved_but_not_published(): void
     {
-        $assistant = $this->makeUser(UserRole::Teacher, 'Assistant');
+        $assistant = $this->makeUser('Assistant');
         $this->assign($assistant, $this->role('Event drafter', [Capability::View, Capability::EventsView, Capability::EventsCreate]), $this->course);
 
         $this->actingAs($assistant)->get('/events/create')
@@ -198,7 +197,7 @@ class EventFormTest extends TopicTestCase
 
     public function test_students_cannot_open_or_submit_the_form(): void
     {
-        $student = $this->makeUser(UserRole::Student);
+        $student = $this->makeUser();
 
         $this->actingAs($student)->get('/events/create')->assertRedirect('/');
         $this->actingAs($student)->post('/events', $this->valid())->assertRedirect('/');

@@ -3,12 +3,11 @@
 namespace Tests\Feature\Sprint5;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\RoleDefinition;
 use App\Models\Topic;
 use App\Models\User;
+use App\Notifications\AccountInvitationNotification;
 use App\Notifications\AddedToAreaNotification;
-use App\Notifications\StudentInvitationNotification;
 use App\Services\NotificationFeed;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\DatabaseNotification;
@@ -41,9 +40,9 @@ class InvitePeopleTest extends TopicTestCase
         $this->faculty = $this->topic('Faculty of Informatics', $university);
         $this->course = $this->topic('Databases', $this->faculty);
 
-        $this->student = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $this->student = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
 
-        $this->areaAdmin = $this->makeUser(UserRole::Teacher, 'Béla');
+        $this->areaAdmin = $this->makeUser('Béla');
         $this->assign($this->areaAdmin, $this->role('Faculty admin', [
             Capability::View, Capability::AccessView, Capability::AccessAssign, Capability::InvitePeople,
             Capability::EventsView, Capability::EventsApply,
@@ -52,7 +51,7 @@ class InvitePeopleTest extends TopicTestCase
 
     private function existingStudent(string $name = 'Dóra', string $neptun = 'DORA01', string $status = 'active'): User
     {
-        $user = $this->makeUser(UserRole::Student, $name, $status);
+        $user = $this->makeUser($name, $status);
         $user->forceFill(['neptun_code' => $neptun, 'email' => strtolower($neptun).'@student.pte.hu'])->save();
 
         return $user;
@@ -83,24 +82,24 @@ class InvitePeopleTest extends TopicTestCase
         $dora = $this->existingStudent();
 
         $this->actingAs($this->areaAdmin)->post("/topics/{$this->course->id}/invitations", [
-            'name' => 'Dóra', 'email' => $dora->email, 'account_type' => 'student', 'neptun_code' => 'DORA01',
+            'name' => 'Dóra', 'email' => $dora->email, 'neptun_code' => 'DORA01',
             'role_definition_id' => $this->student->id, 'parent_topic_ids' => [$this->faculty->id],
         ])->assertRedirect();
 
         // Two areas, one message.
         Notification::assertSentToTimes($dora, AddedToAreaNotification::class, 1);
-        Notification::assertNotSentTo($dora, StudentInvitationNotification::class);
+        Notification::assertNotSentTo($dora, AccountInvitationNotification::class);
     }
 
     public function test_a_new_person_gets_only_the_setup_email(): void
     {
         $this->actingAs($this->areaAdmin)->post("/topics/{$this->course->id}/invitations", [
-            'name' => 'Nora New', 'email' => 'nora@student.pte.hu', 'account_type' => 'student', 'neptun_code' => 'NORA01',
+            'name' => 'Nora New', 'email' => 'nora@student.pte.hu', 'neptun_code' => 'NORA01',
             'role_definition_id' => $this->student->id, 'parent_topic_ids' => [],
         ])->assertRedirect();
 
         $nora = User::where('email', 'nora@student.pte.hu')->firstOrFail();
-        Notification::assertSentTo($nora, StudentInvitationNotification::class);
+        Notification::assertSentTo($nora, AccountInvitationNotification::class);
         Notification::assertNotSentTo($nora, AddedToAreaNotification::class);
     }
 

@@ -2,7 +2,6 @@
 
 namespace App\Filament\Widgets;
 
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\Semester;
 use App\Models\Topic;
@@ -10,6 +9,7 @@ use App\Models\User;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Read-only statistics on the admin Dashboard (Task #17, UC-3.0):
@@ -33,8 +33,9 @@ class SystemOverview extends StatsOverviewWidget
     protected function getStats(): array
     {
         return [
-            $this->accountsStat(__('admin.overview.organizers'), UserRole::Teacher, Heroicon::OutlinedUserGroup),
-            $this->accountsStat(__('admin.overview.students'), UserRole::Student, Heroicon::OutlinedAcademicCap),
+            // People who run events and people who earn points (Task #171), not account types.
+            $this->accountsStat(__('admin.overview.organizers'), User::query()->organising(), Heroicon::OutlinedUserGroup),
+            $this->accountsStat(__('admin.overview.students'), User::query()->earningPoints(), Heroicon::OutlinedAcademicCap),
             $this->semesterStat(),
             $this->eventsStat(),
         ];
@@ -70,9 +71,12 @@ class SystemOverview extends StatsOverviewWidget
     /**
      * Total accounts with this role, with the active / invited split.
      */
-    private function accountsStat(string $label, UserRole $role, Heroicon $icon): Stat
+    /**
+     * @param  Builder<User>  $people
+     */
+    private function accountsStat(string $label, Builder $people, Heroicon $icon): Stat
     {
-        $counts = User::role($role)
+        $counts = $people
             ->toBase()
             ->selectRaw('status, count(*) as total')
             ->groupBy('status')

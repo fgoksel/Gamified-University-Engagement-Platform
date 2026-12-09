@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Sprint5;
 
-use App\Enums\UserRole;
 use App\Models\Badge;
 use App\Models\BadgeAward;
 use App\Models\User;
@@ -57,6 +56,6 @@ class BadgeGalleryTest extends EventTestCase
 
     public function test_only_people_who_earn_points_have_a_gallery(): void
     {
-        $this->actingAs($this->makeUser(UserRole::Teacher))->get('/badges')->assertRedirect('/');
+        $this->actingAs($this->makeUser())->get('/badges')->assertRedirect('/');
     }
 }

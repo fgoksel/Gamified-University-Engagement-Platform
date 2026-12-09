@@ -3,7 +3,6 @@
 namespace Tests\Feature\Sprint5;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\Topic;
 use App\Models\User;
@@ -80,7 +79,7 @@ class SystemAdminEventsTest extends TopicTestCase
         $this->event('Informatics talk', $this->informatics);
         $this->event('Medicine lab', $this->medicine);
 
-        $teacher = $this->makeUser(UserRole::Teacher, 'Teacher One');
+        $teacher = $this->makeUser('Teacher One');
         $this->assign($teacher, $this->role('Reader', [Capability::View, Capability::EventsView]), $this->informatics);
 
         $this->assertSame(['Informatics talk'], $this->titlesFor($teacher));
@@ -96,7 +95,7 @@ class SystemAdminEventsTest extends TopicTestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Events/Show')
                 ->where('event.title', 'Plan for spring')
-                ->where('auth.user.role', UserRole::Admin->value));
+                ->where('auth.user.powers.systemAdmin', true));
     }
 
     public function test_a_removed_event_stays_gone_in_the_app_also_for_the_system_admin(): void

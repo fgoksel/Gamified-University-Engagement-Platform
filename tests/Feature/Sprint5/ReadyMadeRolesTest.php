@@ -3,7 +3,6 @@
 namespace Tests\Feature\Sprint5;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\RoleDefinition;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\ReadyMadeRolesSeeder;
@@ -30,8 +29,13 @@ class ReadyMadeRolesTest extends TopicTestCase
             $this->assertNotEmpty($role->description);
         }
 
-        $this->assertSame(Capability::values(), $this->ready(ReadyMadeRolesSeeder::AREA_ADMIN)->capabilityList());
-        $this->assertSame(Capability::values(), $this->ready(ReadyMadeRolesSeeder::AREA_ADMIN)->delegableList());
+        // Area admin: everything in the area except earning points there (Task #171); the Student
+        // role earns them.
+        $allButEarning = array_map(fn (Capability $capability) => $capability->value, RoleDefinition::areaAdminCapabilities());
+        $this->assertSame($allButEarning, $this->ready(ReadyMadeRolesSeeder::AREA_ADMIN)->capabilityList());
+        $this->assertSame($allButEarning, $this->ready(ReadyMadeRolesSeeder::AREA_ADMIN)->delegableList());
+        $this->assertNotContains(Capability::EarnPoints->value, $allButEarning);
+        $this->assertTrue($this->ready(ReadyMadeRolesSeeder::STUDENT)->has(Capability::EarnPoints));
     }
 
     public function test_every_ready_made_role_holds_what_its_powers_need_and_passes_on_only_what_it_has(): void
@@ -140,7 +144,7 @@ class ReadyMadeRolesTest extends TopicTestCase
         $this->seed(ReadyMadeRolesSeeder::class);
         $university = $this->topic('University');
         $faculty = $this->topic('Faculty of Informatics', $university);
-        $bela = $this->makeUser(UserRole::Teacher, 'Béla');
+        $bela = $this->makeUser('Béla');
         $this->assign($bela, $this->ready(ReadyMadeRolesSeeder::AREA_ADMIN), $faculty);
 
         // The PDF's example: "Area admin, no imports" for someone who should not bring people in.
