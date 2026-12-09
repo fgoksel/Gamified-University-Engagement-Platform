@@ -8,7 +8,7 @@ Sprint 5 built two things on top of `dev` at `77b91cc` (the end of Sprint 4):
 - **The UX plan** U1 to U30 (`sprint5/ux-ideas/index.html`), for the professor's brief "the best UI,
   not like Neptun".
 
-Branch `feature/sprint5`, 48 commits, one per task or UX item; 1,440 tests.
+Branch `feature/sprint5`, 51 commits, one per task or UX item and a few follow-ups; 1,443 tests.
 
 ## Setting it up
 
@@ -23,7 +23,9 @@ Branch `feature/sprint5`, 48 commits, one per task or UX item; 1,440 tests.
   (`events:remind`), course challenges every hour (`challenges:check`), and the heartbeat the admin
   panel's System health card reads.
 - **Passkeys** work only on https or localhost, and only at the address in `APP_URL` (for example
-  `http://localhost:8081`, not `127.0.0.1`).
+  `http://localhost:8081`, not `127.0.0.1`). Passkey requests are limited per browser session (30 a
+  minute) with a wide cap per address (600 a minute), so a lecture hall behind one campus Wi-Fi address
+  is not locked out (`config/passkeys.php`).
 - **Demo data**: unchanged commands, `php artisan db:seed --class=Sprint4DemoSeeder`
   (`docs/sprint4-demo.md`). Nobody has an account type any more; the demo students earn points through
   the *Event student* role.
@@ -80,7 +82,7 @@ Branch `feature/sprint5`, 48 commits, one per task or UX item; 1,440 tests.
 | U26 | An optional semester goal with a progress ring | done |
 | U27 | Course challenges (P5) | done, off until P5 |
 | U28 | Passkeys | done |
-| U29 | A tidy admin panel with a System health card | done |
+| U29 | A tidy admin panel with a System health card; the dashboard's figures open the pages they count | done |
 | U30 | Soft page changes; the clicked event title grows into the event page's heading | done |
 
 ## Waiting for the professor
@@ -95,6 +97,15 @@ Branch `feature/sprint5`, 48 commits, one per task or UX item; 1,440 tests.
 | P6 Reminders on by default | U16 | Off: switch. Reminders still reach the Notifications page; e-mail only for people who turn it on in Profile. |
 | P7 *Earn points* instead of account types | Task #171 | On. If the answer is no, revert the five commits `941daed` to `0066228` together. |
 | P8 May a student tutor take part in the events they help run | Task #172 | The box exists; the ready-made Student tutor keeps it ticked (D04). |
+
+## Checked in a browser
+
+On 9 December the throwaway copy with the demo data was checked in Chrome (Playwright with a virtual
+passkey authenticator): adding a passkey in Profile and signing in with it, both from the e-mail
+field's suggestion and with the "Log in with a passkey" button; the event title growing into the
+event page's heading; Home, Events, My events, Leaderboards and Profile in Hungarian; an area admin's
+Today and New event; and the system admin's dashboard and Profile in the app. No console errors,
+apart from the 409 with which Inertia hands the system admin over to the admin panel after signing in.
 
 ## Known limits
 

@@ -23,6 +23,7 @@ use Filament\Tables\Table;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Url;
 
 /**
  * People (Task #174, "Accounts, roles and admins" of 11 November): every account in the system on one
@@ -43,6 +44,15 @@ class People extends Page implements HasTable
     protected static ?string $slug = 'people';
 
     protected static ?int $navigationSort = 1;
+
+    /**
+     * The filters live in the address, so the dashboard's Organizers and Students figures open this
+     * list already filtered (roles PDF step 7, "connect the dashboard").
+     *
+     * @var array<string, mixed> | null
+     */
+    #[Url]
+    public ?array $tableFilters = null;
 
     /**
      * The admin panel's menu groups (Sprint 5, U29): System, Moderation and In the app.
