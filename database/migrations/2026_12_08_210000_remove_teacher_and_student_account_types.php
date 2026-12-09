@@ -2,8 +2,10 @@
 
 use App\Models\User;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
@@ -17,9 +19,13 @@ use Spatie\Permission\PermissionRegistrar;
  * role on their area first. Nothing changes when it refuses. A student account that is nowhere yet
  * (no role, no points, like a person waiting for an import) loses nothing and does not stop it.
  *
- * Rollback: the account types come back from the powers. Someone who holds Earn points becomes a
- * student account; someone who runs events and does not earn points a teacher account (the old
- * model had one type per person, so someone who does both gets the student one).
+ * Before the types go, `removed_account_types` keeps who had which one, so a rollback loses
+ * nothing: every account gets back exactly the type it had, also where the powers cannot tell (a
+ * teacher with no role yet, a student who is nowhere yet). Someone who joined after the upgrade gets
+ * a type from the powers: whoever holds Earn points a student account, whoever runs events and does
+ * not earn points a teacher account (the old model had one type per person, so someone who does both
+ * gets the student one). The rollback drops the table. A new installation has it too, empty, so
+ * both kinds of database have the same tables; it can go once the account types are gone for good.
  */
 return new class extends Migration
 {
@@ -35,10 +41,6 @@ return new class extends Migration
     public function up(): void
     {
         $types = DB::table('roles')->whereIn('name', ['teacher', 'student'])->pluck('id', 'name');
-
-        if ($types->isEmpty()) {
-            return;
-        }
 
         if (isset($types['student'])) {
             $earners = $this->holders(fn (array $capabilities) => in_array('points.earn', $capabilities, true));
@@ -63,7 +65,34 @@ return new class extends Migration
             }
         }
 
+        // Created after the refusal above, so that a refusal changes nothing.
+        if (! Schema::hasTable('removed_account_types')) {
+            Schema::create('removed_account_types', function (Blueprint $table) {
+                $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+                $table->string('type', 20);
+                $table->primary(['user_id', 'type']);
+            });
+        }
+
+        if ($types->isEmpty()) {
+            return;
+        }
+
         DB::transaction(function () use ($types) {
+            $kept = DB::table('model_has_roles')
+                ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+                ->join('users', 'users.id', '=', 'model_has_roles.model_id')
+                ->whereIn('model_has_roles.role_id', $types->values())
+                ->where('model_has_roles.model_type', (new User)->getMorphClass())
+                ->get(['model_has_roles.model_id', 'roles.name']);
+
+            foreach ($kept->chunk(500) as $chunk) {
+                DB::table('removed_account_types')->insertOrIgnore($chunk->map(fn ($row) => [
+                    'user_id' => (int) $row->model_id,
+                    'type' => $row->name,
+                ])->values()->all());
+            }
+
             DB::table('model_has_roles')->whereIn('role_id', $types->values())->delete();
             DB::table('role_has_permissions')->whereIn('role_id', $types->values())->delete();
             DB::table('roles')->whereIn('id', $types->values())->delete();
@@ -85,11 +114,17 @@ return new class extends Migration
             ->where('roles.name', 'admin')
             ->pluck('model_has_roles.model_id');
 
+        // Who had which type before the upgrade; nobody when the upgrade found no account types.
+        $kept = Schema::hasTable('removed_account_types')
+            ? DB::table('removed_account_types')->get(['user_id', 'type'])
+            : collect();
+        $keptPeople = $kept->pluck('user_id')->map(fn ($id) => (int) $id);
+
         $earners = $this->holders(fn (array $capabilities) => in_array('points.earn', $capabilities, true));
         $organisers = $this->holders(fn (array $capabilities) => array_intersect(self::RUNS_EVENTS, $capabilities) !== [])
             ->diff($earners);
 
-        DB::transaction(function () use ($admins, $earners, $organisers) {
+        DB::transaction(function () use ($admins, $kept, $keptPeople, $earners, $organisers) {
             foreach (self::PERMISSIONS as $type => $permissions) {
                 $roleId = DB::table('roles')->where(['name' => $type, 'guard_name' => 'web'])->value('id')
                     ?? DB::table('roles')->insertGetId(['name' => $type, 'guard_name' => 'web', 'created_at' => now(), 'updated_at' => now()]);
@@ -100,7 +135,12 @@ return new class extends Migration
                     DB::table('role_has_permissions')->insertOrIgnore(['permission_id' => $permissionId, 'role_id' => $roleId]);
                 }
 
-                $people = ($type === 'student' ? $earners : $organisers)->diff($admins);
+                // Everyone gets back the type they had; someone who joined after the upgrade gets one
+                // from the powers.
+                $people = $kept->where('type', $type)->pluck('user_id')->map(fn ($id) => (int) $id)
+                    ->merge(($type === 'student' ? $earners : $organisers)->diff($admins)->diff($keptPeople))
+                    ->unique()
+                    ->values();
 
                 foreach ($people->chunk(500) as $chunk) {
                     DB::table('model_has_roles')->insertOrIgnore($chunk->map(fn (int $id) => [
@@ -111,6 +151,8 @@ return new class extends Migration
                 }
             }
         });
+
+        Schema::dropIfExists('removed_account_types');
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
