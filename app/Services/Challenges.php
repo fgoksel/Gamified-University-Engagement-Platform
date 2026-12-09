@@ -85,7 +85,7 @@ class Challenges
             'title' => $challenge->title,
             'events_required' => $challenge->events_required,
             'share_percent' => $challenge->share_percent,
-            'ends_on' => $challenge->ends_on->translatedFormat('j M Y'),
+            'ends_on' => $challenge->ends_on->localFormat('j M Y'),
             'badge_name' => $challenge->badge_name,
             'badge_icon' => Badge::iconOf($challenge->badge_icon),
             'achieved' => $challenge->achieved_at !== null,

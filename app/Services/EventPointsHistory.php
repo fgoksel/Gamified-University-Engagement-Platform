@@ -23,7 +23,7 @@ class EventPointsHistory
             ->orderBy('id')
             ->get()
             ->map(fn (PointTransaction $row): array => [
-                'when' => $row->created_at->translatedFormat('j M Y, H:i'),
+                'when' => $row->created_at->localFormat('j M Y, H:i'),
                 'who' => __('admin.event_moderation.person_with_code', [
                     'name' => $row->student?->name ?? '—',
                     'neptun' => $row->student?->neptun_code ?? '—',

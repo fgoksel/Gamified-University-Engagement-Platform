@@ -64,7 +64,7 @@ class CategoryController extends Controller
                     'category' => $request->category,
                     'justification' => $request->justification,
                     'by' => $request->requestedBy?->name,
-                    'when' => $request->created_at?->translatedFormat('j M Y'),
+                    'when' => $request->created_at?->localFormat('j M Y'),
                 ])->all(),
             'tagNameMax' => TagEditor::NAME_MAX,
         ]);

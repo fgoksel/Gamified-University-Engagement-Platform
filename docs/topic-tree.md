@@ -85,10 +85,11 @@ Branch lead role; the presentation data (`Sprint4DemoSeeder`, `docs/sprint4-demo
 role on the University root and on each course (N2, N3).
 
 A new installation starts with four **ready-made roles** (Task #166, `ReadyMadeRolesSeeder`, called
-by `DatabaseSeeder`): *Area admin* (every power, may pass on every power, so an area admin appoints
-area admins below), *Organiser* (runs events and makes leaderboards), *Student* (a plain student role,
-so a general area can give it) and *Student tutor* (makes drafts that an organiser publishes, selects
-applicants and checks attendance). They are ordinary global roles, full by default. For less, *Make a
+by `DatabaseSeeder`): *Area admin* (every power except Earn points, and may pass them all on, so an
+area admin appoints area admins below and gives people the Student role), *Organiser* (runs events and
+makes leaderboards), *Student* (sees the area and its events, applies and earns points; a plain student
+role, so a general area can give it) and *Student tutor* (makes drafts that an organiser publishes,
+selects applicants and checks attendance). They are ordinary global roles, full by default. For less, *Make a
 copy* on the Roles page starts a new role from any role's powers, for example "Area admin, no imports".
 The seeder adds a role only while no global role has that name, so running it again changes nothing.
 An existing database gets them with `php artisan db:seed --class=ReadyMadeRolesSeeder`.
@@ -104,13 +105,69 @@ box of a role in use asks first, like a change of powers. The ready-made Student
 ticked until the professor answers P8 (D04 lets tutors take part). The migration's rollback stops while
 any role has the box unticked.
 
-The **system admin** (the global `admin` account role) is for maintenance. An area admin does all
+### No account types: Earn points (Task #171, P7, steps 3 and 6 of 11 November)
+
+Only the system admin flag is an account-wide role (`UserRole::Admin`). Everyone else is described by
+their roles on areas, and two questions about a person are answered in one place,
+`App\Services\Powers` (shared with the screens as `auth.user.powers`, read by `usePowers()`):
+
+- **Earns points** (`earnsPoints`, `User::earningPoints()`): holds the power *Earn points*
+  (`points.earn`) on some area through a role that has not ended. Such a person gets points from the
+  events they take part in, appears on leaderboards, applies to events, scans, has a QR passport,
+  badges, a goal and a recap. The ready-made Student role has it; Area admin does not, because running
+  an area does not make someone its student. Whoever may pass on *Apply to events* may pass on *Earn
+  points* too without holding it (`TopicAccess::delegable`), so an area admin still gives the Student role.
+- **Runs events** (`organises`, `User::organising()`): holds a power that runs events (create, manage,
+  applicants, points, QR codes) on some area. Such a person gets the organiser tools: Today, Organized by
+  me, tag requests.
+
+Someone can do both, like a PhD student who also teaches (Gergő) or a team captain who plays (Ádám):
+their menu has both halves, Home is the student Home with a link to their organiser day at `/today`, and
+their applications are at `/my-events?view=applied`. The pages of the app are open to everyone who signs
+in; the policies and the area powers decide what each page shows. The QR passport and the scanner need
+*Earn points*, tag requests a power that runs events (the `power:` route guard, `RequirePower`).
+
+The Neptun code only matches people on imports; it no longer means "is a student". An import gives its
+role to whoever has the code: a teacher imported as Student is a student there.
+
+**The system admin** sees every area and every event and keeps the admin panel's event moderation.
+Running an event in the app (create, edit, applicants, points, QR codes) needs a role of their own on
+the area, as for anyone (`TopicAccess::holdsThroughRole`); their flag alone gives none of it.
+
+**How the change was made safe.** `tests/Fixtures/sprint4-standings.json` was written before anything
+changed: who earns points, everyone's points, the ranking of all seven leaderboards and each student's
+Home, on the Sprint 4 demo data. `StandingsStayTheSameTest` compares the same numbers on fresh demo
+data, and again after taking the demo data back to before #171 and through both migrations:
+
+- `2026_12_08_200000_add_earn_points_to_student_roles` gives *Earn points* to every plain student role
+  and to every role that may apply to events and that only student accounts hold (a team captain's
+  role); roles teachers or the system admin hold too do not get it. Rollback takes it off every role.
+- `2026_12_08_210000_remove_teacher_and_student_account_types` removes the two types and the
+  permissions only they had. It refuses while an active or invited student who is somewhere already
+  (points, or a role on an area) holds no role with *Earn points*; a student who is nowhere yet loses
+  nothing. Before the types go it keeps who had which one in `removed_account_types`, so its rollback
+  gives every account exactly its type back, also a teacher with no role yet, and drops the table.
+  Someone who joined after the upgrade gets a type from the powers (*Earn points*: student; runs
+  events and does not earn points: teacher). A new installation has the table too, empty.
+
+To undo #171 on a database (if the answer to P7 is no), roll back these two migrations, newest first,
+before reverting the code:
+
+```bash
+php artisan migrate:rollback --path=database/migrations/2026_12_08_210000_remove_teacher_and_student_account_types.php
+php artisan migrate:rollback --path=database/migrations/2026_12_08_200000_add_earn_points_to_student_roles.php
+```
+
+A plain `php artisan migrate:rollback` takes back the whole last batch, which after one
+`php artisan migrate` is every Sprint 5 migration.
+
+The **system admin** (the one account-wide role, `UserRole::Admin`) is for maintenance. An area admin does all
 of their area's work in the main app, never in the admin panel: the structure, roles, leaderboards,
 events, and the people. To add people they use the area's Access tab:
 
 - **Import a file**: a CSV file with a Neptun Code column. With the columns Full Name and Email
-  too, a code that has no account gets a new, invited student account first (`ImportTopicStudentsJob`).
-- **Invite a person**: one student or organiser (`POST /topics/{topic}/invitations`,
+  too, a code that has no account gets a new, invited account first (`ImportTopicStudentsJob`).
+- **Invite a person**: one person, with a role (`POST /topics/{topic}/invitations`,
   `TopicInvitationController`). Someone who already has an account with that email gets the role
   instead of a second account, when the Neptun code is empty or theirs. A Neptun code that belongs
   to another account is refused and names that account, so a typo never gives a role to the wrong
@@ -119,13 +176,13 @@ events, and the people. To add people they use the area's Access tab:
   below and has not activated yet (`POST /topics/{topic}/invitations/{user}/resend`).
 
 All of them need *Invite and import people* (Task #176, `Capability::InvitePeople`, stored as
-`access.import`) on the area and pass the same `importRole` check. Inviting an organiser, or resending an organiser's invitation, also needs *Give a role*
-(`access.assign`), because organisers create and run events (`App\Services\AreaInvitations`).
-Rights come from the role on the area, not from the account type: a student account can hold a
-helper role, such as student tutor.
-New accounts are made in one place for the whole app: `App\Services\StudentAccounts` and
-`App\Services\OrganizerAccounts`. The admin panel invites and imports nobody any more (Task #174); the
-system admin uses an area's Access tab like everyone else, and holds every power there.
+`access.import`) on the area and pass the same `importRole` check. The role decides the rest
+(`App\Services\AreaInvitations`): inviting with a role that runs events, or resending to someone who
+holds one in the area, also needs *Give a role* (`access.assign`); a role that applies to events or
+earns points needs the person's Neptun code. There is no account type to choose (Task #171).
+New accounts are made in one place for the whole app, `App\Services\PeopleAccounts`, with one setup
+e-mail (`AccountInvitationNotification`). The admin panel invites and imports nobody any more (Task #174);
+the system admin uses an area's Access tab like everyone else.
 An invited account may hold a role; it takes effect when the person activates the account, because
 `TopicAccess` counts active accounts only. A deactivated account cannot be given a role.
 
@@ -144,10 +201,10 @@ Moved to the main app:
 
 And on the area's Access tab:
 
-- Creating student and organiser accounts, by invite or import.
+- Creating accounts, by invite or import.
 - Resending an invitation.
 
-Staying in the admin panel, for the system admin. Its menu has three groups (Sprint 5, U29): **System** (People, System admins, Semesters, Hall screen), **Moderation** (Event moderation, Points reset) and **In the app** (links to Areas, Area roles, Events, Leaderboards, Categories and tags). The Dashboard has a **System health** card: waiting jobs, failed jobs, whether the scheduler runs (a heartbeat every minute) and where e-mails go. A temporary password asks for all three password fields at once.
+Staying in the admin panel, for the system admin. Its menu has three groups (Sprint 5, U29): **System** (People, System admins, Semesters, Hall screen), **Moderation** (Event moderation, Points reset) and **In the app** (links to Areas, Area roles, Events, Leaderboards, Categories and tags). The Dashboard's figures open the pages they count (roles PDF step 7): Organizers and Students open People filtered to what the people do, the semester opens Semesters and Active events opens Event moderation. It also has a **System health** card: waiting jobs, failed jobs, whether the scheduler runs (a heartbeat every minute) and where e-mails go. A temporary password asks for all three password fields at once.
 
 | Screen | Why it stays |
 | --- | --- |
@@ -164,11 +221,11 @@ The import stays the way students join their areas, late students too. A **gener
 meant for every active student, such as the University root (#128 Q3, 10 November): when a
 student's account becomes active, they join each general area with its role.
 
-- **The rule.** An area is general when it has a general role (`topics.general_role_id`). When a
-  student account turns active (the activation link, or "Activate" in the admin panel), the
-  student gets that role in every general area that is not archived, unless they hold it there
-  already. Course areas and every other area are not touched; nothing is ever removed; organiser
-  and admin accounts join nothing. `App\Observers\UserObserver` does it after the commit, through
+- **The rule.** An area is general when it has a general role (`topics.general_role_id`). When the
+  account of someone who earns points turns active (the activation link, or "Activate" in the admin
+  panel), they get that role in every general area that is not archived, unless they hold it there
+  already. Course areas and every other area are not touched; nothing is ever removed; someone who
+  does not earn points joins nothing (Task #171). `App\Observers\UserObserver` does it after the commit, through
   `AssignmentService::joinGeneralArea()`.
 - **Who may switch it.** An area admin with *Give a role* and *Import students* on the area, or a
   system admin, on the area's Access tab ("General area"). The role must pass the same
@@ -249,7 +306,7 @@ Ended memberships stay ended history and give nothing. Event-related tutor right
   migrated Co-teacher still can only give view-only roles (student, tutor). Tighten by editing the
   migrated definitions (they are ordinary roles).
 - **No "one role per course".** A person can hold several roles in a branch; powers combine.
-- **No academic restriction by account type** (a student-type account may hold any topic role).
+- **No account types** (Task #171): anyone may hold any role; what a person does follows their roles.
 - **Grant chain history for migrated rows is only the grantor's account** (`granted_by_id`); the
   *superior grant* protection needs `granted_by_assignment_id`, which exists only for assignments made
   after the upgrade.

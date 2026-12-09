@@ -107,6 +107,15 @@ class PasskeysTest extends TopicTestCase
         $this->assertSame(0, $this->anna->passkeys()->count());
     }
 
+    public function test_a_lecture_hall_behind_one_address_is_not_locked_out(): void
+    {
+        // Every visit to Log in asks for a challenge (the browser's autofill). Forty browsers behind
+        // the campus Wi-Fi's one address all get theirs; the package's default allowed six a minute.
+        foreach (range(1, 40) as $browser) {
+            $this->getJson('/passkeys/login/options')->assertOk();
+        }
+    }
+
     public function test_a_deactivated_account_cannot_log_in_with_its_passkey(): void
     {
         $authenticator = $this->authenticator();

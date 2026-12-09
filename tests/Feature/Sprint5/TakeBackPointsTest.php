@@ -63,7 +63,7 @@ class TakeBackPointsTest extends EventTestCase
         $this->assertSame('Was not there', $reversal->reversal_reason);
         $this->assertSame($this->admin->id, $reversal->credited_by_id);
 
-        // Béla keeps his points, and the event goes on.
+        // Béla's points stay, and the event goes on.
         $this->assertFalse(PointTransaction::query()->where('reversal_of_id', $right->id)->exists());
         $this->assertSame(Event::STATUS_PUBLISHED, $this->event->fresh()->status);
     }

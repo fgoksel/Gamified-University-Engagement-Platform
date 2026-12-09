@@ -111,7 +111,7 @@ class OrganiserToday
             ],
             'points_due' => $points->map(fn (Event $event) => [
                 ...$this->row($event),
-                'until' => $event->completion_deadline->translatedFormat('D j M, H:i'),
+                'until' => $event->completion_deadline->localFormat('D j M, H:i'),
                 'credited' => $credited[$event->id] ?? 0,
             ])->all(),
             'upcoming' => $upcoming->map(fn (Event $event) => [
@@ -174,7 +174,7 @@ class OrganiserToday
             'area' => $event->owningTopic?->title,
             'location' => $event->location,
             'when' => __('home.now.when', [
-                'day' => $event->event_starts_at->translatedFormat('D j M'),
+                'day' => $event->event_starts_at->localFormat('D j M'),
                 'start' => $event->event_starts_at->format('H:i'),
                 'end' => $event->event_ends_at->format('H:i'),
             ]),

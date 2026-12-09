@@ -54,13 +54,13 @@ class BadgeGalleryController extends Controller
         return Inertia::render('Badges/Index', [
             'won' => $won->filter(fn (BadgeAward $award) => $award->badge !== null)->map(fn (BadgeAward $award) => [
                 ...$this->card($award->badge, $rarity),
-                'won_on' => $award->awarded_at?->translatedFormat('j M Y'),
+                'won_on' => $award->awarded_at?->localFormat('j M Y'),
             ])->values()->all(),
             'toWin' => $toWin->map(fn (Badge $badge) => [
                 ...$this->card($badge, $rarity),
                 'event_id' => $badge->event->id,
                 'event_title' => $badge->event->title,
-                'event_starts' => $badge->event->event_starts_at->translatedFormat('D j M, H:i'),
+                'event_starts' => $badge->event->event_starts_at->localFormat('D j M, H:i'),
             ])->all(),
         ]);
     }

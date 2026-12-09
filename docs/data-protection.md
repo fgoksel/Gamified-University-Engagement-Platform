@@ -14,6 +14,12 @@ This page says what personal data the platform holds, where it can leave the ser
 | The report of an import | `notifications` | It goes only to the admin who started the import. It names the Neptun codes of the rows that need attention. |
 | The address and the browser of a signed-in session | `sessions` (`ip_address`, `user_agent`) | Until the session expires (`SESSION_LIFETIME`, 120 minutes). |
 | A file of students that was uploaded for an import | `storage/app/private/imports` | Deleted when the import finishes, is refused for its columns, or fails for good. |
+| A passkey (Sprint 5, U28): its name, the credential id and public key, when it was last used | `passkeys` | Until the person removes it, or the account is removed. No fingerprint or face ever reaches the server: the device checks those and signs. |
+| The secret link of a person's calendar feed (U17) | `users.calendar_token` | Until the person turns the feed off or makes a new link. Anyone with the link sees that person's events, so Profile says to keep it private. |
+| Which kinds of message also come by e-mail, and which reminders went out (U16) | `users.mail_choices`, `users.email_reminders`, `event_reminders` (event, person, kind, time) | Kept; a reminder row holds no text. |
+| A message an organiser sent to the accepted students of an event (U19) | `notifications`, and the e-mail | Like any notification. The e-mail carries the organiser's reply-to address. |
+| A student's own points goal and their line about what an event taught them (U26, U25) | `semester_goals`, `reflections` | Until the student removes them, or the account is removed. Only they see them. |
+| An organiser's event templates (U8) | `event_templates` | Until the organiser deletes them; they name no other person. |
 
 ## What the logs hold
 

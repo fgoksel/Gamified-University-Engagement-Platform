@@ -48,7 +48,7 @@ class NextEventSuggestion
             'id' => $event->id,
             'title' => $event->title,
             'points' => (int) $event->points_value,
-            'starts' => $event->event_starts_at->translatedFormat('D j M, H:i'),
+            'starts' => $event->event_starts_at->localFormat('D j M, H:i'),
             'closes_gap' => $event->points_value >= $gap,
         ];
     }

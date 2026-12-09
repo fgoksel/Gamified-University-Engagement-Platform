@@ -3,11 +3,17 @@
 namespace Tests\Feature\Sprint5;
 
 use App\Enums\Capability;
+use App\Filament\Pages\EventModeration;
 use App\Filament\Pages\People;
+use App\Filament\Pages\Semesters;
+use App\Filament\Widgets\SystemOverview;
+use App\Models\Semester;
 use App\Models\User;
 use App\Notifications\AccountInvitationNotification;
+use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
+use ReflectionMethod;
 use Tests\Feature\Topics\TopicTestCase;
 
 /**
@@ -69,6 +75,47 @@ class PeoplePageTest extends TopicTestCase
             ->filterTable('does', 'organises')
             ->assertCanSeeTableRecords([$csilla])
             ->assertCanNotSeeTableRecords([$dora, $ida, $this->admin]);
+    }
+
+    public function test_the_dashboard_figures_open_the_pages_they_count(): void
+    {
+        // Roles PDF step 7, "connect the dashboard": each figure is a link.
+        Semester::query()->create([
+            'name' => '2026/2027 Fall Semester',
+            'starts_at' => today()->subMonth(),
+            'ends_at' => today()->addMonth(),
+            'status' => 'active',
+        ]);
+        $this->actingAs($this->admin);
+
+        /** @var array<Stat> $stats */
+        $stats = (new ReflectionMethod(SystemOverview::class, 'getStats'))->invoke(app(SystemOverview::class));
+        $urls = array_map(fn (Stat $stat): ?string => $stat->getUrl(), $stats);
+
+        $this->assertSame([
+            People::getUrl(['tableFilters' => ['does' => ['value' => 'organises']]]),
+            People::getUrl(['tableFilters' => ['does' => ['value' => 'earns_points']]]),
+            Semesters::getUrl(),
+            EventModeration::getUrl(),
+        ], $urls);
+    }
+
+    public function test_the_people_page_takes_its_filter_from_the_address(): void
+    {
+        $dora = $this->earnPoints($this->person('Dóra'));
+        $csilla = $this->runEvents($this->person('Csilla'));
+
+        Livewire::withQueryParams(['tableFilters' => ['does' => ['value' => 'organises']]])
+            ->actingAs($this->admin)
+            ->test(People::class)
+            ->assertCanSeeTableRecords([$csilla])
+            ->assertCanNotSeeTableRecords([$dora, $this->admin]);
+
+        Livewire::withQueryParams(['tableFilters' => ['does' => ['value' => 'earns_points']]])
+            ->actingAs($this->admin)
+            ->test(People::class)
+            ->assertCanSeeTableRecords([$dora])
+            ->assertCanNotSeeTableRecords([$csilla, $this->admin]);
     }
 
     public function test_an_invitation_is_sent_again_with_the_right_email_for_the_account(): void

@@ -23,6 +23,9 @@ use App\Services\PointCalculationService;
 use App\Services\TopicAccess;
 use App\Support\PseudoLoader;
 use App\Support\StorePasskey;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Translation\Loader;
 use Illuminate\Http\Request;
@@ -83,6 +86,17 @@ class AppServiceProvider extends ServiceProvider
         // An answer that does not check out when adding a passkey is a refusal, not a 500.
         $this->app->bind(PackageStorePasskey::class, StorePasskey::class);
 
+        // Dates in the person's language (Sprint 5, U10): the English pattern in the order of the
+        // language (config/dates.php), with that language's month and day names.
+        $localFormat = function (string $pattern): string {
+            $locale = app()->getLocale();
+
+            /** @var CarbonInterface $this */
+            return $this->copy()->locale($locale)->translatedFormat(config('dates.patterns.'.$locale, [])[$pattern] ?? $pattern);
+        };
+        Carbon::macro('localFormat', $localFormat);
+        CarbonImmutable::macro('localFormat', $localFormat);
+
         // General areas (Task #133): a student whose account becomes active joins them.
         User::observe(UserObserver::class);
 
@@ -118,5 +132,12 @@ class AppServiceProvider extends ServiceProvider
         // Per student, not per address: a whole lecture hall scans the same live code over one Wi-Fi.
         RateLimiter::for('qr-redeem', fn (Request $request) => Limit::perMinute(60)
             ->by($request->user()?->id ?? $request->ip()));
+
+        // Passkeys (Sprint 5, U28, config/passkeys.php): per browser session, not per address, for the
+        // same reason; a wide cap per address stops floods.
+        RateLimiter::for('passkeys', fn (Request $request) => [
+            Limit::perMinute(30)->by('session:'.$request->session()->getId()),
+            Limit::perMinute(600)->by('address:'.$request->ip()),
+        ]);
     }
 }

@@ -1263,6 +1263,7 @@
     "events.form.the_area_tree_organises_events": "Optional: the area tree already organises events. A tag brings its category with it.",
     "events.form.the_area_whose_staff_manage": "The area whose staff run this event.",
     "events.form.this_event_can_no_longer": "This event can no longer be changed.",
+    "events.form.this_new_event_has_not": "This new event has not been saved. Are you sure you want to leave the page?",
     "events.form.title": "Title",
     "events.form.topic_tag": "Tag",
     "events.form.use_qr_codes_for_attendance": "Use QR codes for attendance",

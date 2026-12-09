@@ -55,8 +55,8 @@ class ProfileController extends Controller
                 'id' => $passkey->id,
                 'name' => $passkey->name,
                 'authenticator' => $passkey->authenticator,
-                'created' => $passkey->created_at?->translatedFormat('j M Y'),
-                'last_used' => $passkey->last_used_at?->translatedFormat('j M Y'),
+                'created' => $passkey->created_at?->localFormat('j M Y'),
+                'last_used' => $passkey->last_used_at?->localFormat('j M Y'),
             ])->all(),
             'passwordConfirmed' => time() - (int) $request->session()->get('auth.password_confirmed_at', 0) < (int) config('auth.password_timeout', 10800),
             // Which kinds of message also come by e-mail (Sprint 5, U16).

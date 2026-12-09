@@ -11,7 +11,7 @@ use Filament\Support\Icons\Heroicon;
 
 /**
  * Optional features (Task #179): the Sprint 5 features that wait for the professor's answer (P2 to
- * P6) are built and stay off until the system admin turns them on here, once he says yes. Turning one
+ * P6) are built and stay off until the system admin turns them on here, once the professor says yes. Turning one
  * off again hides it; nothing is lost.
  */
 class OptionalFeatures extends Page

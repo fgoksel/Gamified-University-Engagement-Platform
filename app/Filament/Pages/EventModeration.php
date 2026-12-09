@@ -134,7 +134,7 @@ class EventModeration extends Page implements HasTable
                         default => null,
                     })
                     ->description(fn (Event $record): ?string => $record->isRemoved() && $record->removed_at !== null
-                        ? __('admin.event_moderation.removed_by_on', ['name' => $record->removedBy?->name ?? '—', 'date' => $record->removed_at->translatedFormat('j M Y')])
+                        ? __('admin.event_moderation.removed_by_on', ['name' => $record->removedBy?->name ?? '—', 'date' => $record->removed_at->localFormat('j M Y')])
                         : null)
                     ->placeholder('—')
                     ->wrap(),
@@ -300,7 +300,7 @@ class EventModeration extends Page implements HasTable
             ->mapWithKeys(fn (PointTransaction $credit): array => [$credit->id => trans_choice('admin.event_moderation.credit_option', $credit->points, [
                 'name' => $credit->student?->name ?? '—',
                 'neptun' => $credit->student?->neptun_code ?? '—',
-                'date' => $credit->created_at->translatedFormat('j M Y'),
+                'date' => $credit->created_at->localFormat('j M Y'),
             ])])
             ->all();
     }
