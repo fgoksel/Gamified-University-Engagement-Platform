@@ -29,6 +29,7 @@ class RoleDefinition extends Model
         'topic_id',
         'capabilities',
         'delegable',
+        'takes_part_in_own_events',
         'created_by_id',
         'archived_at',
         'legacy_key',
@@ -43,8 +44,38 @@ class RoleDefinition extends Model
         return [
             'capabilities' => 'array',
             'delegable' => 'array',
+            'takes_part_in_own_events' => 'boolean',
             'archived_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The powers that make someone help run events: an organiser's work (Task #172).
+     *
+     * @return list<Capability>
+     */
+    public static function organiserCapabilities(): array
+    {
+        return [Capability::EventsCreate, Capability::EventsManage, Capability::ApplicationsManage, Capability::PointsCredit, Capability::QrCodesManage];
+    }
+
+    /**
+     * The role helps run the events of its area and its holders do not take part in them (Task #172,
+     * rule 2 of 11 November): no points from those events, and no applying to them.
+     */
+    public function keepsHoldersOutOfItsEvents(): bool
+    {
+        if ($this->takes_part_in_own_events ?? true) {
+            return false;
+        }
+
+        foreach (self::organiserCapabilities() as $capability) {
+            if ($this->has($capability)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function topic(): BelongsTo

@@ -60,6 +60,8 @@ class ReadyMadeRolesSeeder extends Seeder
                 'delegable' => [],
             ],
             // Without "Manage events": a tutor's events stay drafts until an organiser publishes them.
+            // "Takes part in its own events" stays ticked (Task #172): D04 lets a tutor earn points as a
+            // participant, and the professor has not answered P8 yet. An admin unticks it on the role.
             self::STUDENT_TUTOR => [
                 'description' => 'Helps run the events of a course: makes drafts that an organiser publishes, selects applicants and checks attendance. Nobody gives points to themselves (D04).',
                 'capabilities' => [

@@ -93,11 +93,22 @@ copy* on the Roles page starts a new role from any role's powers, for example "A
 The seeder adds a role only while no global role has that name, so running it again changes nothing.
 An existing database gets them with `php artisan db:seed --class=ReadyMadeRolesSeeder`.
 
+**Takes part in its own events (Task #172, rule 2 of 11 November, P8).** Every role has this box, ticked
+by default. A role that helps run events (any of Create events, Manage events, Manage applicants,
+Credit points, Manage event QR codes) with the box unticked keeps its holders out of the events of the
+area where they hold it and below: no points from them, whichever way points are given (`PointLedger::write`
+refuses with `helps_run`), and no applying (`EventPolicy::apply`). Their points everywhere else stay. The
+rule is `Powers::takesPartIn()`, checked against the area that runs the event. It is needed because powers
+add up from above: a Student role on the faculty still covers the course a tutor helps run. Unticking the
+box of a role in use asks first, like a change of powers. The ready-made Student tutor keeps the box
+ticked until the professor answers P8 (D04 lets tutors take part). The migration's rollback stops while
+any role has the box unticked.
+
 The **system admin** (the global `admin` account role) is for maintenance. An area admin does all
 of their area's work in the main app, never in the admin panel: the structure, roles, leaderboards,
 events, and the people. To add people they use the area's Access tab:
 
-- **Import students**: a CSV file with a Neptun Code column. With the columns Full Name and Email
+- **Import a file**: a CSV file with a Neptun Code column. With the columns Full Name and Email
   too, a code that has no account gets a new, invited student account first (`ImportTopicStudentsJob`).
 - **Invite a person**: one student or organiser (`POST /topics/{topic}/invitations`,
   `TopicInvitationController`). Someone who already has an account with that email gets the role
@@ -107,31 +118,41 @@ events, and the people. To add people they use the area's Access tab:
 - **Resend invitation**: a new 24-hour activation link for someone who holds a role on the area or
   below and has not activated yet (`POST /topics/{topic}/invitations/{user}/resend`).
 
-All of them need *Import students* (`access.import`) on the area and pass the same `importRole`
-check. Inviting an organiser, or resending an organiser's invitation, also needs *Give a role*
+All of them need *Invite and import people* (Task #176, `Capability::InvitePeople`, stored as
+`access.import`) on the area and pass the same `importRole` check. Inviting an organiser, or resending an organiser's invitation, also needs *Give a role*
 (`access.assign`), because organisers create and run events (`App\Services\AreaInvitations`).
 Rights come from the role on the area, not from the account type: a student account can hold a
 helper role, such as student tutor.
 New accounts are made in one place for the whole app: `App\Services\StudentAccounts` and
-`App\Services\OrganizerAccounts`, also used by the admin panel's invite actions and CSV imports.
+`App\Services\OrganizerAccounts`. The admin panel invites and imports nobody any more (Task #174); the
+system admin uses an area's Access tab like everyone else, and holds every power there.
 An invited account may hold a role; it takes effect when the person activates the account, because
 `TopicAccess` counts active accounts only. A deactivated account cannot be given a role.
 
+**Telling people (Task #176).** Someone who already has an active account and is given a role, by
+*Give a role*, *Invite a person* or *Import a file*, gets "You've been added to Databases as Student"
+(`AddedToAreaNotification`, `AreaInvitations::tellAdded`): in the app and by e-mail for one person, in
+the app only for a whole file, once per action however many areas above are ticked. A new person
+gets the setup e-mail instead and nothing else; an invited account that has not activated yet is not
+told again.
+
 #### Admin panel screens
 
-Moved to the main app (the area's Access tab):
+Moved to the main app:
+
+- Tags and tag requests, on the Categories and tags page (Task #175), for the people who change the category list.
+
+And on the area's Access tab:
 
 - Creating student and organiser accounts, by invite or import.
 - Resending an invitation.
 
-Staying in the admin panel, for the system admin:
+Staying in the admin panel, for the system admin. Its menu has three groups (Sprint 5, U29): **System** (People, System admins, Semesters, Hall screen), **Moderation** (Event moderation, Points reset) and **In the app** (links to Areas, Area roles, Events, Leaderboards, Categories and tags). The Dashboard has a **System health** card: waiting jobs, failed jobs, whether the scheduler runs (a heartbeat every minute) and where e-mails go. A temporary password asks for all three password fields at once.
 
 | Screen | Why it stays |
 | --- | --- |
-| Deactivating and activating accounts | An account is used everywhere, not in one area (N1). An area admin ends the person's role in their area instead. |
-| Topic tag requests | The tag list is global. It stays until the accounts and roles refactor. |
-| Faculties | University-wide records, not one area's. |
-| Semesters | One calendar for the whole university. |
+| People (Task #174) | Every account on one page, with its status, what it does (earns points, organises, system admin) and its roles in areas. Deactivate, bring back, resend the setup link, correct the name, e-mail or Neptun code; no inviting. An account is used everywhere, not in one area (N1); an area admin ends the person's role in their area instead. It replaced Organizers and Students. Subject areas, the model from before the tree, went with them, and so did the Subject areas panel in teachers' sidebar. |
+| Semesters (Task #177) | One calendar for the whole university. Add the next semester ahead (upcoming), start it when it begins, which closes the one before (`SemesterCalendar::activate`, never two active), correct names and dates, delete an upcoming one nothing belongs to. A closed semester keeps its points; single awards from it can no longer be taken back. |
 | Hall screen | One public screen for the whole university, including whether names show (N13). |
 | Points reset | Starts every total and every leaderboard from zero, for the whole university (Task #102). |
 | Event moderation | Oversight of every event, above any single area: hold, cancel, remove, take back one student's points (Tasks #58, #170). |
@@ -234,19 +255,19 @@ Ended memberships stay ended history and give nothing. Event-related tutor right
   after the upgrade.
 - The old rule "a tutor is not also a student of the same course" no longer exists.
 
-### Existing course-enrolment import (compatibility path)
+### Course enrolments: now the area import (Task #173)
 
-`ImportCourseEnrollmentsJob` keeps its file format and summary style but is **bounded**: a student is
-placed only on the topic that the upgrade linked to that course (`topics.course_id`), using the role
-created from the old "student" label (created on demand only when a linked topic needs it). It never
-creates a topic or course and never attaches a student to any other topic. Rows that cannot be placed
-are *counted and listed by reason* in the administrator's message: unknown Neptun code, unknown course,
-**course not linked to a topic**, student role archived. On a fresh installation no course is linked, so
-the import reports every row as "not linked" rather than guessing. A new course-link workflow is
-explicitly out of scope for this sprint.
+The admin panel's course-enrolment import (`ImportCourseEnrollmentsJob`, *Faculties → Courses →
+Import Enrolments*) looked for the role by the old "student" label and lived only in the panel. It is
+retired, together with the Faculties and Faculty courses pages: faculties and courses are areas now
+("Accounts, roles and admins", 11 November). The area import does the job instead: on the Faculty's
+Access tab, *Import a file* with a `Course Code` column gives the chosen role in the area below that
+has that code (`topics.code`), one row at a time. A code that no area below has, or that several areas
+share, is skipped and listed in the result. The `faculties`, `courses` and `topics.course_id` data stay
+in the database; nothing reads them any more.
 
 Other legacy coupling removed: creating a course no longer creates a topic; renaming a course or faculty
-no longer renames a topic; Faculties and Faculty courses remain plain admin records. `/my-courses` and
+no longer renames a topic. `/my-courses` and
 its sub-paths redirect to `/topics`. The old Filament Trees/TreeDetail pages, `TreeService`, the
 tree policies/controllers/enums/models and the Vue "My courses" pages were removed (the tables stay).
 

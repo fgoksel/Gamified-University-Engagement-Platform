@@ -119,6 +119,17 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
     }
 
     /**
+     * The people who create and run events (see App\Services\Powers). Today: the teacher accounts;
+     * Task #171 makes it the people who hold "Create events" somewhere.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeOrganising(Builder $query): void
+    {
+        $query->role(UserRole::Teacher);
+    }
+
+    /**
      * Check if user account is in invited status.
      */
     public function isInvited(): bool

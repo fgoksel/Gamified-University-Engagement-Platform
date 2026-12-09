@@ -142,9 +142,9 @@ class AccessControlTest extends TestCase
 
     public function test_teachers_and_students_cannot_open_the_admin_panel_but_admins_can(): void
     {
-        $this->actingAs($this->userWithRole(UserRole::Teacher))->get('/admin/organizers')->assertRedirect('/');
-        $this->actingAs($this->userWithRole(UserRole::Student))->get('/admin/students')->assertRedirect('/');
-        $this->actingAs($this->userWithRole(UserRole::Admin))->get('/admin/organizers')->assertOk();
+        $this->actingAs($this->userWithRole(UserRole::Teacher))->get('/admin/people')->assertRedirect('/');
+        $this->actingAs($this->userWithRole(UserRole::Student))->get('/admin/people')->assertRedirect('/');
+        $this->actingAs($this->userWithRole(UserRole::Admin))->get('/admin/people')->assertOk();
     }
 
     public function test_requests_that_expect_json_still_get_a_403(): void

@@ -3,11 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Services\CategoryList;
 use App\Services\Powers;
 use App\Services\TopicAccess;
-use App\Support\SubjectAreaTree;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Middleware;
@@ -78,10 +76,6 @@ class HandleInertiaRequests extends Middleware
             // Unread in-app notifications, shown as a badge in the menu (Task #53)
             'notifications' => fn () => $request->user()
                 ? ['unread' => $request->user()->unreadNotifications()->count()]
-                : null,
-            // Subject Area panel in the sidebar: teachers only (UC-1.2)
-            'subjectAreaTree' => fn () => $request->user()?->hasRole(UserRole::Teacher)
-                ? SubjectAreaTree::for($request->user())
                 : null,
             // One-time messages set with redirect(...)->with('success' | 'error', '...'),
             // e.g. "Your password has been changed." or

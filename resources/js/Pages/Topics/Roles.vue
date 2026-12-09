@@ -105,6 +105,13 @@ function setArchived(role, archived) {
                                 })
                             }}
                         </p>
+                        <p
+                            v-if="role.takes_part_in_own_events === false"
+                            class="mt-1 text-xs text-fg-muted"
+                            data-test="does-not-take-part"
+                        >
+                            {{ $t("areas.roles.does_not_take_part") }}
+                        </p>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <Btn

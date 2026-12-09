@@ -187,6 +187,12 @@ class PointLedger
             throw new EventActionRefused('self_credit', __('ledger.points_cannot_be_credited'), 403);
         }
 
+        // Rule 2 of 11 November (Task #172): a role that helps run the area's events and does not take
+        // part in them, such as a student tutor with the box unticked, earns its holder no points there.
+        if (! app(Powers::class)->takesPartIn($student, $event)) {
+            throw new EventActionRefused('helps_run', __('ledger.helps_run', ['name' => $student->name, 'area' => $event->owningTopic?->title ?? '']), 403);
+        }
+
         if ($student->status !== 'active') {
             throw new EventActionRefused('student_inactive', __('ledger.this_student_account'), 409);
         }

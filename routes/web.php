@@ -1,7 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\ImportController;
-use App\Http\Controllers\Admin\TopicTagRequestController as AdminTopicTagRequestController;
 use App\Http\Controllers\AppearanceController;
 use App\Http\Controllers\ApplicantController;
 use App\Http\Controllers\AreaLeaderboardController;
@@ -30,6 +28,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleAssignmentController;
 use App\Http\Controllers\RoleDefinitionController;
 use App\Http\Controllers\ScanController;
+use App\Http\Controllers\TagController;
 use App\Http\Controllers\TopicController;
 use App\Http\Controllers\TopicGeneralController;
 use App\Http\Controllers\TopicImportController;
@@ -311,6 +310,14 @@ Route::middleware('auth')->group(function () {
             Route::put('/{category}', [CategoryController::class, 'update'])->whereNumber('category')->name('update');
             Route::post('/{category}/retire', [CategoryController::class, 'retire'])->whereNumber('category')->name('retire');
             Route::post('/{category}/restore', [CategoryController::class, 'restore'])->whereNumber('category')->name('restore');
+
+            // Tags and tag requests next to the categories (Task #175), for the same people.
+            Route::post('/tags', [TagController::class, 'store'])->name('tags.store');
+            Route::put('/tags/{tag}', [TagController::class, 'update'])->whereNumber('tag')->name('tags.update');
+            Route::post('/tags/{tag}/retire', [TagController::class, 'retire'])->whereNumber('tag')->name('tags.retire');
+            Route::post('/tags/{tag}/restore', [TagController::class, 'restore'])->whereNumber('tag')->name('tags.restore');
+            Route::post('/tag-requests/{tagRequest}/approve', [TagController::class, 'approve'])->whereNumber('tagRequest')->name('tag-requests.approve');
+            Route::post('/tag-requests/{tagRequest}/reject', [TagController::class, 'reject'])->whereNumber('tagRequest')->name('tag-requests.reject');
         });
 
         // Area leaderboards (Task #89). Open to every signed-in account: AreaLeaderboards decides
@@ -330,29 +337,4 @@ Route::middleware('auth')->group(function () {
         Route::redirect('/my-courses', '/topics');
         Route::get('/my-courses/{any}', fn () => redirect('/topics'))->where('any', '.*');
     });
-});
-
-// Admin endpoints specified in Technical Specification Table 22
-Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
-    // Neptun CSV imports (Tasks #24, #27, and #29)
-    Route::post('/import/organizers', [ImportController::class, 'organizers'])
-        ->name('import.organizers');
-    Route::post('/import/students', [ImportController::class, 'students'])
-        ->name('import.students');
-    Route::post('/import/enrolments', [ImportController::class, 'enrolments'])
-        ->name('import.enrolments');
-    Route::get('/topics/{topic}/branch-nodes', [ImportController::class, 'branchNodes'])
-        ->name('topics.branch-nodes');
-    Route::get('/sample-csv/organizers', [ImportController::class, 'sampleOrganizersCsv'])
-        ->name('sample-csv.organizers');
-    Route::get('/sample-csv/students', [ImportController::class, 'sampleStudentsCsv'])
-        ->name('sample-csv.students');
-    Route::get('/sample-csv/enrolments', [ImportController::class, 'sampleEnrolmentsCsv'])
-        ->name('sample-csv.enrolments');
-
-    // Topic tag requests from teachers (Task #31, UC-3.4)
-    Route::post('/topic-tag-requests/{id}/approve', [AdminTopicTagRequestController::class, 'approve'])
-        ->name('topic-tag-requests.approve');
-    Route::post('/topic-tag-requests/{id}/reject', [AdminTopicTagRequestController::class, 'reject'])
-        ->name('topic-tag-requests.reject');
 });

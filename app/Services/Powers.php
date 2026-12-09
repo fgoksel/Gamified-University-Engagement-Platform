@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\UserRole;
+use App\Models\Event;
+use App\Models\RoleAssignment;
 use App\Models\User;
 
 /**
@@ -37,6 +39,24 @@ class Powers
     public function organises(User $user): bool
     {
         return $user->hasRole(UserRole::Teacher);
+    }
+
+    /**
+     * Whether the person takes part in an event: false when they hold, on the area that runs it or an
+     * area above, a role that helps run events there with "takes part in its own events" unticked
+     * (Task #172, rule 2 of 11 November). Such a person gets no points from it and does not apply.
+     * Powers add up from above, so leaving a power out of the tutor role alone could not do this.
+     */
+    public function takesPartIn(User $user, Event $event): bool
+    {
+        $topic = $event->owningTopic;
+
+        if ($topic === null) {
+            return true;
+        }
+
+        return ! $this->access->coveringAssignments($user, $topic)
+            ->contains(fn (RoleAssignment $assignment) => $assignment->role?->keepsHoldersOutOfItsEvents() === true);
     }
 
     /**

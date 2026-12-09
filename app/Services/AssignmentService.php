@@ -56,7 +56,7 @@ class AssignmentService
      */
     public function import(User $actor, Topic $topic, RoleDefinition $role, User $recipient, ?int $semesterId = null): RoleAssignment
     {
-        return $this->give('import', Capability::AccessImport, $actor, $topic, $role, $recipient, $semesterId);
+        return $this->give('import', Capability::InvitePeople, $actor, $topic, $role, $recipient, $semesterId);
     }
 
     /**
