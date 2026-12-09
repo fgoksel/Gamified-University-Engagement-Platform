@@ -227,17 +227,9 @@ class OrganizerManagementTest extends TestCase
         $this->assertStringContainsString('within 24 hours', implode(' ', $mail->introLines));
     }
 
-    public function test_administrators_and_observers_are_not_displayed_in_organizers_table(): void
+    public function test_administrators_are_not_displayed_in_organizers_table(): void
     {
         $admin = $this->makeAdmin();
-
-        $observer = User::create([
-            'name' => 'Public Observer',
-            'email' => 'observer@campusengage.hu',
-            'password' => 'secret_hash',
-            'status' => 'active',
-        ]);
-        $observer->assignRole(UserRole::Observer);
 
         $teacher = User::create([
             'name' => 'Valid Teacher',
@@ -250,10 +242,9 @@ class OrganizerManagementTest extends TestCase
         Livewire::actingAs($admin)
             ->test(OrganizerManagement::class)
             ->assertCanSeeTableRecords([$teacher])
-            ->assertCanNotSeeTableRecords([$admin, $observer])
+            ->assertCanNotSeeTableRecords([$admin])
             ->assertSeeHtml('Valid Teacher')
-            ->assertDontSeeHtml('admin@campusengage.hu')
-            ->assertDontSeeHtml('observer@campusengage.hu');
+            ->assertDontSeeHtml('admin@campusengage.hu');
     }
 
     // ─── UC-3.1.2: Deactivation ───────────────────────────────────────────────

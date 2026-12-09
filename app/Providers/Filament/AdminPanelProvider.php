@@ -44,16 +44,35 @@ class AdminPanelProvider extends PanelProvider
                 'gray' => Color::Slate,
             ])
             // Topics and roles are managed in the explorer, which uses the same
-            // policies for System Admins and everyone else.
+            // policies for System Admins and everyone else. The panel is for the whole
+            // system; everything inside the tree is in the app, so these links open the
+            // app (Task #169), as "Admin panel" in the app's menu opens the panel.
             ->navigationItems([
                 NavigationItem::make(fn (): string => __('admin.navigation.areas'))
                     ->url('/topics')
                     ->icon(Heroicon::OutlinedRectangleGroup)
-                    ->sort(8),
+                    ->group(fn (): string => __('admin.navigation.in_the_app'))
+                    ->sort(1),
                 NavigationItem::make(fn (): string => __('admin.navigation.area_roles'))
                     ->url('/topics/roles')
                     ->icon(Heroicon::OutlinedKey)
-                    ->sort(9),
+                    ->group(fn (): string => __('admin.navigation.in_the_app'))
+                    ->sort(2),
+                NavigationItem::make(fn (): string => __('admin.navigation.events'))
+                    ->url('/events')
+                    ->icon(Heroicon::OutlinedCalendarDays)
+                    ->group(fn (): string => __('admin.navigation.in_the_app'))
+                    ->sort(3),
+                NavigationItem::make(fn (): string => __('admin.navigation.leaderboards'))
+                    ->url('/leaderboards?show=all')
+                    ->icon(Heroicon::OutlinedTrophy)
+                    ->group(fn (): string => __('admin.navigation.in_the_app'))
+                    ->sort(4),
+                NavigationItem::make(fn (): string => __('admin.navigation.categories'))
+                    ->url('/categories')
+                    ->icon(Heroicon::OutlinedSwatch)
+                    ->group(fn (): string => __('admin.navigation.in_the_app'))
+                    ->sort(5),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

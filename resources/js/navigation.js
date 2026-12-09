@@ -128,8 +128,10 @@ export const navigation = {
         topics,
         topicRoles,
     ],
-    // System Admins work in the admin panel; Leaderboards, Areas, Roles and Categories open here.
+    // System Admins work in the admin panel; Events (Task #165), Leaderboards, Areas, Roles and
+    // Categories open here.
     admin: [
+        events,
         leaderboards,
         topics,
         topicRoles,

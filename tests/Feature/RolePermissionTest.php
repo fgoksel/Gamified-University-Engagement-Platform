@@ -35,10 +35,13 @@ class RolePermissionTest extends TestCase
         }
     }
 
-    public function test_seeder_creates_the_four_roles_from_the_spec(): void
+    /**
+     * The specification's observer is gone (Task #168): guests watch the hall screen without a login (N12).
+     */
+    public function test_seeder_creates_the_three_account_types(): void
     {
         $this->assertEqualsCanonicalizing(
-            ['admin', 'teacher', 'student', 'observer'],
+            ['admin', 'teacher', 'student'],
             Role::pluck('name')->all(),
         );
     }
@@ -73,24 +76,20 @@ class RolePermissionTest extends TestCase
         );
     }
 
-    public function test_students_and_observers_cannot_do_teacher_or_admin_work(): void
+    public function test_students_cannot_do_teacher_or_admin_work(): void
     {
         $student = User::factory()->create()->assignRole(UserRole::Student);
-        $observer = User::factory()->create()->assignRole(UserRole::Observer);
 
         $this->assertTrue($student->can('events.apply'));
         $this->assertFalse($student->can('points.credit'));
         $this->assertFalse($student->can('students.manage'));
-
-        $this->assertTrue($observer->can('leaderboard.view'));
-        $this->assertFalse($observer->can('events.view'));
     }
 
     public function test_seeder_can_run_again_without_duplicates(): void
     {
         $this->seed(RolePermissionSeeder::class);
 
-        $this->assertSame(4, Role::count());
+        $this->assertSame(3, Role::count());
         $this->assertSame(count(RolePermissionSeeder::PERMISSIONS), Permission::count());
     }
 

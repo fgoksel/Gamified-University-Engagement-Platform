@@ -74,9 +74,7 @@ class RolePermissionSeeder extends Seeder
                 'events.apply',
                 'qr_codes.redeem',
             ],
-            UserRole::Observer->value => [
-                'leaderboard.view',
-            ],
+            // No observer account (Task #168): the hall screen needs no login (N12).
         ];
     }
 

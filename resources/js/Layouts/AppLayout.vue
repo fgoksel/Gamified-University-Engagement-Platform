@@ -1,7 +1,7 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Link, usePage } from "@inertiajs/vue3";
-import { Menu, X } from "@lucide/vue";
+import { Menu, ShieldCheck, X } from "@lucide/vue";
 import AppLogo from "../Components/AppLogo.vue";
 import FlashToast from "../Components/FlashToast.vue";
 import MobileBottomBar from "../Components/MobileBottomBar.vue";
@@ -15,6 +15,7 @@ defineProps({
 
 const page = usePage();
 const mobileMenuOpen = ref(false);
+const isSystemAdmin = computed(() => page.props.auth?.user?.role === "admin");
 
 function closeMobileMenu() {
     mobileMenuOpen.value = false;
@@ -106,6 +107,27 @@ onBeforeUnmount(() => {
                 class="mx-auto w-full px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pb-6"
                 :class="wide ? 'max-w-none' : 'max-w-6xl'"
             >
+                <!-- The system admin sees every area here; their own work is in the admin panel (Task #169, N1) -->
+                <p
+                    v-if="isSystemAdmin"
+                    class="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-line bg-surface-muted px-4 py-3 text-sm text-fg"
+                    data-test="system-admin-banner"
+                >
+                    <ShieldCheck
+                        class="size-4 shrink-0 text-fg-muted"
+                        :stroke-width="1.75"
+                        aria-hidden="true"
+                    />
+                    <span>{{
+                        $t("layout.viewing_every_area_as_system_admin")
+                    }}</span>
+                    <a
+                        href="/admin"
+                        class="font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        >{{ $t("layout.back_to_the_admin_panel") }}</a
+                    >
+                </p>
+
                 <h1
                     v-if="title"
                     class="mb-6 text-2xl font-semibold tracking-tight"

@@ -85,7 +85,8 @@ class TopicController extends Controller
 
     public function storeRoot(Request $request): RedirectResponse
     {
-        $topic = $this->topics->create($request->user(), null, $request->only(['title', 'code', 'description']));
+        // One top area (N3, Task #167): refused once the tree has one.
+        $topic = $this->topics->createTopArea($request->user(), $request->only(['title', 'code', 'description']));
 
         return redirect()->route('topics.show', $topic)->with('success', __('areas.flash.created', ['title' => $topic->title]));
     }
@@ -326,6 +327,8 @@ class TopicController extends Controller
             'tab' => $tab,
             'search' => (string) $request->query('q', ''),
             'isAdmin' => $this->access->isSystemAdmin($user),
+            // "New top area" only while the tree has none (N3, Task #167).
+            'canAddTopArea' => $this->access->isSystemAdmin($user) && $this->topics->topArea() === null,
             'canSeeRoles' => $this->canSeeRoles($user),
             'canSeeArchived' => $this->canArchiveAnywhere($user),
             'maxDepth' => (int) config('topics.max_depth'),
