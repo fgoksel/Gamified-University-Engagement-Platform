@@ -170,6 +170,9 @@ class OrganizedEvents
             'application_type' => $event->application_type,
             'is_hidden' => $event->is_hidden,
             'qr_enabled' => $event->qr_enabled,
+            // Sprint 5 (U3): the card's main action follows the event's moment.
+            'running' => $event->event_starts_at->lte(now()) && $event->event_ends_at->gte(now()),
+            'ended' => $event->event_ends_at->lt(now()),
             'cancellation_reason' => $event->cancellation_reason,
             // An event with applicants is never deleted; it can be cancelled instead.
             'can_delete' => $event->applications_count === 0,
@@ -180,6 +183,9 @@ class OrganizedEvents
             'can_review' => $gate->allows('manageApplicants', $event),
             'can_credit' => $gate->allows('credit', $event),
             'can_qr' => $gate->allows('manageQr', $event),
+            // Sprint 5 (U8): a new draft from this event, for whoever may create events in its area.
+            'can_duplicate' => $event->owningTopic !== null
+                && $this->access->can($user, Capability::EventsCreate, $event->owningTopic),
         ])->all();
     }
 }

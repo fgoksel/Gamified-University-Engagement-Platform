@@ -63,7 +63,7 @@ function isActive(href, match) {
                 :href="item.href"
                 :icon="item.icon"
                 :external="item.external"
-                :active="isActive(item.href)"
+                :active="isActive(item.href, item.match)"
                 :badge="
                     item.badge
                         ? (page.props.notifications?.[item.badge] ?? 0)

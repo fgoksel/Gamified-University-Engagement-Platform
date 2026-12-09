@@ -1,11 +1,12 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Link, usePage } from "@inertiajs/vue3";
-import { Menu, ShieldCheck, X } from "@lucide/vue";
+import { Bell, Menu, ShieldCheck, X } from "@lucide/vue";
 import AppLogo from "../Components/AppLogo.vue";
 import FlashToast from "../Components/FlashToast.vue";
 import MobileBottomBar from "../Components/MobileBottomBar.vue";
 import SidebarContent from "../Components/SidebarContent.vue";
+import { usePowers } from "../composables/usePowers.js";
 
 defineProps({
     title: { type: String, default: "" },
@@ -15,7 +16,8 @@ defineProps({
 
 const page = usePage();
 const mobileMenuOpen = ref(false);
-const isSystemAdmin = computed(() => page.props.auth?.user?.role === "admin");
+const { isSystemAdmin } = usePowers();
+const unread = computed(() => page.props.notifications?.unread ?? 0);
 
 function closeMobileMenu() {
     mobileMenuOpen.value = false;
@@ -64,15 +66,41 @@ onBeforeUnmount(() => {
             <Link href="/" :aria-label="$t('layout.campus_engage_home')">
                 <AppLogo />
             </Link>
-            <button
-                type="button"
-                class="inline-flex size-11 items-center justify-center rounded-control text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring"
-                :aria-label="$t('layout.open_menu')"
-                :aria-expanded="mobileMenuOpen"
-                @click="mobileMenuOpen = true"
-            >
-                <Menu class="size-6" :stroke-width="1.75" />
-            </button>
+            <div class="flex items-center gap-1">
+                <!-- Notifications with the unread count, one tap away on a phone (Sprint 5, U16) -->
+                <Link
+                    v-if="page.props.auth?.user && page.props.notifications"
+                    href="/notifications"
+                    prefetch
+                    class="relative inline-flex size-11 items-center justify-center rounded-control text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring"
+                    :aria-label="
+                        unread > 0
+                            ? $t('layout.notifications_unread', {
+                                  count: unread,
+                              })
+                            : $t('layout.notifications')
+                    "
+                    data-test="bell"
+                >
+                    <Bell class="size-6" :stroke-width="1.75" />
+                    <span
+                        v-if="unread > 0"
+                        class="absolute top-1.5 right-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs leading-5 font-semibold text-on-primary"
+                        aria-hidden="true"
+                    >
+                        {{ unread > 99 ? "99+" : unread }}
+                    </span>
+                </Link>
+                <button
+                    type="button"
+                    class="inline-flex size-11 items-center justify-center rounded-control text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring"
+                    :aria-label="$t('layout.open_menu')"
+                    :aria-expanded="mobileMenuOpen"
+                    @click="mobileMenuOpen = true"
+                >
+                    <Menu class="size-6" :stroke-width="1.75" />
+                </button>
+            </div>
         </header>
 
         <!-- Mobile menu: slides in from the left -->

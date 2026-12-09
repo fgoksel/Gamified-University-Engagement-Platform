@@ -1,15 +1,6 @@
 <script setup>
 import { computed } from "vue";
-import {
-    Building2,
-    CalendarClock,
-    ListChecks,
-    MapPin,
-    QrCode,
-    Sparkles,
-    Trophy,
-    Users,
-} from "@lucide/vue";
+import { MapPin, QrCode, Sparkles, Users } from "@lucide/vue";
 import { Link } from "@inertiajs/vue3";
 import StatusChip from "../StatusChip.vue";
 import {
@@ -17,14 +8,12 @@ import {
     categoryLabel,
     categorySoft,
 } from "../../categoryColors.js";
-import {
-    applicationType,
-    fewPlacesLeft,
-    myStatus,
-    places,
-} from "../../eventWords.js";
+import { fewPlacesLeft, myStatus, places } from "../../eventWords.js";
 
-// One event in "All events" (Task #40). The Apply button (Task #49) goes in
+// One event in "All events" (Task #40), compact for phones (Sprint 5, U5): a date block, the
+// title, time and place, then points and places. The student's own status replaces the general
+// place information, so a card never says "You're in" and "join the waitlist" at once. How places
+// are given and the organising area are on the event's page. The Apply button (Task #49) goes in
 // the "actions" slot.
 const props = defineProps({
     event: { type: Object, required: true },
@@ -36,152 +25,124 @@ const status = computed(() => myStatus(props.event));
 
 <template>
     <article
-        class="relative flex flex-col rounded-card border border-line bg-surface p-5 pt-6 shadow-card focus-within:outline-2 focus-within:outline-ring"
+        class="relative flex gap-4 rounded-card border border-line bg-surface p-4 shadow-card focus-within:outline-2 focus-within:outline-ring sm:p-5"
     >
-        <!-- The category's colour along the top edge, neutral without one (N11) -->
-        <span
-            class="absolute inset-x-0 top-0 h-1 rounded-t-card"
-            :class="categoryDot[event.category] ?? 'bg-line'"
+        <!-- The date, in the category's soft colour (N11) -->
+        <div
+            class="flex w-14 shrink-0 flex-col items-center self-start rounded-control px-1 py-2 text-center"
+            :class="categorySoft[event.category] ?? 'bg-surface-muted text-fg'"
             aria-hidden="true"
-        />
-        <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
-            <span
-                v-if="event.tag || event.category"
-                class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5"
-                :class="
-                    categorySoft[event.category] ??
-                    'bg-surface-muted text-fg-muted'
-                "
-            >
-                <span
-                    v-if="event.category"
-                    class="size-2 rounded-full"
-                    :class="categoryDot[event.category]"
-                />
-                {{ event.tag ?? categoryLabel[event.category] }}
-            </span>
-            <StatusChip v-if="event.is_surprise" tone="info" :icon="Sparkles">
-                {{ $t("events.catalog_card.surprise_event") }}
-            </StatusChip>
-            <StatusChip v-if="!event.is_open" tone="neutral">
-                {{ $t("events.catalog_card.applications_closed") }}
-            </StatusChip>
+        >
+            <span class="text-xs font-semibold uppercase">{{
+                event.date.month
+            }}</span>
+            <span class="text-2xl leading-tight font-bold tabular-nums">{{
+                event.date.day
+            }}</span>
+            <span class="text-xs">{{ event.date.weekday }}</span>
         </div>
 
-        <h2 class="mt-3 text-base font-semibold text-fg">
-            <!-- The whole card opens the detail page; the link covers it. -->
-            <Link
-                :href="`/events/${event.id}`"
-                class="after:absolute after:inset-0 focus-visible:outline-none hover:underline"
-            >
-                {{ event.title }}
-            </Link>
-        </h2>
-        <p class="mt-1 line-clamp-2 text-sm text-fg-muted">
-            {{ event.description }}
-        </p>
-
-        <dl class="mt-4 space-y-2 text-sm">
-            <div class="flex items-start gap-2">
-                <dt class="sr-only">{{ $t("events.catalog_card.when") }}</dt>
-                <CalendarClock class="mt-0.5 size-4 shrink-0 text-fg-muted" />
-                <dd>
-                    <span class="text-fg"
-                        >{{ event.starts }}–{{ event.ends }}</span
-                    >
-                    <span v-if="event.is_open" class="block text-fg-muted">
-                        {{
-                            $t("events.catalog_card.apply_by", {
-                                date: event.applications_close,
-                            })
-                        }}
-                    </span>
-                </dd>
-            </div>
-            <div v-if="event.location" class="flex items-start gap-2">
-                <dt class="sr-only">
-                    {{ $t("events.catalog_card.location") }}
-                </dt>
-                <MapPin class="mt-0.5 size-4 shrink-0 text-fg-muted" />
-                <dd class="text-fg">{{ event.location }}</dd>
-            </div>
-            <div class="flex items-start gap-2">
-                <dt class="sr-only">
-                    {{ $t("events.catalog_card.organised") }}
-                </dt>
-                <Building2 class="mt-0.5 size-4 shrink-0 text-fg-muted" />
-                <dd class="text-fg">
-                    {{ event.owning_topic }}
-                    <span
-                        v-if="
-                            event.audience_topic &&
-                            event.audience_topic !== event.owning_topic
-                        "
-                        class="block text-fg-muted"
-                    >
-                        {{
-                            $t("events.catalog_card.open_to_area", {
-                                area: event.audience_topic,
-                            })
-                        }}
-                    </span>
-                </dd>
-            </div>
-            <div class="flex items-start gap-2">
-                <dt class="sr-only">{{ $t("events.catalog_card.places") }}</dt>
-                <Users
-                    class="mt-0.5 size-4 shrink-0"
-                    :class="
-                        fewPlacesLeft(event)
-                            ? 'text-warning-fg'
-                            : 'text-fg-muted'
-                    "
-                />
-                <dd
-                    :class="
-                        fewPlacesLeft(event)
-                            ? 'font-semibold text-warning-fg'
-                            : 'text-fg'
-                    "
-                    data-test="places"
+        <div class="flex min-w-0 flex-1 flex-col">
+            <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
+                <span
+                    v-if="event.tag || event.category"
+                    class="inline-flex items-center gap-1.5 text-fg-muted"
                 >
-                    {{ places(event) }}
-                </dd>
+                    <span
+                        v-if="event.category"
+                        class="size-2 rounded-full"
+                        :class="categoryDot[event.category]"
+                    />
+                    {{ event.tag ?? categoryLabel[event.category] }}
+                </span>
+                <StatusChip
+                    v-if="event.is_surprise"
+                    tone="info"
+                    :icon="Sparkles"
+                >
+                    {{ $t("events.catalog_card.surprise_event") }}
+                </StatusChip>
+                <StatusChip v-if="!event.is_open && !status" tone="neutral">
+                    {{ $t("events.catalog_card.applications_closed") }}
+                </StatusChip>
             </div>
-            <div v-if="!event.is_surprise" class="flex items-start gap-2">
-                <dt class="sr-only">
-                    {{ $t("events.catalog_card.how_places_are_given") }}
-                </dt>
-                <ListChecks class="mt-0.5 size-4 shrink-0 text-fg-muted" />
-                <dd class="text-fg">{{ applicationType(event) }}</dd>
-            </div>
-            <div class="flex items-start gap-2">
-                <dt class="sr-only">{{ $t("events.catalog_card.points") }}</dt>
-                <Trophy class="mt-0.5 size-4 shrink-0 text-fg-muted" />
-                <dd class="text-fg">
+
+            <h2 class="mt-1 text-base leading-snug font-semibold text-fg">
+                <!-- The whole card opens the detail page; the link covers it. -->
+                <Link
+                    :href="`/events/${event.id}`"
+                    prefetch
+                    class="after:absolute after:inset-0 hover:underline focus-visible:outline-none"
+                >
+                    {{ event.title }}
+                </Link>
+            </h2>
+
+            <dl class="mt-1 space-y-0.5 text-sm text-fg-muted">
+                <div>
+                    <dt class="sr-only">
+                        {{ $t("events.catalog_card.when") }}
+                    </dt>
+                    <dd>{{ event.starts }}–{{ event.ends }}</dd>
+                </div>
+                <div v-if="event.location" class="flex items-center gap-1.5">
+                    <dt class="sr-only">
+                        {{ $t("events.catalog_card.location") }}
+                    </dt>
+                    <MapPin class="size-4 shrink-0" aria-hidden="true" />
+                    <dd class="truncate">{{ event.location }}</dd>
+                </div>
+            </dl>
+
+            <div
+                class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm"
+            >
+                <span
+                    class="inline-flex items-center rounded-full bg-medal-gold-soft px-2.5 py-0.5 font-semibold text-medal-gold-fg"
+                >
                     {{
                         $t("events.catalog_card.points_text", {
                             points: event.points,
                         })
                     }}
-                    <span
-                        v-if="event.qr_enabled"
-                        class="inline-flex items-center gap-1 text-fg-muted"
-                    >
-                        · <QrCode class="size-3.5" />
-                        {{ $t("events.catalog_card.qr_attendance") }}
-                    </span>
-                </dd>
+                </span>
+                <StatusChip v-if="status" :tone="status.tone">
+                    {{ status.text }}
+                </StatusChip>
+                <span
+                    v-else-if="!event.is_surprise"
+                    class="inline-flex items-center gap-1.5"
+                    :class="
+                        fewPlacesLeft(event)
+                            ? 'font-semibold text-warning-fg'
+                            : 'text-fg-muted'
+                    "
+                    data-test="places"
+                >
+                    <Users class="size-4 shrink-0" aria-hidden="true" />
+                    {{ places(event) }}
+                </span>
+                <span
+                    v-if="event.qr_enabled"
+                    class="inline-flex items-center gap-1 text-fg-muted"
+                >
+                    <QrCode class="size-4" aria-hidden="true" />
+                    {{ $t("events.catalog_card.qr_attendance") }}
+                </span>
             </div>
-        </dl>
 
-        <div
-            class="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5"
-        >
-            <StatusChip v-if="status" :tone="status.tone">
-                {{ status.text }}
-            </StatusChip>
-            <div class="relative z-10 ml-auto">
+            <p
+                v-if="event.is_open && !status"
+                class="mt-2 text-xs text-fg-muted"
+            >
+                {{
+                    $t("events.catalog_card.apply_by", {
+                        date: event.applications_close,
+                    })
+                }}
+            </p>
+
+            <div class="relative z-10 mt-3 flex justify-end empty:hidden">
                 <slot name="actions" :event="event" />
             </div>
         </div>

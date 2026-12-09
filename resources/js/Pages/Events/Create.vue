@@ -1,5 +1,5 @@
 <script setup>
-import { CalendarPlus } from "@lucide/vue";
+import { CalendarPlus, Copy } from "@lucide/vue";
 import EmptyState from "../../Components/EmptyState.vue";
 import EventForm from "../../Components/Events/EventForm.vue";
 import { t } from "../../i18n.js";
@@ -14,6 +14,8 @@ defineProps({
     initialTopic: { type: Number, default: null },
     tags: { type: Array, required: true },
     hasActiveSemester: { type: Boolean, default: true },
+    // Sprint 5 (U8): the details of the event this one duplicates, a week later
+    template: { type: Object, default: null },
 });
 </script>
 
@@ -35,11 +37,29 @@ defineProps({
             {{ $t("events.create.you_need_a_role") }}
         </EmptyState>
 
-        <EventForm
-            v-else
-            :topics="owningTopics"
-            :tags="tags"
-            :initial-topic="initialTopic"
-        />
+        <template v-else>
+            <p
+                v-if="template"
+                class="mb-4 flex items-start gap-3 rounded-card border border-line bg-info-soft p-4 text-sm text-fg"
+                role="status"
+                data-test="duplicate-notice"
+            >
+                <Copy
+                    class="mt-0.5 size-5 shrink-0 text-info-fg"
+                    aria-hidden="true"
+                />
+                {{
+                    $t("events.create.copied_from", {
+                        title: template.from_title,
+                    })
+                }}
+            </p>
+            <EventForm
+                :topics="owningTopics"
+                :tags="tags"
+                :initial-topic="initialTopic"
+                :template="template"
+            />
+        </template>
     </div>
 </template>

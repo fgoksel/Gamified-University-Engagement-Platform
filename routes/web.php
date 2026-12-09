@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\SetPasswordController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\EventApplicationController;
 use App\Http\Controllers\EventBadgeController;
+use App\Http\Controllers\EventCalendarController;
 use App\Http\Controllers\EventCheckinController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventCreditController;
@@ -20,7 +21,9 @@ use App\Http\Controllers\EventPointsImportController;
 use App\Http\Controllers\EventQrCodeController;
 use App\Http\Controllers\EventQrController;
 use App\Http\Controllers\EventStatusController;
+use App\Http\Controllers\FirstStepsController;
 use App\Http\Controllers\LeaderboardController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PassportController;
 use App\Http\Controllers\ProfileController;
@@ -66,6 +69,11 @@ Route::get('/hall', [AreaLeaderboardController::class, 'hallScreen'])
     ->middleware('throttle:60,1')
     ->name('hall');
 
+// Sprint 5 (U10): English or Hungarian, for guests (the login page) and signed-in people alike.
+Route::put('/locale', [LocaleController::class, 'update'])
+    ->middleware('throttle:30,1')
+    ->name('locale.update');
+
 Route::middleware('auth')->group(function () {
     Route::get('/password/change', [ChangePasswordController::class, 'edit'])->name('password.change');
     Route::put('/password/change', [ChangePasswordController::class, 'update'])->name('password.change.update');
@@ -93,8 +101,18 @@ Route::middleware('auth')->group(function () {
             ->middleware('permission:events.view')
             ->name('events.show');
 
+        // "Add to calendar" (Sprint 5, U17): the event as an .ics file, for whoever may see it
+        Route::get('/events/{event}/calendar', [EventCalendarController::class, 'show'])
+            ->whereNumber('event')
+            ->middleware('permission:events.view')
+            ->name('events.calendar');
+
         // Main menu of teachers and students (AppLayout sidebar)
         Route::middleware('role:teacher|student')->group(function () {
+            // Student Home: close the first-steps list for good (Sprint 5, U23)
+            Route::post('/home/first-steps/dismiss', [FirstStepsController::class, 'dismiss'])
+                ->name('home.first-steps.dismiss');
+
             // Student apply to an event (Task #39, UC-2.3)
             Route::post('/events/{event}/apply', [EventApplicationController::class, 'store'])
                 ->middleware('permission:events.apply')

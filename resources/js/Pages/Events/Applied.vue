@@ -30,7 +30,7 @@ import {
     leaveText,
     myStatus,
 } from "../../eventWords.js";
-import { t } from "../../i18n.js";
+import { dateLocale, t } from "../../i18n.js";
 
 // Student: events I applied to (UC-2.3, Task #50)
 defineOptions({ layout: { title: t("events.applied.my_events") } });
@@ -107,11 +107,11 @@ const statusIcon = {
 function shortDateTime(isoString) {
     if (!isoString) return "";
     const date = new Date(isoString);
-    const day = date.toLocaleDateString(undefined, {
+    const day = date.toLocaleDateString(dateLocale, {
         day: "numeric",
         month: "short",
     });
-    const time = date.toLocaleTimeString(undefined, {
+    const time = date.toLocaleTimeString(dateLocale, {
         hour: "2-digit",
         minute: "2-digit",
     });
@@ -120,10 +120,67 @@ function shortDateTime(isoString) {
 
 function formatDateTime(isoString) {
     if (!isoString) return "";
-    return new Date(isoString).toLocaleString(undefined, {
+    return new Date(isoString).toLocaleString(dateLocale, {
         year: "numeric",
         month: "short",
         day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+}
+
+// Sprint 5 (U6): a timeline instead of a stack of forms. The events are grouped by when they
+// happen (on now, the next 7 days, later, past); inside a group the chosen order stays.
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+const groups = computed(() => {
+    const nowMs = Date.now();
+    const buckets = { now: [], week: [], later: [], past: [] };
+
+    for (const app of filteredApplications.value) {
+        const starts = Date.parse(app.event.event_starts_at);
+        const ends = Date.parse(app.event.event_ends_at);
+
+        if (ends < nowMs) buckets.past.push(app);
+        else if (starts <= nowMs) buckets.now.push(app);
+        else if (starts - nowMs <= WEEK) buckets.week.push(app);
+        else buckets.later.push(app);
+    }
+
+    return [
+        {
+            key: "now",
+            label: t("events.applied.group_now"),
+            items: buckets.now,
+        },
+        {
+            key: "week",
+            label: t("events.applied.group_week"),
+            items: buckets.week,
+        },
+        {
+            key: "later",
+            label: t("events.applied.group_later"),
+            items: buckets.later,
+        },
+        {
+            key: "past",
+            label: t("events.applied.group_past"),
+            items: buckets.past,
+        },
+    ].filter((group) => group.items.length > 0);
+});
+
+// The date block and the time range of a row, in the page's language.
+function dateParts(isoString) {
+    const date = new Date(isoString);
+    return {
+        month: date.toLocaleDateString(dateLocale, { month: "short" }),
+        day: date.toLocaleDateString(dateLocale, { day: "numeric" }),
+        weekday: date.toLocaleDateString(dateLocale, { weekday: "short" }),
+    };
+}
+function timeOf(isoString) {
+    return new Date(isoString).toLocaleTimeString(dateLocale, {
         hour: "2-digit",
         minute: "2-digit",
     });
@@ -195,7 +252,7 @@ function reapply(app) {
                 </Link>
                 <Link
                     href="/events"
-                    class="inline-flex items-center gap-2 rounded-control border border-line bg-surface px-3 py-2 text-sm font-medium text-fg hover:bg-surface-muted transition"
+                    class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 py-2 text-sm font-medium text-fg hover:bg-surface-muted transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                     <Calendar class="size-4" />
                     {{ $t("events.applied.browse_events") }}
@@ -297,215 +354,203 @@ function reapply(app) {
             </template>
         </div>
 
-        <!-- Application Cards -->
-        <div v-else class="grid gap-4">
-            <div
-                v-for="app in filteredApplications"
-                :key="app.id"
-                class="rounded-card border border-line bg-surface p-5 shadow-card space-y-4 transition hover:border-fg-muted/30"
+        <!-- The timeline (Sprint 5, U6): one compact row per event, grouped by when it happens -->
+        <div v-else class="space-y-6">
+            <section
+                v-for="group in groups"
+                :key="group.key"
+                :aria-labelledby="`group-${group.key}`"
+                :data-test="`group-${group.key}`"
             >
-                <!-- Card Header -->
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div class="space-y-1">
-                        <!-- Category, Tag & Topic -->
+                <h2
+                    :id="`group-${group.key}`"
+                    class="mb-2 text-sm font-semibold text-fg-muted"
+                >
+                    {{ group.label }}
+                </h2>
+                <ul class="space-y-3">
+                    <li
+                        v-for="app in group.items"
+                        :key="app.id"
+                        class="flex flex-wrap gap-4 rounded-card border border-line bg-surface p-4 shadow-card sm:flex-nowrap"
+                        :class="group.key === 'past' ? 'opacity-90' : ''"
+                    >
+                        <!-- Date block in the category's soft colour -->
                         <div
-                            class="flex flex-wrap items-center gap-2 text-xs text-fg-muted"
+                            class="flex w-14 shrink-0 flex-col items-center self-start rounded-control px-1 py-2 text-center"
+                            :class="
+                                categorySoft[app.event.category] ??
+                                'bg-surface-muted text-fg'
+                            "
+                            aria-hidden="true"
                         >
+                            <span class="text-xs font-semibold uppercase">{{
+                                dateParts(app.event.event_starts_at).month
+                            }}</span>
                             <span
-                                v-if="app.event.category"
-                                class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-medium"
-                                :class="categorySoft[app.event.category]"
+                                class="text-2xl leading-tight font-bold tabular-nums"
+                                >{{
+                                    dateParts(app.event.event_starts_at).day
+                                }}</span
                             >
-                                <span
-                                    class="size-1.5 rounded-full"
-                                    :class="categoryDot[app.event.category]"
-                                ></span>
-                                <span class="capitalize">{{
-                                    categoryLabel[app.event.category]
+                            <span class="text-xs">{{
+                                dateParts(app.event.event_starts_at).weekday
+                            }}</span>
+                        </div>
+
+                        <div class="min-w-0 flex-1">
+                            <!-- Where the student stands, first -->
+                            <div class="flex flex-wrap items-center gap-2">
+                                <StatusChip
+                                    v-if="app.is_credited"
+                                    tone="success"
+                                    :icon="Sparkles"
+                                >
+                                    {{
+                                        $t("events.applied.points_credited", {
+                                            points: app.event.points_value,
+                                        })
+                                    }}
+                                </StatusChip>
+                                <StatusChip
+                                    v-if="myStatus(app)"
+                                    :tone="myStatus(app).tone"
+                                    :icon="statusIcon[app.status]"
+                                >
+                                    {{ myStatus(app).text }}
+                                </StatusChip>
+                                <StatusChip
+                                    v-if="app.event.status === 'on_hold'"
+                                    tone="warning"
+                                >
+                                    {{ $t("events.applied.on_hold") }}
+                                </StatusChip>
+                                <StatusChip
+                                    v-else-if="app.event.status === 'cancelled'"
+                                    tone="danger"
+                                >
+                                    {{ $t("events.applied.cancelled") }}
+                                </StatusChip>
+                            </div>
+
+                            <h3 class="mt-1 font-semibold text-fg">
+                                <Link
+                                    :href="`/events/${app.event.id}`"
+                                    prefetch
+                                    class="hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                >
+                                    {{ app.event.title }}
+                                </Link>
+                            </h3>
+                            <p
+                                class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-muted"
+                            >
+                                <span>
+                                    {{ timeOf(app.event.event_starts_at) }}–{{
+                                        timeOf(app.event.event_ends_at)
+                                    }}
+                                </span>
+                                <span v-if="app.event.location">{{
+                                    app.event.location
                                 }}</span>
-                            </span>
+                                <span
+                                    v-if="app.event.category"
+                                    class="inline-flex items-center gap-1.5"
+                                >
+                                    <span
+                                        class="size-2 rounded-full"
+                                        :class="categoryDot[app.event.category]"
+                                        aria-hidden="true"
+                                    />
+                                    {{ categoryLabel[app.event.category] }}
+                                </span>
+                                <span
+                                    v-if="!app.is_credited"
+                                    class="font-medium text-fg"
+                                >
+                                    {{
+                                        $t("events.applied.reward_points", {
+                                            points: app.event.points_value,
+                                        })
+                                    }}
+                                </span>
+                            </p>
 
-                            <span
-                                v-if="app.event.topic_tag"
-                                class="inline-flex items-center gap-1 font-medium text-fg"
+                            <p class="mt-1 text-xs text-fg-muted">
+                                <span v-if="app.withdrawn_at">
+                                    {{
+                                        $t("events.applied.withdrawn_on", {
+                                            date: shortDateTime(
+                                                app.withdrawn_at,
+                                            ),
+                                        })
+                                    }}
+                                </span>
+                                <span v-else-if="app.status === 'waitlisted'">
+                                    {{
+                                        $t(
+                                            "events.applied.applied_waitlisted",
+                                            {
+                                                date: shortDateTime(
+                                                    app.applied_at,
+                                                ),
+                                            },
+                                        )
+                                    }}
+                                </span>
+                                <span v-else-if="app.status === 'pending'">
+                                    {{
+                                        $t("events.applied.applied_pending", {
+                                            date: shortDateTime(app.applied_at),
+                                        })
+                                    }}
+                                </span>
+                                <span v-else-if="app.status === 'accepted'">
+                                    {{
+                                        $t("events.applied.applied_accepted", {
+                                            date: shortDateTime(app.applied_at),
+                                        })
+                                    }}
+                                </span>
+                                <span v-else-if="app.status === 'rejected'">
+                                    {{
+                                        $t(
+                                            "events.applied.application_was_not_selected",
+                                        )
+                                    }}
+                                </span>
+                            </p>
+                        </div>
+
+                        <div
+                            v-if="app.can_withdraw || app.can_reapply"
+                            class="flex w-full items-center justify-end gap-2 sm:w-auto sm:self-center"
+                        >
+                            <!-- Leave event: the same words as on the event cards (Task #94) -->
+                            <Btn
+                                v-if="app.can_withdraw"
+                                @click="promptWithdrawal(app)"
                             >
-                                <Tag class="size-3" />
-                                {{ app.event.topic_tag.name }}
-                            </span>
-
-                            <span
-                                v-if="app.event.owning_topic"
-                                class="text-fg-muted"
+                                {{ actionWords.leave }}
+                            </Btn>
+                            <button
+                                v-if="app.can_reapply"
+                                type="button"
+                                :disabled="reapplyingId === app.id"
+                                class="inline-flex min-h-11 items-center gap-1.5 rounded-control bg-primary px-3 py-1.5 text-sm font-semibold text-on-primary transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+                                @click="reapply(app)"
                             >
-                                &bull; {{ app.event.owning_topic.name }}
-                            </span>
+                                <RotateCcw class="size-4" />
+                                {{
+                                    reapplyingId === app.id
+                                        ? $t("events.applied.sending")
+                                        : applyLabels.again
+                                }}
+                            </button>
                         </div>
-
-                        <!-- Event Title -->
-                        <h2 class="text-lg font-semibold text-fg">
-                            {{ app.event.title }}
-                        </h2>
-                    </div>
-
-                    <!-- Status Badges -->
-                    <div class="flex flex-wrap items-center gap-2">
-                        <!-- Points Credited -->
-                        <StatusChip
-                            v-if="app.is_credited"
-                            tone="success"
-                            :icon="Sparkles"
-                        >
-                            {{
-                                $t("events.applied.points_credited", {
-                                    points: app.event.points_value,
-                                })
-                            }}
-                        </StatusChip>
-
-                        <!-- Application Status, in plain words (Task #94) -->
-                        <StatusChip
-                            v-if="myStatus(app)"
-                            :tone="myStatus(app).tone"
-                            :icon="statusIcon[app.status]"
-                        >
-                            {{ myStatus(app).text }}
-                        </StatusChip>
-
-                        <!-- Event Lifecycle status if non-standard -->
-                        <StatusChip
-                            v-if="app.event.status === 'on_hold'"
-                            tone="warning"
-                        >
-                            {{ $t("events.applied.on_hold") }}
-                        </StatusChip>
-                        <StatusChip
-                            v-else-if="app.event.status === 'cancelled'"
-                            tone="danger"
-                        >
-                            {{ $t("events.applied.cancelled") }}
-                        </StatusChip>
-                    </div>
-                </div>
-
-                <!-- Description -->
-                <p
-                    v-if="app.event.description"
-                    class="text-sm text-fg-muted line-clamp-2"
-                >
-                    {{ app.event.description }}
-                </p>
-
-                <!-- Schedule & Meta -->
-                <div
-                    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2 text-xs text-fg-muted border-t border-line/60"
-                >
-                    <div>
-                        <span class="font-medium text-fg">{{
-                            $t("events.applied.event_date")
-                        }}</span>
-                        <div class="mt-0.5">
-                            {{ formatDateTime(app.event.event_starts_at) }}
-                        </div>
-                    </div>
-                    <div>
-                        <span class="font-medium text-fg">{{
-                            $t("events.applied.application_deadline")
-                        }}</span>
-                        <div class="mt-0.5">
-                            {{ formatDateTime(app.event.application_deadline) }}
-                        </div>
-                    </div>
-                    <div v-if="app.event.location">
-                        <span class="font-medium text-fg">{{
-                            $t("events.applied.location")
-                        }}</span>
-                        <div class="mt-0.5">
-                            {{ app.event.location }}
-                        </div>
-                    </div>
-                    <div>
-                        <span class="font-medium text-fg">{{
-                            $t("events.applied.reward")
-                        }}</span>
-                        <div class="mt-0.5 font-semibold text-fg">
-                            {{
-                                $t("events.applied.reward_points", {
-                                    points: app.event.points_value,
-                                })
-                            }}
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Footer / Actions -->
-                <div
-                    class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-line/60"
-                >
-                    <div class="text-xs text-fg-muted">
-                        <span v-if="app.withdrawn_at">
-                            {{
-                                $t("events.applied.withdrawn_on", {
-                                    date: shortDateTime(app.withdrawn_at),
-                                })
-                            }}
-                        </span>
-                        <span v-else-if="app.status === 'waitlisted'">
-                            {{
-                                $t("events.applied.applied_waitlisted", {
-                                    date: shortDateTime(app.applied_at),
-                                })
-                            }}
-                        </span>
-                        <span v-else-if="app.status === 'pending'">
-                            {{
-                                $t("events.applied.applied_pending", {
-                                    date: shortDateTime(app.applied_at),
-                                })
-                            }}
-                        </span>
-                        <span v-else-if="app.status === 'accepted'">
-                            {{
-                                $t("events.applied.applied_accepted", {
-                                    date: shortDateTime(app.applied_at),
-                                })
-                            }}
-                        </span>
-                        <span v-else-if="app.status === 'rejected'">
-                            {{
-                                $t(
-                                    "events.applied.application_was_not_selected",
-                                )
-                            }}
-                        </span>
-                    </div>
-
-                    <div class="flex items-center gap-2">
-                        <!-- Leave event: the same words as on the event cards (Task #94) -->
-                        <Btn
-                            v-if="app.can_withdraw"
-                            @click="promptWithdrawal(app)"
-                        >
-                            {{ actionWords.leave }}
-                        </Btn>
-
-                        <!-- Re-apply button -->
-                        <button
-                            v-if="app.can_reapply"
-                            type="button"
-                            :disabled="reapplyingId === app.id"
-                            class="inline-flex min-h-11 items-center gap-1.5 rounded-control bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-50 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                            @click="reapply(app)"
-                        >
-                            <RotateCcw class="size-3.5" />
-                            {{
-                                reapplyingId === app.id
-                                    ? $t("events.applied.sending")
-                                    : applyLabels.again
-                            }}
-                        </button>
-                    </div>
-                </div>
-            </div>
+                    </li>
+                </ul>
+            </section>
         </div>
 
         <!-- Leave event dialog: the same as on the event cards (ApplyAction) -->

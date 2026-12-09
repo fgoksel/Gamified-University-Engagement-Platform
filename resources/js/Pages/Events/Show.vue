@@ -5,16 +5,19 @@ import {
     ArrowLeft,
     Building2,
     CalendarClock,
+    CalendarPlus,
     ChevronRight,
     Clock,
     FolderTree,
     ListChecks,
     MapPin,
+    Navigation,
     QrCode,
     Sparkles,
     Trophy,
     Users,
 } from "@lucide/vue";
+import { badgeIcon } from "../../badgeIcons.js";
 import ApplyAction from "../../Components/Events/ApplyAction.vue";
 import CheckinBanner from "../../Components/Events/CheckinBanner.vue";
 import EventAccessPanel from "../../Components/Events/EventAccessPanel.vue";
@@ -45,6 +48,19 @@ const status = computed(() => myStatus(props.event));
 // Students always get the action area (Apply, Undo, Leave event, Apply again),
 // except after a rejection, when there is nothing left to do.
 const { isStudent } = useRole();
+
+// Sprint 5 (U17): directions to the event's place in the phone's own maps app.
+const mapsUrl = computed(() => {
+    if (!props.event.location) {
+        return null;
+    }
+
+    const url = new URL("https://www.google.com/maps/search/");
+    url.searchParams.set("api", "1");
+    url.searchParams.set("query", props.event.location);
+
+    return url.toString();
+});
 const showActions = computed(
     () =>
         isStudent.value &&
@@ -119,6 +135,58 @@ const showActions = computed(
                 <StatusChip :tone="status.tone">{{ status.text }}</StatusChip>
             </p>
 
+            <!-- What the student gets, and the event in their calendar (Sprint 5, U13 and U17) -->
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+                <span
+                    class="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-medal-gold-soft px-3 text-sm font-semibold text-medal-gold-fg"
+                    data-test="reward"
+                >
+                    <Trophy class="size-4" aria-hidden="true" />
+                    {{
+                        $t("events.show.reward_points", {
+                            points: event.points,
+                        })
+                    }}
+                </span>
+                <span
+                    v-if="event.badge"
+                    class="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-medal-gold bg-surface px-3 text-sm font-medium text-medal-gold-fg"
+                    data-test="reward-badge"
+                >
+                    <component
+                        :is="badgeIcon(event.badge.icon)"
+                        class="size-4"
+                        aria-hidden="true"
+                    />
+                    {{
+                        $t("events.show.and_the_badge", {
+                            badge: event.badge.name,
+                        })
+                    }}
+                </span>
+            </div>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <a
+                    :href="`/events/${event.id}/calendar`"
+                    class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    data-test="add-to-calendar"
+                >
+                    <CalendarPlus class="size-4" aria-hidden="true" />
+                    {{ $t("events.show.add_to_calendar") }}
+                </a>
+                <a
+                    v-if="mapsUrl"
+                    :href="mapsUrl"
+                    target="_blank"
+                    rel="noopener"
+                    class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    data-test="open-in-maps"
+                >
+                    <Navigation class="size-4" aria-hidden="true" />
+                    {{ $t("events.show.open_in_maps") }}
+                </a>
+            </div>
+
             <p class="mt-4 text-sm whitespace-pre-line text-fg">
                 {{ event.description }}
             </p>
@@ -133,7 +201,7 @@ const showActions = computed(
                         {{ $t("events.show.when") }}
                     </dt>
                     <dd class="pl-6 text-fg">
-                        {{ event.starts }} – {{ event.ends_full }}
+                        {{ event.when }}
                     </dd>
                 </div>
                 <div v-if="!event.is_surprise">
@@ -253,9 +321,11 @@ const showActions = computed(
                 </div>
             </dl>
 
+            <!-- On a phone the action stays in reach above the bottom bar (Sprint 5, U5) -->
             <div
                 v-if="showActions"
-                class="mt-6 flex justify-end border-t border-line pt-6"
+                class="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 -mx-5 mt-6 flex justify-end border-t border-line bg-surface px-5 py-4 sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:px-0 lg:pt-6 lg:pb-0"
+                data-test="action-bar"
             >
                 <ApplyAction :event="event" />
             </div>

@@ -5,18 +5,24 @@ import PrimaryButton from "../../Components/PrimaryButton.vue";
 import TextField from "../../Components/TextField.vue";
 import { t } from "../../i18n.js";
 
+// The login page is also the front door (Sprint 5, U23): the layout shows what students get
+// beside the form.
 defineOptions({
     layout: {
         title: t("auth.login.title"),
         description: t("auth.login.description"),
+        welcome: true,
     },
 });
 
 const page = usePage();
 
+// "Keep me signed in" (U4) is ticked by default: most students use their own phone. The hint
+// says to untick it on a shared computer.
 const form = useForm({
     email: "",
     password: "",
+    remember: true,
 });
 
 function submit() {
@@ -61,6 +67,21 @@ function submit() {
                     </Link>
                 </div>
             </div>
+
+            <label class="flex min-h-11 items-start gap-3 text-sm text-fg">
+                <input
+                    v-model="form.remember"
+                    type="checkbox"
+                    class="mt-0.5 size-4 accent-primary"
+                    data-test="remember"
+                />
+                <span>
+                    {{ $t("auth.login.remember") }}
+                    <span class="block text-fg-muted">
+                        {{ $t("auth.login.remember_hint") }}
+                    </span>
+                </span>
+            </label>
 
             <PrimaryButton :loading="form.processing">{{
                 $t("auth.login.submit")

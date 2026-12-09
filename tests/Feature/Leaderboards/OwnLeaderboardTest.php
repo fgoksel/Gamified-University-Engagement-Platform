@@ -260,7 +260,7 @@ class OwnLeaderboardTest extends EventTestCase
 
         $this->actingAs($teacher)->get('/')
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Leaderboard/Index')
+                ->component('Teacher/Today')
                 ->where('isStudent', false)
                 ->missing('points')
                 ->has('leaderboards', 1)
@@ -278,7 +278,7 @@ class OwnLeaderboardTest extends EventTestCase
         $teacher = $this->makeUser(UserRole::Teacher, 'Teacher One');
 
         $this->actingAs($teacher)->get('/')
-            ->assertInertia(fn (Assert $page) => $page->component('Leaderboard/Index')->where('leaderboards', []));
+            ->assertInertia(fn (Assert $page) => $page->component('Teacher/Today')->where('leaderboards', []));
     }
 
     public function test_a_teacher_and_a_student_of_the_same_area_see_the_same_leaderboards(): void
@@ -329,7 +329,7 @@ class OwnLeaderboardTest extends EventTestCase
 
         $this->assertSame(['isStudent', 'leaderboards', 'highlightLimit'], $sent);
 
-        foreach (['Pages/Leaderboards/Index', 'Pages/Leaderboard/Index', 'Pages/Home'] as $file) {
+        foreach (['Pages/Leaderboards/Index', 'Pages/Leaderboard/Index', 'Pages/Home', 'Pages/Teacher/Today'] as $file) {
             $source = file_get_contents(resource_path("js/{$file}.vue"));
 
             foreach ($sent as $prop) {
@@ -341,7 +341,7 @@ class OwnLeaderboardTest extends EventTestCase
     public function test_a_student_starts_on_the_home_page_and_everyone_else_on_their_leaderboard(): void
     {
         $this->actingAs($this->student())->get('/')->assertInertia(fn (Assert $page) => $page->component('Home'));
-        $this->actingAs($this->makeUser(UserRole::Teacher))->get('/')->assertInertia(fn (Assert $page) => $page->component('Leaderboard/Index'));
+        $this->actingAs($this->makeUser(UserRole::Teacher))->get('/')->assertInertia(fn (Assert $page) => $page->component('Teacher/Today'));
     }
 
     public function test_a_new_credit_shows_on_the_page_at_once_although_the_totals_are_cached(): void

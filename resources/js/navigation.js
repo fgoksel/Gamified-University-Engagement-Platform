@@ -19,12 +19,21 @@ import { t } from "./i18n.js";
 // "needs" hides an item unless the backend shares that flag in "topics"
 // (Topics is shown only to people who have access to at least one topic).
 
+// Organiser pages that belong to "Organized by me", not to "All events" (Sprint 5, U9): New event,
+// and an event's edit, applicants, scan, QR, import and check-in pages.
+const ORGANISER_PAGE =
+    /^\/events\/(create|\d+\/(edit|applicants|scan|qr-codes|points-import|checkin))/;
+const isOrganiserPage = (path) => ORGANISER_PAGE.test(path);
+
 // Shared items, so the sidebar menu and the mobile bottom bar use the same labels.
 const home = { label: t("navigation.home"), href: "/", icon: Home };
 const events = {
     label: t("navigation.events"),
     href: "/events",
     icon: CalendarDays,
+    match: (path) =>
+        (path === "/events" || path.startsWith("/events/")) &&
+        !isOrganiserPage(path),
 };
 const scan = { label: t("navigation.scan"), href: "/scan", icon: QrCode };
 const myEvents = {
@@ -36,6 +45,7 @@ const organizedByMe = {
     label: t("navigation.organized_by_me"),
     href: "/my-events",
     icon: IdCard,
+    match: (path) => path === "/my-events" || isOrganiserPage(path),
 };
 // Leaderboards is a group (redesign, 9 November): the highlighted boards, or all of them.
 // "match" decides when a link is the current page, because both open /leaderboards.
@@ -95,8 +105,16 @@ export const navigation = {
             label: t("navigation.events"),
             icon: CalendarDays,
             children: [
-                { label: t("navigation.all_events"), href: events.href },
-                { label: organizedByMe.label, href: organizedByMe.href },
+                {
+                    label: t("navigation.all_events"),
+                    href: events.href,
+                    match: events.match,
+                },
+                {
+                    label: organizedByMe.label,
+                    href: organizedByMe.href,
+                    match: organizedByMe.match,
+                },
                 {
                     label: t("navigation.tag_requests"),
                     href: "/topic-tag-requests",
