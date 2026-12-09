@@ -1,4 +1,5 @@
 <script setup>
+import { morphTitle } from "../../morph.js";
 import { computed } from "vue";
 import { Link, router } from "@inertiajs/vue3";
 import Btn from "./Btn.vue";
@@ -114,6 +115,7 @@ function goTo(page) {
                             v-if="event.can_open"
                             :href="`/events/${event.id}`"
                             class="inline-flex min-h-11 items-center text-sm font-medium text-link hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                            @click="morphTitle"
                             >{{ event.title }}</Link
                         >
                         <span v-else class="text-sm font-medium text-fg">{{

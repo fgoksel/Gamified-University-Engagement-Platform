@@ -4,10 +4,13 @@ use App\Http\Controllers\AppearanceController;
 use App\Http\Controllers\ApplicantController;
 use App\Http\Controllers\AreaLeaderboardController;
 use App\Http\Controllers\Auth\ChangePasswordController;
+use App\Http\Controllers\Auth\ConfirmPasswordController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\SetPasswordController;
+use App\Http\Controllers\BadgeGalleryController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ChallengeController;
 use App\Http\Controllers\EventApplicationController;
 use App\Http\Controllers\EventBadgeController;
 use App\Http\Controllers\EventCalendarController;
@@ -26,9 +29,11 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PassportController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RecapController;
 use App\Http\Controllers\RoleAssignmentController;
 use App\Http\Controllers\RoleDefinitionController;
 use App\Http\Controllers\ScanController;
+use App\Http\Controllers\SemesterGoalController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TopicController;
 use App\Http\Controllers\TopicGeneralController;
@@ -92,6 +97,13 @@ Route::middleware('auth')->group(function () {
 
     // Everything below needs a permanent password first.
     Route::middleware('password.changed')->group(function () {
+        // Sprint 5 (U28): confirm the password before adding or removing a passkey, for every
+        // signed-in person. The package laravel/passkeys registers the passkey routes themselves
+        // (/passkeys/..., /user/passkeys); Laravel's password.confirm middleware sends people here.
+        Route::get('/confirm-password', [ConfirmPasswordController::class, 'show'])->name('password.confirm');
+        Route::post('/confirm-password', [ConfirmPasswordController::class, 'store'])
+            ->middleware('throttle:6,1')->name('password.confirm.store');
+
         // Home page: students get their home page (Task #92), teachers the Leaderboard
         // (UC-1.2) until #54/#89. No role check here on purpose:
         // refused visits are redirected to "/", so it must open for every user.
@@ -119,6 +131,10 @@ Route::middleware('auth')->group(function () {
             // Student Home: close the first-steps list for good (Sprint 5, U23)
             Route::post('/home/first-steps/dismiss', [FirstStepsController::class, 'dismiss'])
                 ->name('home.first-steps.dismiss');
+
+            // Sprint 5 (U26): a student's own points goal for the semester.
+            Route::put('/home/goal', [SemesterGoalController::class, 'store'])->name('home.goal.store');
+            Route::delete('/home/goal', [SemesterGoalController::class, 'destroy'])->name('home.goal.destroy');
 
             // Student apply to an event (Task #39, UC-2.3)
             Route::post('/events/{event}/apply', [EventApplicationController::class, 'store'])
@@ -270,11 +286,22 @@ Route::middleware('auth')->group(function () {
                     ->middleware('throttle:qr-redeem')->name('qr.redeem');
             });
 
+            // Sprint 5 (U24, U25, P4): the semester recap and the activity summary to print.
+            Route::get('/recap', [RecapController::class, 'recap'])->name('recap');
+            Route::get('/activity-summary', [RecapController::class, 'summary'])->name('activity-summary');
+            Route::put('/activity-summary/{event}/reflection', [RecapController::class, 'reflect'])
+                ->whereNumber('event')->name('activity-summary.reflect');
+
+            // Sprint 5 (U13): the badges won and the ones still to win.
+            Route::get('/badges', [BadgeGalleryController::class, 'index'])->name('badges.index');
+
             // Profile Settings: profile data, change password, appearance
             Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
             Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
             Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
             Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
+            // Sprint 5 (U16): which kinds of message also come by e-mail.
+            Route::put('/profile/notifications', [ProfileController::class, 'updateNotifications'])->name('profile.notifications.update');
             // Sprint 5 (U17): make a new calendar feed link, or turn the feed off.
             Route::post('/profile/calendar-feed', [EventCalendarController::class, 'renew'])->name('profile.calendar.renew');
             Route::delete('/profile/calendar-feed', [EventCalendarController::class, 'disable'])->name('profile.calendar.disable');
@@ -355,6 +382,10 @@ Route::middleware('auth')->group(function () {
             Route::delete('/{leaderboard}/highlight', [AreaLeaderboardController::class, 'removeHighlight'])->whereNumber('leaderboard')->name('unhighlight');
             Route::delete('/{leaderboard}', [AreaLeaderboardController::class, 'destroy'])->whereNumber('leaderboard')->name('destroy');
         });
+
+        // Sprint 5 (U27, P5): course challenges, set and ended on the Leaderboards page.
+        Route::post('/challenges', [ChallengeController::class, 'store'])->name('challenges.store');
+        Route::delete('/challenges/{challenge}', [ChallengeController::class, 'destroy'])->whereNumber('challenge')->name('challenges.destroy');
 
         // The previous "My courses" pages now live in Topics.
         Route::redirect('/my-courses', '/topics');

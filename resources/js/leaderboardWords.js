@@ -15,6 +15,12 @@ export const hallWords = {
     resume: t("leaderboards.hall.resume"),
     students: (n) => tc("leaderboards.hall.students", n),
     position: (at, of) => t("leaderboards.hall.position", { at, of }),
+    // Sprint 5 (U15): the podium, the badge strip and the events coming up
+    pointsShort: (points) => t("leaderboards.hall.points_short", { points }),
+    earnedBadge: (neptun, badge) =>
+        t("leaderboards.hall.earned_badge", { neptun, badge }),
+    comingUp: t("leaderboards.hall.coming_up"),
+    scanToOpen: (title) => t("leaderboards.hall.scan_to_open", { title }),
 };
 
 export const screenTimeWords = {

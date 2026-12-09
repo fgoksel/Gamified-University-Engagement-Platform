@@ -48,7 +48,7 @@ onBeforeUnmount(() => {
     <div class="min-h-screen bg-canvas text-fg">
         <!-- Sidebar: desktop only (lg and up) -->
         <aside
-            class="hidden border-r border-line bg-surface lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col"
+            class="hidden border-r border-line bg-surface lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col print:hidden"
         >
             <div class="flex h-16 items-center px-5">
                 <!-- The name starts with the words on screen, so voice control can find the link (Task #61, WCAG 2.5.3) -->
@@ -61,7 +61,7 @@ onBeforeUnmount(() => {
 
         <!-- Top bar: mobile only (below lg) -->
         <header
-            class="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-surface px-4 lg:hidden"
+            class="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-surface px-4 lg:hidden print:hidden"
         >
             <Link href="/" :aria-label="$t('layout.campus_engage_home')">
                 <AppLogo />

@@ -30,7 +30,7 @@ class MessageFromOrganiserNotification extends Notification implements ShouldQue
      */
     public function via(object $notifiable): array
     {
-        return ['mail', 'database'];
+        return $notifiable->wantsMail('messages') ? ['mail', 'database'] : ['database'];
     }
 
     public function toMail(object $notifiable): MailMessage

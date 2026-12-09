@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\Feature;
 use App\Enums\UserRole;
 use App\Http\Middleware\SetLocale;
 use Database\Factories\UserFactory;
@@ -18,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Passkeys\Contracts\PasskeyUser;
+use Laravel\Passkeys\PasskeyAuthenticatable;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable([
@@ -33,6 +36,7 @@ use Spatie\Permission\Traits\HasRoles;
     'appearance',
     'locale',
     'email_reminders',
+    'mail_choices',
     'onboarding_dismissed_at',
     'faculty_id',
     'email_verified_at',
@@ -40,10 +44,10 @@ use Spatie\Permission\Traits\HasRoles;
     'activation_token_expires_at',
 ])]
 #[Hidden(['password', 'remember_token', 'activation_token', 'calendar_token'])]
-class User extends Authenticatable implements FilamentUser, HasLocalePreference
+class User extends Authenticatable implements FilamentUser, HasLocalePreference, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable;
+    use HasFactory, HasRoles, Notifiable, PasskeyAuthenticatable;
 
     /**
      * The language of this person's e-mails and notifications (Sprint 5, U10): the one they chose
@@ -79,6 +83,7 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
             'year_of_study' => 'integer',
             'activation_token_expires_at' => 'datetime',
             'email_reminders' => 'boolean',
+            'mail_choices' => 'array',
             'onboarding_dismissed_at' => 'datetime',
         ];
     }
@@ -127,6 +132,23 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
     public function scopeOrganising(Builder $query): void
     {
         $query->role(UserRole::Teacher);
+    }
+
+    /** The kinds of message a person may also get by e-mail, each with its own switch (Sprint 5, U16). */
+    public const MAIL_TYPES = ['reminders', 'checkin', 'decisions', 'messages', 'added'];
+
+    /**
+     * Whether a kind of message also goes out by e-mail (Sprint 5, U16). Reminders follow the
+     * person's own choice, or while they made none the default the system admin set (P6, Task #179);
+     * every other kind is on until the person turns it off in Profile.
+     */
+    public function wantsMail(string $type): bool
+    {
+        if ($type === 'reminders') {
+            return $this->email_reminders ?? Setting::isOn(Feature::RemindersOn);
+        }
+
+        return (bool) (($this->mail_choices ?? [])[$type] ?? true);
     }
 
     /**

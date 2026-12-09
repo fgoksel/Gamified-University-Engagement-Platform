@@ -34,7 +34,7 @@ class AddedToAreaNotification extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return $this->withMail ? ['mail', 'database'] : ['database'];
+        return $this->withMail && $notifiable->wantsMail('added') ? ['mail', 'database'] : ['database'];
     }
 
     public function toMail(object $notifiable): MailMessage

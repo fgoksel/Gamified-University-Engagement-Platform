@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Responses\PasskeyDeletedResponse;
+use App\Http\Responses\PasskeyLoginResponse;
 use App\Models\Category;
 use App\Models\Event;
 use App\Models\RoleAssignment;
@@ -19,14 +22,20 @@ use App\Services\CategoryList;
 use App\Services\PointCalculationService;
 use App\Services\TopicAccess;
 use App\Support\PseudoLoader;
+use App\Support\StorePasskey;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Translation\Loader;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Passkeys\Actions\StorePasskey as PackageStorePasskey;
+use Laravel\Passkeys\Contracts\PasskeyDeletedResponse as PasskeyDeletedResponseContract;
+use Laravel\Passkeys\Contracts\PasskeyLoginResponse as PasskeyLoginResponseContract;
+use Laravel\Passkeys\Passkeys;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -57,6 +66,22 @@ class AppServiceProvider extends ServiceProvider
         // Every new password must be at least 8 characters (Technical Specification 8.2).
         // Use it in validation as: 'password' => ['required', Password::defaults()]
         Password::defaults(fn () => Password::min(8));
+
+        // Passkeys (Sprint 5, U28): the same people may sign in with a passkey as with the password,
+        // that is active accounts, and "Keep me signed in" lasts as long. A refusal is a 403, which
+        // the Log in page turns into its own message.
+        Passkeys::authorizeLoginUsing(function (Request $request, User $user): bool {
+            abort_unless($user->status === 'active', 403);
+            Auth::guard('web')->setRememberDuration(LoginController::REMEMBER_MINUTES);
+
+            return true;
+        });
+        // Where a passkey sign-in lands, and the message after removing one. Bound here, after the
+        // package's own register(), so ours win.
+        $this->app->singleton(PasskeyLoginResponseContract::class, PasskeyLoginResponse::class);
+        $this->app->singleton(PasskeyDeletedResponseContract::class, PasskeyDeletedResponse::class);
+        // An answer that does not check out when adding a passkey is a refusal, not a 500.
+        $this->app->bind(PackageStorePasskey::class, StorePasskey::class);
 
         // General areas (Task #133): a student whose account becomes active joins them.
         User::observe(UserObserver::class);

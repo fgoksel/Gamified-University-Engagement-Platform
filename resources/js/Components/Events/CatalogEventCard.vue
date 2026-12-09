@@ -1,4 +1,5 @@
 <script setup>
+import { morphTitle } from "../../morph.js";
 import { computed } from "vue";
 import { MapPin, QrCode, Sparkles, Users } from "@lucide/vue";
 import { Link } from "@inertiajs/vue3";
@@ -77,6 +78,7 @@ const status = computed(() => myStatus(props.event));
                     :href="`/events/${event.id}`"
                     prefetch
                     class="after:absolute after:inset-0 hover:underline focus-visible:outline-none"
+                    @click="morphTitle"
                 >
                     {{ event.title }}
                 </Link>

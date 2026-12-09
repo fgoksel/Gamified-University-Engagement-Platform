@@ -1,6 +1,7 @@
 <script setup>
+import ChallengesPanel from "../../Components/Leaderboards/ChallengesPanel.vue";
 import { computed, ref } from "vue";
-import { router } from "@inertiajs/vue3";
+import { Link, router } from "@inertiajs/vue3";
 import BoardBoxes from "../../Components/Leaderboards/BoardBoxes.vue";
 import BoardRanking from "../../Components/Leaderboards/BoardRanking.vue";
 import WhereAmI from "../../Components/Leaderboards/WhereAmI.vue";
@@ -15,6 +16,10 @@ import { t, tc } from "../../i18n.js";
 defineOptions({ layout: { title: t("leaderboards.index.title") } });
 
 const props = defineProps({
+    // Sprint 5 (U27, P5): course challenges and where this person may set one
+    challenges: { type: Array, default: () => [] },
+    challengeAreas: { type: Array, default: () => [] },
+    challengeIcons: { type: Array, default: () => [] },
     isStudent: { type: Boolean, default: false },
     // The boxes of this list: [{ id, name, highlighted, topic, students, you, leader, ... }]
     leaderboards: { type: Array, required: true },
@@ -105,6 +110,50 @@ function showAll() {
             />
         </Transition>
 
+        <!-- Sprint 5 (U14): the gap to the next place, turned into an event to apply to -->
+        <div
+            v-if="selected?.suggestion && selected.standings?.you"
+            class="flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface p-4 shadow-card"
+            data-test="gap-suggestion"
+        >
+            <p class="min-w-0 flex-1 text-sm text-fg">
+                <span class="font-semibold">{{
+                    $tc(
+                        "leaderboards.gap.to_next",
+                        selected.standings.you.to_next,
+                        {
+                            rank: selected.standings.you.next_rank,
+                        },
+                    )
+                }}</span>
+                {{
+                    selected.suggestion.closes_gap
+                        ? $t("leaderboards.gap.closes", {
+                              event: selected.suggestion.title,
+                              when: selected.suggestion.starts,
+                              points: selected.suggestion.points,
+                          })
+                        : $t("leaderboards.gap.helps", {
+                              event: selected.suggestion.title,
+                              when: selected.suggestion.starts,
+                              points: selected.suggestion.points,
+                          })
+                }}
+            </p>
+            <Link
+                :href="`/events/${selected.suggestion.id}`"
+                class="inline-flex min-h-11 items-center rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >{{ $t("leaderboards.gap.see_event") }}</Link
+            >
+        </div>
+
         <WhereAmI v-if="rankings" :rankings="rankings" />
+
+        <!-- Sprint 5 (U27, P5): course challenges -->
+        <ChallengesPanel
+            :challenges="challenges"
+            :areas="challengeAreas"
+            :icons="challengeIcons"
+        />
     </div>
 </template>

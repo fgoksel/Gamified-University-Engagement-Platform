@@ -2,19 +2,28 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Feature;
 use App\Enums\UserRole;
+use App\Models\Badge;
+use App\Models\BadgeAward;
+use App\Models\Event;
 use App\Models\Leaderboard;
 use App\Models\Setting;
 use App\Models\Topic;
 use App\Models\User;
 use App\Services\AreaLeaderboards;
+use App\Services\Challenges;
 use App\Services\LeaderboardStandings;
+use App\Services\NextEventSuggestion;
 use App\Services\OwnLeaderboards;
+use App\Services\QrImage;
 use App\Services\RankingExplorer;
 use App\Services\TopicAccess;
+use App\Services\TopicService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -77,6 +86,10 @@ class AreaLeaderboardController extends Controller
             'show' => $all ? 'all' : 'highlighted',
             'hasHighlights' => $starred !== [],
             'selected' => fn () => $this->selected($user, $chosen ?? ($selectedId ? Leaderboard::find($selectedId) : null), $everyone),
+            // Sprint 5 (U27, P5): course challenges, and where this person may set one.
+            'challenges' => fn () => app(Challenges::class)->visibleTo($user),
+            'challengeAreas' => fn () => app(Challenges::class)->enabled() ? app(Challenges::class)->areasFor($user)->toArray() : [],
+            'challengeIcons' => Badge::ICONS,
             'rankings' => fn () => $student
                 ? $rankings->for($user, $area, $request->string('category')->toString(), $request->integer('tag'))
                 : null,
@@ -107,10 +120,15 @@ class AreaLeaderboardController extends Controller
             return null;
         }
 
+        $standings = $this->standings->view($board, $user, $everyone);
+        $gap = $standings['you']['to_next'] ?? null;
+
         return [
             ...$this->boards->summary($board->loadMissing('topic:id,title')),
             'highlighted' => $this->boards->isHighlightedBy($user, $board),
-            'standings' => $this->standings->view($board, $user, $everyone),
+            'standings' => $standings,
+            // Sprint 5 (U14): the gap to the next place, turned into an event to apply to.
+            'suggestion' => $gap !== null ? app(NextEventSuggestion::class)->for($user, $board, (int) $gap) : null,
         ];
     }
 
@@ -171,10 +189,67 @@ class AreaLeaderboardController extends Controller
                     'columns' => $board->hallColumns(),
                     'seconds' => $board->hallSeconds($default),
                     ...$this->standings->top($board),
+                    // Sprint 5 (U15, P3): the week's new badges, by Neptun code, once switched on.
+                    'badge_strip' => Setting::isOn(Feature::HallBadgeStrip) ? $this->badgeStrip($board) : null,
                 ])
                 ->values()
                 ->all(),
+            // Sprint 5 (U15): the next events open to everyone, each with a code that opens it.
+            'events' => $this->hallEvents(),
         ]);
+    }
+
+    /**
+     * The badges won this week from the board's events (Sprint 5, U15, P3): Neptun code, badge and
+     * icon, newest first. Never a name, as the hall shows codes unless names are switched on.
+     *
+     * @return list<array{neptun: ?string, badge: string, icon: string}>
+     */
+    private function badgeStrip(Leaderboard $board): array
+    {
+        return BadgeAward::query()
+            ->join('badges', 'badges.id', '=', 'badge_awards.badge_id')
+            ->join('events', 'events.id', '=', 'badges.event_id')
+            ->join('users', 'users.id', '=', 'badge_awards.student_id')
+            ->whereIn('events.owning_topic_id', DB::table('topic_closure')->where('ancestor_id', $board->topic_id)->select('descendant_id'))
+            ->where('badge_awards.awarded_at', '>=', now()->subWeek())
+            ->orderByDesc('badge_awards.awarded_at')
+            ->limit(12)
+            ->get(['users.neptun_code', 'badges.name', 'badges.icon'])
+            ->map(fn ($row) => ['neptun' => $row->neptun_code, 'badge' => $row->name, 'icon' => Badge::iconOf($row->icon)])
+            ->all();
+    }
+
+    /**
+     * The next three events announced to the top area, so to every student (Sprint 5, U15): title,
+     * day, place and a QR code that opens the event's page. Surprise events stay hidden.
+     *
+     * @return list<array{id: int, title: string, starts: string, location: ?string, qr: string}>
+     */
+    private function hallEvents(): array
+    {
+        $top = app(TopicService::class)->topArea();
+
+        if ($top === null) {
+            return [];
+        }
+
+        return Event::query()
+            ->where('status', Event::STATUS_PUBLISHED)
+            ->where('is_hidden', false)
+            ->where('audience_topic_id', $top->id)
+            ->where('event_starts_at', '>=', now())
+            ->orderBy('event_starts_at')
+            ->limit(3)
+            ->get()
+            ->map(fn (Event $event) => [
+                'id' => $event->id,
+                'title' => $event->title,
+                'starts' => $event->event_starts_at->translatedFormat('D j M, H:i'),
+                'location' => $event->location,
+                'qr' => 'data:image/svg+xml;base64,'.base64_encode(app(QrImage::class)->svg(url("/events/{$event->id}"), 256)),
+            ])
+            ->all();
     }
 
     public function store(Request $request, Topic $topic): RedirectResponse

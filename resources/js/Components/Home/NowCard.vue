@@ -1,4 +1,5 @@
 <script setup>
+import { morphTitle } from "../../morph.js";
 import { computed } from "vue";
 import { Link } from "@inertiajs/vue3";
 import {
@@ -325,6 +326,7 @@ const secondary =
                                     :href="`/events/${item.id}`"
                                     prefetch
                                     class="inline-flex min-h-11 items-center font-medium text-fg hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                    @click="morphTitle"
                                 >
                                     {{ item.title }}
                                 </Link>
