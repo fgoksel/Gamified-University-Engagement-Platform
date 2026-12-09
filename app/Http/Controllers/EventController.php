@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Requests\StoreEventRequest;
 use App\Models\Event;
 use App\Models\EventApplication;
+use App\Models\EventTemplate;
 use App\Models\Semester;
 use App\Models\TopicTag;
 use App\Services\EventAccessPanel;
@@ -39,7 +40,8 @@ class EventController extends Controller
             'filters' => $filters,
             // Not "topics": that name is the shared menu flag from HandleInertiaRequests.
             'topicOptions' => $catalog->topicOptions($request->user()),
-            'events' => $catalog->page($request->user(), $filters),
+            // Sprint 5 (U11): an endless list; the next page joins the list as the person scrolls.
+            'events' => Inertia::scroll(fn () => $catalog->page($request->user(), $filters)),
         ]);
     }
 
@@ -210,14 +212,47 @@ class EventController extends Controller
             'owningTopics' => $owningTopics,
             'initialTopic' => in_array($area, array_column($owningTopics, 'id'), true) ? $area : null,
             // Sprint 5 (U8): "Duplicate" opens this page with ?from=<event>: the copy is a new event
-            // with the same details, a week later (or as many weeks as it takes to be ahead).
-            'template' => $this->template($request, $request->integer('from'), array_column($owningTopics, 'id')),
+            // with the same details, a week later (or as many weeks as it takes to be ahead). A saved
+            // template opens it with ?template=<id>: its details, and the dates left to pick.
+            'template' => $request->integer('template') > 0
+                ? $this->savedTemplate($request, $request->integer('template'), array_column($owningTopics, 'id'))
+                : $this->template($request, $request->integer('from'), array_column($owningTopics, 'id')),
+            'templates' => EventTemplate::query()->where('user_id', $request->user()->id)->orderBy('name')->get(['id', 'name'])
+                ->map(fn (EventTemplate $template) => ['id' => $template->id, 'name' => $template->name])->all(),
             'tags' => TopicTag::query()
                 ->pickable()
                 ->orderBy('name')
                 ->get(['id', 'name', 'category']),
             'hasActiveSemester' => Semester::where('status', 'active')->exists(),
         ]);
+    }
+
+    /**
+     * A saved template of the person's own (Sprint 5, U8): its details, no dates, and how long the
+     * event and its points last, which the form uses once the organiser picks the start.
+     *
+     * @param  list<int>  $allowedTopics
+     * @return array<string, mixed>|null
+     */
+    private function savedTemplate(Request $request, int $id, array $allowedTopics): ?array
+    {
+        $template = EventTemplate::query()->where('user_id', $request->user()->id)->find($id);
+
+        if ($template === null) {
+            return null;
+        }
+
+        $fields = $template->fields ?? [];
+        $owning = in_array($fields['owning_topic_id'] ?? null, $allowedTopics, true) ? $fields['owning_topic_id'] : null;
+
+        return [
+            ...collect($fields)->only(EventTemplate::FIELDS)->all(),
+            'from_template' => $template->name,
+            'owning_topic_id' => $owning,
+            'audience_topic_id' => $owning !== null ? ($fields['audience_topic_id'] ?? null) : null,
+            'duration_minutes' => $fields['duration_minutes'] ?? null,
+            'points_days' => $fields['points_days'] ?? null,
+        ];
     }
 
     /**

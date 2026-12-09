@@ -62,6 +62,8 @@ class HardCodedTextTest extends TestCase
     private const NOT_INTERFACE_TEXT = [
         // The heading of the column the area import reads: the file format, not a text on a screen.
         'app/Jobs/ImportTopicStudentsJob.php' => ['Neptun Code'],
+        // A property of the iCalendar file format (RFC 5545), read by calendar apps (Sprint 5, U17).
+        'app/Services/CalendarFile.php' => ['REFRESH-INTERVAL;VALUE=DURATION:PT4H'],
         // The font family of the admin panel.
         'app/Providers/Filament/AdminPanelProvider.php' => ['Instrument Sans'],
         // SQL, and a line for the log: they are for developers.

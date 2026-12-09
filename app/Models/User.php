@@ -39,7 +39,7 @@ use Spatie\Permission\Traits\HasRoles;
     'activation_token',
     'activation_token_expires_at',
 ])]
-#[Hidden(['password', 'remember_token', 'activation_token'])]
+#[Hidden(['password', 'remember_token', 'activation_token', 'calendar_token'])]
 class User extends Authenticatable implements FilamentUser, HasLocalePreference
 {
     /** @use HasFactory<UserFactory> */

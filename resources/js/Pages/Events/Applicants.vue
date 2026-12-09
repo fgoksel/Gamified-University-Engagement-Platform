@@ -1,7 +1,8 @@
 <script setup>
 import { computed, ref } from "vue";
-import { Link, router } from "@inertiajs/vue3";
-import { ArrowLeft, Trash2 } from "@lucide/vue";
+import { Link, router, useForm } from "@inertiajs/vue3";
+import { ArrowLeft, Check, Download, Mail, Trash2, Users } from "@lucide/vue";
+import EmptyState from "../../Components/EmptyState.vue";
 import Modal from "../../Components/Topics/Modal.vue";
 import Btn from "../../Components/Topics/Btn.vue";
 import Trans from "../../Components/Trans.vue";
@@ -86,6 +87,29 @@ function onSave() {
     } else {
         save(false);
     }
+}
+
+// Sprint 5 (U19): one e-mail to every accepted student, for example a change of room.
+const accepted = computed(() =>
+    props.applicants.filter((a) => a.status === "accepted"),
+);
+const emailing = ref(false);
+const emailForm = useForm({ subject: "", message: "" });
+
+function sendEmail() {
+    emailForm.post(`/events/${props.event.id}/applicants/email`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            emailing.value = false;
+            emailForm.reset();
+        },
+    });
+}
+
+// After the start, whether each accepted student checked in (their points were given).
+function checkedIn(applicant) {
+    if (applicant.status !== "accepted") return null;
+    return applicant.is_credited;
 }
 
 function confirmReject() {
@@ -179,6 +203,28 @@ function formatDateTime(iso) {
             </div>
         </div>
 
+        <div
+            class="flex flex-wrap items-center gap-2"
+            data-test="applicant-tools"
+        >
+            <a
+                :href="`/events/${event.id}/applicants/export`"
+                class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                data-test="export"
+            >
+                <Download class="size-4" aria-hidden="true" />
+                {{ $t("events.applicants.download_list") }}
+            </a>
+            <Btn
+                v-if="accepted.length"
+                data-test="email-accepted"
+                @click="emailing = true"
+            >
+                <Mail class="size-4" aria-hidden="true" />
+                {{ $tc("events.applicants.email_accepted", accepted.length) }}
+            </Btn>
+        </div>
+
         <div v-if="isSelection" class="flex flex-wrap items-center gap-3">
             <label class="text-sm text-fg-muted" for="applicant-filter">{{
                 $t("events.applicants.filter")
@@ -210,16 +256,24 @@ function formatDateTime(iso) {
             </Btn>
         </div>
 
-        <div
+        <EmptyState
             v-if="rows.length === 0"
-            class="rounded-card border border-line bg-surface p-8 text-center text-sm text-fg-muted"
+            :icon="Users"
+            :title="$t('events.applicants.no_applicants_to_show')"
         >
-            {{ $t("events.applicants.no_applicants_to_show") }}
-        </div>
+            {{ $t("empty.applicants_text") }}
+            <template #action>
+                <Link
+                    :href="`/events/${event.id}`"
+                    class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >{{ $t("empty.open_the_event") }}</Link
+                >
+            </template>
+        </EmptyState>
 
         <div
             v-else
-            class="overflow-x-auto rounded-card border border-line bg-surface"
+            class="hidden overflow-x-auto rounded-card border border-line bg-surface sm:block"
         >
             <table class="w-full text-left text-sm">
                 <thead class="bg-surface-muted text-xs text-fg-muted uppercase">
@@ -240,6 +294,9 @@ function formatDateTime(iso) {
                         </th>
                         <th class="px-3 py-2">
                             {{ $t("events.applicants.status") }}
+                        </th>
+                        <th v-if="event.started" class="px-3 py-2">
+                            {{ $t("events.applicants.checked_in") }}
                         </th>
                         <th v-if="isSelection" class="px-3 py-2 text-right">
                             {{ $t("events.applicants.actions") }}
@@ -334,6 +391,28 @@ function formatDateTime(iso) {
                                       : statusLabel[a.status]
                             }}
                         </td>
+                        <td v-if="event.started" class="px-3 py-2">
+                            <span
+                                v-if="checkedIn(a) === true"
+                                class="inline-flex items-center gap-1 text-success-fg"
+                            >
+                                <Check class="size-4" aria-hidden="true" />
+                                {{ $t("events.applicants.checked_in_yes") }}
+                            </span>
+                            <span
+                                v-else-if="checkedIn(a) === false"
+                                class="text-fg-muted"
+                                >{{
+                                    $t("events.applicants.checked_in_no")
+                                }}</span
+                            >
+                            <span
+                                v-else
+                                class="text-fg-muted"
+                                aria-hidden="true"
+                                >—</span
+                            >
+                        </td>
                         <td v-if="isSelection" class="px-3 py-2 text-right">
                             <button
                                 v-if="
@@ -360,6 +439,177 @@ function formatDateTime(iso) {
                 </tbody>
             </table>
         </div>
+
+        <!-- On a phone: one card per applicant instead of a cramped table (Sprint 5, U19) -->
+        <ul
+            v-if="rows.length"
+            class="space-y-3 sm:hidden"
+            data-test="applicant-cards"
+        >
+            <li
+                v-for="a in rows"
+                :key="a.id"
+                class="rounded-card border border-line bg-surface p-4"
+            >
+                <div class="flex items-start gap-3">
+                    <input
+                        v-if="isSelection"
+                        type="checkbox"
+                        class="mt-1 size-5 shrink-0"
+                        :checked="ticked.has(a.id)"
+                        :disabled="
+                            a.is_credited ||
+                            !['pending', 'accepted', 'waitlisted'].includes(
+                                a.status,
+                            )
+                        "
+                        :aria-label="
+                            $t('events.applicants.select_student', {
+                                name: a.student.name,
+                            })
+                        "
+                        @change="toggle(a)"
+                    />
+                    <div class="min-w-0 flex-1">
+                        <p class="font-medium text-fg">{{ a.student.name }}</p>
+                        <p class="text-xs text-fg-muted">
+                            {{ a.student.neptun_code }} ·
+                            {{ formatDateTime(a.applied_at) }}
+                        </p>
+                        <p
+                            class="mt-2 flex flex-wrap items-center gap-2 text-sm"
+                        >
+                            <span class="font-medium text-fg">{{
+                                isSelection && ticked.has(a.id)
+                                    ? $t("events.applicants.selected")
+                                    : statusLabel[a.status]
+                            }}</span>
+                            <span
+                                class="rounded-full bg-info-soft px-2 py-0.5 text-xs font-semibold text-info-fg"
+                                >{{
+                                    $t("events.applicants.points_total", {
+                                        points: a.points.total,
+                                    })
+                                }}</span
+                            >
+                            <span
+                                v-if="event.started && checkedIn(a) === true"
+                                class="inline-flex items-center gap-1 text-success-fg"
+                            >
+                                <Check class="size-4" aria-hidden="true" />
+                                {{ $t("events.applicants.checked_in_yes") }}
+                            </span>
+                            <span
+                                v-else-if="
+                                    event.started && checkedIn(a) === false
+                                "
+                                class="text-fg-muted"
+                                >{{
+                                    $t("events.applicants.checked_in_no")
+                                }}</span
+                            >
+                        </p>
+                    </div>
+                    <button
+                        v-if="
+                            isSelection &&
+                            !a.is_credited &&
+                            ['pending', 'accepted', 'waitlisted'].includes(
+                                a.status,
+                            )
+                        "
+                        type="button"
+                        class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control text-danger-fg hover:bg-danger-soft"
+                        :aria-label="
+                            $t('events.applicants.remove_named', {
+                                name: a.student.name,
+                            })
+                        "
+                        @click="rejecting = a"
+                    >
+                        <Trash2 class="size-4" aria-hidden="true" />
+                    </button>
+                </div>
+            </li>
+        </ul>
+
+        <Modal
+            v-if="emailing"
+            :title="$tc('events.applicants.email_accepted', accepted.length)"
+            :busy="emailForm.processing"
+            @close="emailing = false"
+        >
+            <form
+                id="applicant-email"
+                class="space-y-4"
+                novalidate
+                @submit.prevent="sendEmail"
+            >
+                <p class="text-sm text-fg-muted">
+                    {{ $t("events.applicants.email_help") }}
+                </p>
+                <div>
+                    <label
+                        for="applicant-email-subject"
+                        class="block text-sm font-medium text-fg"
+                        >{{ $t("events.applicants.email_subject") }}</label
+                    >
+                    <input
+                        id="applicant-email-subject"
+                        v-model="emailForm.subject"
+                        type="text"
+                        maxlength="150"
+                        required
+                        :aria-invalid="
+                            emailForm.errors.subject ? 'true' : undefined
+                        "
+                        class="mt-1.5 block min-h-11 w-full rounded-control border border-line bg-surface px-3 py-2 text-fg"
+                    />
+                    <p
+                        v-if="emailForm.errors.subject"
+                        class="mt-1.5 text-sm text-danger-fg"
+                    >
+                        {{ emailForm.errors.subject }}
+                    </p>
+                </div>
+                <div>
+                    <label
+                        for="applicant-email-message"
+                        class="block text-sm font-medium text-fg"
+                        >{{ $t("events.applicants.email_message") }}</label
+                    >
+                    <textarea
+                        id="applicant-email-message"
+                        v-model="emailForm.message"
+                        rows="6"
+                        maxlength="5000"
+                        required
+                        :aria-invalid="
+                            emailForm.errors.message ? 'true' : undefined
+                        "
+                        class="mt-1.5 block w-full rounded-control border border-line bg-surface px-3 py-2 text-fg"
+                    />
+                    <p
+                        v-if="emailForm.errors.message"
+                        class="mt-1.5 text-sm text-danger-fg"
+                    >
+                        {{ emailForm.errors.message }}
+                    </p>
+                </div>
+            </form>
+            <template #footer>
+                <Btn variant="quiet" @click="emailing = false">{{
+                    $t("common.cancel")
+                }}</Btn>
+                <Btn
+                    variant="primary"
+                    type="submit"
+                    form="applicant-email"
+                    :loading="emailForm.processing"
+                    >{{ $t("events.applicants.email_send") }}</Btn
+                >
+            </template>
+        </Modal>
 
         <Modal
             v-if="showOverflow"

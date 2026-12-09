@@ -19,6 +19,7 @@ use App\Http\Controllers\EventPointsImportController;
 use App\Http\Controllers\EventQrCodeController;
 use App\Http\Controllers\EventQrController;
 use App\Http\Controllers\EventStatusController;
+use App\Http\Controllers\EventTemplateController;
 use App\Http\Controllers\FirstStepsController;
 use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\LocaleController;
@@ -67,6 +68,13 @@ Route::get('/hall/leaderboards', [AreaLeaderboardController::class, 'hall'])
 Route::get('/hall', [AreaLeaderboardController::class, 'hallScreen'])
     ->middleware('throttle:60,1')
     ->name('hall');
+
+// Sprint 5 (U17): a person's calendar feed. No login, so a calendar app can read it; the secret
+// link is the key, and Profile makes a new one or turns it off.
+Route::get('/calendar/{token}.ics', [EventCalendarController::class, 'feed'])
+    ->where('token', '[A-Za-z0-9]+')
+    ->middleware('throttle:60,1')
+    ->name('calendar.feed');
 
 // Sprint 5 (U10): English or Hungarian, for guests (the login page) and signed-in people alike.
 Route::put('/locale', [LocaleController::class, 'update'])
@@ -137,6 +145,13 @@ Route::middleware('auth')->group(function () {
             Route::post('/events/{event}/applicants/{application}/reject', [ApplicantController::class, 'reject'])
                 ->middleware('permission:applications.manage')
                 ->name('events.applicants.reject');
+            // Sprint 5 (U19): the list as a CSV file, and one e-mail to every accepted student.
+            Route::get('/events/{event}/applicants/export', [ApplicantController::class, 'export'])
+                ->middleware('permission:applications.manage')
+                ->name('events.applicants.export');
+            Route::post('/events/{event}/applicants/email', [ApplicantController::class, 'email'])
+                ->middleware(['permission:applications.manage', 'throttle:20,1'])
+                ->name('events.applicants.email');
 
             // Organizer: QR Passport scanner and attendance crediting (Task #43, UC-1.7)
             Route::get('/events/{event}/scan', [EventCreditController::class, 'showScan'])
@@ -160,6 +175,11 @@ Route::middleware('auth')->group(function () {
                 ->name('events.create');
             Route::post('/events', [EventController::class, 'store'])
                 ->name('events.store');
+
+            // Sprint 5 (U8): an organiser's own event templates ("Save as template" on the form).
+            Route::post('/event-templates', [EventTemplateController::class, 'store'])->name('event-templates.store');
+            Route::delete('/event-templates/{template}', [EventTemplateController::class, 'destroy'])
+                ->whereNumber('template')->name('event-templates.destroy');
 
             // Making, drawing and revoking event QR codes (Tasks #45, #46). EventPolicy::manageQr checks the
             // qr_codes.manage capability at the owning topic.
@@ -255,6 +275,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
             Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
             Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
+            // Sprint 5 (U17): make a new calendar feed link, or turn the feed off.
+            Route::post('/profile/calendar-feed', [EventCalendarController::class, 'renew'])->name('profile.calendar.renew');
+            Route::delete('/profile/calendar-feed', [EventCalendarController::class, 'disable'])->name('profile.calendar.disable');
         });
 
         // Topics: the explorer, reusable roles and role assignments. Open to every

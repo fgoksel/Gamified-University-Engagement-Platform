@@ -7,6 +7,7 @@ use App\Notifications\AddedToAreaNotification;
 use App\Notifications\EventApplicationDecisionNotification;
 use App\Notifications\EventModeratedNotification;
 use App\Notifications\EventStatusChangedNotification;
+use App\Notifications\MessageFromOrganiserNotification;
 use App\Notifications\PointsCreditedNotification;
 use Illuminate\Notifications\DatabaseNotification;
 
@@ -152,6 +153,15 @@ class NotificationFeed
                     : __('notifications.feed.points.body', ['event' => $eventTitle]),
                 // Linked only while the student may open the event: a surprise event can stay hidden from them.
                 $event !== null && $notification->notifiable?->can('view', $event) ? "/events/{$event->id}" : null,
+            ];
+        }
+
+        // A message the organiser e-mailed to the accepted students (Sprint 5, U19).
+        if ($notification->type === MessageFromOrganiserNotification::class) {
+            return [
+                __('notifications.feed.organiser_message.title', ['event' => $data['event_title'] ?? '', 'subject' => $data['subject'] ?? '']),
+                (string) ($data['message'] ?? ''),
+                isset($data['event_id']) ? "/events/{$data['event_id']}" : null,
             ];
         }
 

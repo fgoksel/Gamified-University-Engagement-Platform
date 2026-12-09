@@ -2,13 +2,14 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
 import { router, useForm } from "@inertiajs/vue3";
 import TextField from "../TextField.vue";
+import CatalogEventCard from "./CatalogEventCard.vue";
 import EventTimeline from "./EventTimeline.vue";
 import {
     categoryDot,
     categoryLabel,
     categoryOptions,
 } from "../../categoryColors.js";
-import { t, tc } from "../../i18n.js";
+import { dateLocale, t, tc } from "../../i18n.js";
 
 // The Event Form (Task #38). Used by Events/Create and by the edit page (Task #68):
 // pass "event" to fill it, and "url" / "method" to say where it saves. When editing,
@@ -108,8 +109,9 @@ function deadlineTyped() {
 // Sprint 5 (U8): more pre-filled dates on a new event, each until the organiser types their own.
 // The end is 90 minutes after the start, and points can be given until 14 days after the end.
 // The values are the form's own "YYYY-MM-DDTHH:mm" strings in local time.
-const END_AFTER_MINUTES = 90;
-const POINTS_AFTER_DAYS = 14;
+// A saved template brings its own lengths of time (Sprint 5, U8).
+const END_AFTER_MINUTES = props.template?.duration_minutes ?? 90;
+const POINTS_AFTER_DAYS = props.template?.points_days ?? 14;
 
 function shifted(value, minutes) {
     const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value ?? "");
@@ -120,8 +122,9 @@ function shifted(value, minutes) {
     return `${moved.getFullYear()}-${pad(moved.getMonth() + 1)}-${pad(moved.getDate())}T${pad(moved.getHours())}:${pad(moved.getMinutes())}`;
 }
 
-const endFollowsStart = ref(!source && !form.event_ends_at);
-const pointsFollowEnd = ref(!source && !form.completion_deadline);
+// A new event, also one from a saved template, which has no dates; a duplicate brings its own.
+const endFollowsStart = ref(!props.event && !form.event_ends_at);
+const pointsFollowEnd = ref(!props.event && !form.completion_deadline);
 watch(
     () => form.event_starts_at,
     (starts) => {
@@ -200,6 +203,107 @@ watch(
         }
     },
 );
+
+// What students will see (Sprint 5, U8): the event's card in "All events", drawn from the form
+// as the organiser types. A preview only: the title is not a link and nothing is saved.
+const previewDate = computed(() => {
+    const ms = Date.parse(form.event_starts_at);
+    if (Number.isNaN(ms)) return null;
+    return new Date(ms);
+});
+const timeFormat = new Intl.DateTimeFormat(dateLocale, {
+    hour: "2-digit",
+    minute: "2-digit",
+});
+const startFormat = new Intl.DateTimeFormat(dateLocale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+});
+const preview = computed(() => {
+    const starts = previewDate.value;
+    const ends = Date.parse(form.event_ends_at);
+    const closes = Date.parse(form.application_deadline);
+    const capacity = Number(form.capacity) || 0;
+    return {
+        id: 0,
+        title: form.title.trim() || t("events.form.preview_title"),
+        location: form.location.trim() || null,
+        category: form.category || null,
+        tag: selectedTag.value?.name ?? null,
+        points: Number(form.points_value) || 0,
+        qr_enabled: !form.is_hidden && form.qr_enabled,
+        is_surprise: form.is_hidden,
+        is_open: true,
+        application_type: form.application_type,
+        capacity,
+        places_left: capacity,
+        my_status: null,
+        date: starts
+            ? {
+                  month: starts.toLocaleString(dateLocale, { month: "short" }),
+                  day: starts.getDate(),
+                  weekday: starts.toLocaleString(dateLocale, {
+                      weekday: "short",
+                  }),
+              }
+            : { month: "", day: "?", weekday: "" },
+        starts: starts ? startFormat.format(starts) : "…",
+        ends: Number.isNaN(ends) ? "…" : timeFormat.format(new Date(ends)),
+        applications_close: Number.isNaN(closes)
+            ? ""
+            : startFormat.format(new Date(closes)),
+    };
+});
+
+// "Save as template" (Sprint 5, U8): the details and how long things last, never the dates.
+const naming = ref(false);
+const templateName = ref("");
+const savingTemplate = ref(false);
+const templateError = ref("");
+
+function startTemplate() {
+    naming.value = true;
+    templateName.value = form.title.trim();
+    templateError.value = "";
+}
+
+function saveTemplate() {
+    savingTemplate.value = true;
+    templateError.value = "";
+    router.post(
+        "/event-templates",
+        {
+            template_name: templateName.value,
+            title: form.title,
+            description: form.description,
+            location: form.location,
+            topic_tag_id: form.topic_tag_id || null,
+            category: form.category || null,
+            owning_topic_id: form.owning_topic_id || null,
+            audience_topic_id: form.audience_topic_id || null,
+            capacity: form.capacity || null,
+            application_type: form.application_type,
+            points_value: form.points_value || null,
+            is_hidden: form.is_hidden,
+            qr_enabled: form.qr_enabled,
+            event_starts_at: form.event_starts_at || null,
+            event_ends_at: form.event_ends_at || null,
+            completion_deadline: form.completion_deadline || null,
+        },
+        {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => (naming.value = false),
+            onError: (errors) => {
+                templateError.value = Object.values(errors)[0] ?? "";
+            },
+            onFinish: () => (savingTemplate.value = false),
+        },
+    );
+}
 
 let saving = false;
 
@@ -839,6 +943,85 @@ const selectClass = (field) => [
                 </span>
             </label>
         </fieldset>
+
+        <!-- What students will see (Sprint 5, U8) -->
+        <section
+            v-if="!readonly"
+            class="space-y-2"
+            aria-labelledby="event-preview-title"
+            data-test="event-preview"
+        >
+            <h2 id="event-preview-title" class="text-sm font-semibold text-fg">
+                {{ $t("events.form.preview_heading") }}
+            </h2>
+            <p class="text-sm text-fg-muted">
+                {{ $t("events.form.preview_help") }}
+            </p>
+            <div inert>
+                <CatalogEventCard :event="preview" preview />
+            </div>
+        </section>
+
+        <!-- Save the details for the next one (Sprint 5, U8) -->
+        <div v-if="!readonly" class="rounded-control border border-line p-4">
+            <div
+                v-if="naming"
+                class="flex flex-wrap items-end gap-3"
+                data-test="template-name"
+            >
+                <div class="min-w-0 flex-1">
+                    <label
+                        :for="`${id}-template-name`"
+                        class="block text-sm font-medium text-fg"
+                        >{{ $t("events.templates.name") }}</label
+                    >
+                    <input
+                        :id="`${id}-template-name`"
+                        v-model="templateName"
+                        type="text"
+                        maxlength="100"
+                        :aria-invalid="templateError ? 'true' : undefined"
+                        class="mt-1.5 block min-h-11 w-full rounded-control border border-line bg-surface px-3 py-2 text-fg"
+                        @keydown.enter.prevent="saveTemplate"
+                    />
+                </div>
+                <button
+                    type="button"
+                    :disabled="savingTemplate"
+                    class="inline-flex min-h-11 items-center justify-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted"
+                    @click="saveTemplate"
+                >
+                    {{ $t("events.templates.save") }}
+                </button>
+                <button
+                    type="button"
+                    class="inline-flex min-h-11 items-center justify-center px-3 text-sm text-fg-muted hover:text-fg"
+                    @click="naming = false"
+                >
+                    {{ $t("common.cancel") }}
+                </button>
+                <p
+                    v-if="templateError"
+                    class="w-full text-sm text-danger-fg"
+                    role="alert"
+                >
+                    {{ templateError }}
+                </p>
+            </div>
+            <div v-else class="flex flex-wrap items-center gap-3">
+                <p class="min-w-0 flex-1 text-sm text-fg-muted">
+                    {{ $t("events.templates.help") }}
+                </p>
+                <button
+                    type="button"
+                    class="inline-flex min-h-11 items-center justify-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted"
+                    data-test="save-as-template"
+                    @click="startTemplate"
+                >
+                    {{ $t("events.templates.save_as_template") }}
+                </button>
+            </div>
+        </div>
 
         <!-- Actions -->
         <p v-if="form.errors.event" class="text-sm text-danger-fg" role="alert">

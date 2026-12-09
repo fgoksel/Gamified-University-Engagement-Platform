@@ -28,6 +28,17 @@ function open(notification) {
         {},
         {
             preserveScroll: true,
+            // Sprint 5 (U11): read at once, before the server answers.
+            optimistic: (pageProps) => ({
+                notifications: {
+                    ...pageProps.notifications,
+                    data: pageProps.notifications.data.map((item) =>
+                        item.id === notification.id
+                            ? { ...item, read: true }
+                            : item,
+                    ),
+                },
+            }),
             onSuccess: () =>
                 notification.link && router.visit(notification.link),
         },
@@ -35,7 +46,22 @@ function open(notification) {
 }
 
 function markAllRead() {
-    router.post("/notifications/read-all", {}, { preserveScroll: true });
+    router.post(
+        "/notifications/read-all",
+        {},
+        {
+            preserveScroll: true,
+            optimistic: (pageProps) => ({
+                notifications: {
+                    ...pageProps.notifications,
+                    data: pageProps.notifications.data.map((item) => ({
+                        ...item,
+                        read: true,
+                    })),
+                },
+            }),
+        },
+    );
 }
 </script>
 
@@ -58,6 +84,13 @@ function markAllRead() {
             :title="$t('notifications.empty.title')"
         >
             {{ $t("notifications.empty.description") }}
+            <template #action>
+                <Link
+                    href="/events"
+                    class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >{{ $t("empty.browse_events") }}</Link
+                >
+            </template>
         </EmptyState>
 
         <ul
