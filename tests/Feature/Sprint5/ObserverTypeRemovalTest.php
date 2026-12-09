@@ -23,9 +23,10 @@ class ObserverTypeRemovalTest extends TestCase
         return require database_path('migrations/2026_12_03_100000_remove_the_observer_account_type.php');
     }
 
-    public function test_the_account_types_are_admin_teacher_and_student(): void
+    public function test_the_only_account_type_left_is_the_system_admin_flag(): void
     {
-        $this->assertSame(['admin', 'teacher', 'student'], array_map(fn (UserRole $type) => $type->value, UserRole::cases()));
+        // Task #171 removed the teacher and student account types after the observer (Task #168).
+        $this->assertSame(['admin'], array_map(fn (UserRole $type) => $type->value, UserRole::cases()));
 
         $this->seed(RolePermissionSeeder::class);
 

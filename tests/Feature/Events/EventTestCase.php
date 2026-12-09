@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\RoleDefinition;
@@ -55,16 +54,22 @@ abstract class EventTestCase extends TopicTestCase
      */
     protected function staff(array $capabilities, ?Topic $at = null, ?string $name = null): User
     {
-        $user = $this->makeUser(UserRole::Teacher, $name);
+        $user = $this->makeUser($name);
         $this->assign($user, $this->role('Staff '.uniqid(), [Capability::View, Capability::EventsView, ...$capabilities]), $at ?? $this->course);
 
         return $user;
     }
 
+    /**
+     * A student: a person who earns points (Task #171). They hold Earn points on the top area and
+     * nothing else, so they see nothing through it, as the student account type gave before; each
+     * test gives the roles that let them see and apply.
+     */
     protected function student(?string $name = null, ?string $neptun = null): User
     {
-        $student = $this->makeUser(UserRole::Student, $name);
+        $student = $this->makeUser($name);
         $student->forceFill(['neptun_code' => $neptun ?? strtoupper(substr(md5(uniqid()), 0, 6))])->save();
+        $this->earnPoints($student, $this->university);
 
         return $student;
     }
@@ -72,7 +77,7 @@ abstract class EventTestCase extends TopicTestCase
     protected function studentRole(): RoleDefinition
     {
         return RoleDefinition::query()->where('name', 'Event student')->first()
-            ?? $this->role('Event student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+            ?? $this->role('Event student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
     }
 
     protected function accepted(User $student, ?Event $event = null, string $status = EventApplication::ACCEPTED): EventApplication

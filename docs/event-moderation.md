@@ -4,7 +4,7 @@ The system admin can find any event in the system and put it on hold, cancel it,
 
 ## Find an event
 
-The table lists every event, whoever runs it and in whatever status, the latest start first. Search by **title**, **area** or **organizer**, or filter by status. A removed event stays in the list, with its reason and who removed it and when.
+The table lists every event, whoever runs it and in whatever status, the latest start first. Search by **title**, **area** or **organizer**, or filter by status, by **when it starts** (from, until) and by whether it **gave points** (Task #178). A removed event stays in the list, with its reason and who removed it and when.
 
 ## What the admin can do
 
@@ -13,6 +13,7 @@ The actions are in the menu at the end of each row (the three dots). Every actio
 | Action | Offered for | What happens |
 | --- | --- | --- |
 | Open in the app | every event that is not removed | The event's own page in the app, where the system admin sees every event (Tasks #165, #169). |
+| Points history | events with any points | Every award and every take-back, oldest first: who (with the Neptun code), how many points, how they were given (passport scanned, live check-in code, printed slip, imported list, ...), by whom, and the reason of a take-back (Task #178, `App\Services\EventPointsHistory`). Nothing changes. |
 | Take back points | events that still give points | One student loses the points of one award; see below. |
 | Put on hold | published events | The event is frozen and students no longer see it. Applications are kept. |
 | Cancel event | drafts, published events, events on hold | The event will not take place. The points it already gave stay. |

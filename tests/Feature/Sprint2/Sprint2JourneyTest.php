@@ -3,7 +3,6 @@
 namespace Tests\Feature\Sprint2;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\PointTransaction;
@@ -67,12 +66,12 @@ class Sprint2JourneyTest extends TopicTestCase
             Capability::View, Capability::EventsView, Capability::EventsCreate, Capability::EventsManage,
             Capability::ApplicationsManage, Capability::PointsCredit, Capability::QrCodesManage,
         ]);
-        $this->ivan = $this->makeUser(UserRole::Teacher, 'Ivan Informatics');
-        $this->sara = $this->makeUser(UserRole::Teacher, 'Sara Sport');
+        $this->ivan = $this->makeUser('Ivan Informatics');
+        $this->sara = $this->makeUser('Sara Sport');
         $this->assign($this->ivan, $organiser, $this->informatics);
         $this->assign($this->sara, $organiser, $this->sport);
 
-        $student = $this->role('Event student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $student = $this->role('Event student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
         foreach (['Anna' => $this->databases, 'Bence' => $this->databases, 'Csilla' => $this->databases, 'Dani' => $this->databases, 'Erik' => $this->athletics] as $name => $topic) {
             $this->students[$name] = $this->enrol($name, $student, $topic);
         }
@@ -88,7 +87,7 @@ class Sprint2JourneyTest extends TopicTestCase
 
     private function enrol(string $name, RoleDefinition $role, Topic $topic): User
     {
-        $student = $this->makeUser(UserRole::Student, $name);
+        $student = $this->makeUser($name);
         $student->forceFill(['neptun_code' => strtoupper(substr($name, 0, 3)).'123'])->save();
         $this->assign($student, $role, $topic);
 
@@ -401,7 +400,7 @@ class Sprint2JourneyTest extends TopicTestCase
 
     public function test_archiving_a_branch_freezes_its_events_until_it_is_restored(): void
     {
-        $lead = $this->makeUser(UserRole::Teacher, 'Branch lead');
+        $lead = $this->makeUser('Branch lead');
         $this->assign($lead, $this->branchLead(), $this->informatics);
         $event = $this->publish($this->ivan, $this->databases, ['capacity' => 5]);
         $this->apply('Anna', $event);

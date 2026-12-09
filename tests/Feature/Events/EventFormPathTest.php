@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\Semester;
 use App\Models\Topic;
@@ -39,7 +38,7 @@ class EventFormPathTest extends TopicTestCase
         $this->faculty = $this->topic('Faculty of Informatics', $this->university);
         $this->course = $this->topic('Databases', $this->faculty);
 
-        $this->teacher = $this->makeUser(UserRole::Teacher, 'Teacher One');
+        $this->teacher = $this->makeUser('Teacher One');
         $this->assign($this->teacher, $this->role('Teacher', [Capability::View, Capability::EventsView, Capability::EventsCreate, Capability::EventsManage]), $this->course);
 
         Semester::create(['name' => '2026/27 autumn', 'starts_at' => now()->subMonth()->toDateString(), 'ends_at' => now()->addMonths(3)->toDateString(), 'status' => 'active']);
@@ -51,7 +50,7 @@ class EventFormPathTest extends TopicTestCase
         $role = $this->role('Student '.uniqid(), $capabilities);
 
         foreach (range(1, $count) as $i) {
-            $this->assign($this->makeUser(UserRole::Student), $role, $at);
+            $this->assign($this->earnPoints($this->makeUser()), $role, $at);
         }
     }
 
@@ -85,11 +84,11 @@ class EventFormPathTest extends TopicTestCase
         // A role without "View events"
         $this->students(1, $this->course, [Capability::View]);
         // A teacher with "View events" is not a student
-        $this->assign($this->makeUser(UserRole::Teacher), $this->role('Helper', [Capability::View, Capability::EventsView]), $this->course);
+        $this->assign($this->makeUser(), $this->role('Helper', [Capability::View, Capability::EventsView]), $this->course);
         // An inactive student
-        $this->assign($this->makeUser(UserRole::Student, status: 'inactive'), $this->role('Former', [Capability::View, Capability::EventsView]), $this->course);
+        $this->assign($this->makeUser(status: 'inactive'), $this->role('Former', [Capability::View, Capability::EventsView]), $this->course);
         // A student with two roles on the same topic counts once
-        $twice = $this->makeUser(UserRole::Student);
+        $twice = $this->earnPoints($this->makeUser());
         $this->assign($twice, $this->role('A', [Capability::View, Capability::EventsView]), $this->course);
         $this->assign($twice, $this->role('B', [Capability::View, Capability::EventsView, Capability::EventsApply]), $this->course);
 

@@ -69,3 +69,17 @@ its ledger rows always agree.
 `php artisan migrate:rollback` restores the four fixed values, but only while nothing has a
 category added later and every event and ledger row still has one. Otherwise it stops with a
 message and changes nothing.
+
+## Tags on the same page (Task #175)
+
+"Accounts, roles and admins" (11 November) moved the tags next to the categories: the page is
+**Categories and tags** (`/categories`), for the same people (`CategoryPolicy`: the system admin and the
+area admin of the top area). The admin panel's *Topic tags* and *Tag requests* pages are gone.
+
+- **Tags**: add one (name, category in use, optional description), rename it or move it to another
+  category, **retire** it (offered for no new event; events that have it keep it) and **bring it back**
+  (`App\Services\TagEditor`, `TagController`). A tag name is used once.
+- **Tag requests**: an organiser asks for a tag from *Organized by me* ("Ask for a tag"). The requests
+  that wait show at the top of the page, oldest first. *Approve* makes the tag and tells the organiser;
+  *Reject* takes an optional reason, which the organiser is told (`TopicTagRequestService`). A request is
+  decided once, and a name that is already a tag cannot be approved.

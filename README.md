@@ -106,23 +106,17 @@ is deferred are in [docs/topic-tree.md](docs/topic-tree.md).
   tables stay untouched). See "Migration and compatibility" in the document above before upgrading a database that matters,
   and take a backup first.
 
-## Course and lab enrolment imports
+## Bringing people into an area
 
-In **Faculties → Courses → Import Enrolments**, select the course area or an active
-descendant (such as Lab Group B) as the **Import destination**. Upload a CSV containing
-only that group's students, with `Neptun Code,Course Code,Course Name` columns.
-The source course filters the CSV rows; choosing a lab does not change the course's area link.
+People are added on each area's **Access** tab in the app (Tasks #104, #173, #176), by anyone with
+*Invite and import people* there:
 
-Students receive membership at the destination and only the additional ancestor/descendant
-nodes explicitly ticked. Selecting a lab does not automatically add its parent course or
-sibling labs. Changing the destination clears the optional selections. Reimporting preserves
-existing memberships and does not duplicate active assignments.
-
-The enrolment API accepts `course_id` with `target_topic_id` for this targeted import.
-The target must be the linked course area or an active descendant. Existing bulk imports
-without those fields continue to use each CSV course's linked area. Target-only requests
-retain their existing exact-linked-course filtering. Queued jobs revalidate the destination
-when processing starts, so a moved or archived lab is refused with an import-failure notification.
+- **Invite a person**: one person, with a role on the area (and ticked areas above).
+- **Import a file**: a CSV with a `Neptun Code` column, and the role to give. With `Full Name` and `Email`
+  too, a code without an account gets an invited account and one setup e-mail. With a `Course Code`
+  column, each row goes to the area below that has this code, so the Neptun course export of a whole
+  faculty fits in one file (it replaces the admin panel's old *Faculties → Courses → Import Enrolments*,
+  retired in Task #173). People who already have an account get the role and a message in the app.
 
 ## Production: HTTPS and security headers
 

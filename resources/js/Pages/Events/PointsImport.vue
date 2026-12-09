@@ -24,6 +24,9 @@ const props = defineProps({
 });
 
 const id = useId();
+// Sprint 5 (U18): codes pasted from an e-mail or a chat, or a file, with the same check step.
+const mode = ref("paste");
+const codes = ref("");
 const fileInput = ref(null);
 const file = ref(null);
 const error = ref(null);
@@ -69,15 +72,36 @@ function chooseFile(event) {
     result.value = null;
 }
 
+const pastedCount = computed(
+    () => codes.value.split(/[\s,;]+/).filter((code) => code !== "").length,
+);
+const ready = computed(() =>
+    mode.value === "paste" ? pastedCount.value > 0 : file.value !== null,
+);
+
+function chooseMode(value) {
+    mode.value = value;
+    error.value = null;
+    preview.value = null;
+    result.value = null;
+}
+
 function withFile() {
     const form = new FormData();
-    form.append("file", file.value);
+    if (mode.value === "paste") {
+        form.append("codes", codes.value);
+    } else {
+        form.append("file", file.value);
+    }
     return form;
 }
 
 async function check() {
-    if (!file.value) {
-        error.value = t("events.import.choose_a_file");
+    if (!ready.value) {
+        error.value =
+            mode.value === "paste"
+                ? t("events.import.paste_at_least_one")
+                : t("events.import.choose_a_file");
         return;
     }
 
@@ -122,13 +146,19 @@ async function give() {
 
 function startOver() {
     file.value = null;
+    codes.value = "";
     preview.value = null;
     result.value = null;
     error.value = null;
     if (fileInput.value) {
         fileInput.value.value = "";
     }
-    nextTick(() => fileInput.value?.focus());
+    nextTick(() =>
+        (mode.value === "paste"
+            ? document.getElementById(`${id}-codes`)
+            : fileInput.value
+        )?.focus(),
+    );
 }
 </script>
 
@@ -201,11 +231,96 @@ function startOver() {
                 </Trans>
             </p>
             <pre
+                v-if="mode === 'file'"
                 class="mt-3 w-fit rounded-control bg-surface-muted px-3 py-2 font-mono text-xs text-fg"
                 :aria-label="$t('events.import.example_file')"
                 >{{ $t("events.import.example_file_content") }}</pre>
 
+            <fieldset class="mt-4">
+                <legend class="sr-only">
+                    {{ $t("events.import.how_to_give_the_list") }}
+                </legend>
+                <div
+                    class="inline-flex rounded-control border border-line bg-surface-muted p-1"
+                    data-test="import-mode"
+                >
+                    <label
+                        v-for="option in ['paste', 'file']"
+                        :key="option"
+                        class="inline-flex min-h-10 cursor-pointer items-center rounded-control px-3 text-sm font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
+                        :class="
+                            mode === option
+                                ? 'bg-surface text-fg shadow-card'
+                                : 'text-fg-muted hover:text-fg'
+                        "
+                    >
+                        <input
+                            type="radio"
+                            class="sr-only"
+                            :name="`${id}-mode`"
+                            :value="option"
+                            :checked="mode === option"
+                            @change="chooseMode(option)"
+                        />
+                        {{
+                            option === "paste"
+                                ? $t("events.import.paste_codes")
+                                : $t("events.import.use_a_file")
+                        }}
+                    </label>
+                </div>
+            </fieldset>
+
             <form
+                v-if="mode === 'paste'"
+                class="mt-4 space-y-3"
+                novalidate
+                data-test="paste-form"
+                @submit.prevent="check"
+            >
+                <div>
+                    <label
+                        :for="`${id}-codes`"
+                        class="block text-sm font-medium text-fg"
+                        >{{ $t("events.import.neptun_codes") }}</label
+                    >
+                    <textarea
+                        :id="`${id}-codes`"
+                        v-model="codes"
+                        rows="6"
+                        spellcheck="false"
+                        autocapitalize="characters"
+                        :aria-describedby="
+                            error
+                                ? `${id}-paste-hint ${id}-error`
+                                : `${id}-paste-hint`
+                        "
+                        :aria-invalid="error ? 'true' : undefined"
+                        class="mt-1.5 block w-full rounded-control border border-line bg-surface px-3 py-2 font-mono text-sm text-fg focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                        @input="preview = null"
+                    />
+                    <p
+                        :id="`${id}-paste-hint`"
+                        class="mt-1.5 text-sm text-fg-muted"
+                    >
+                        {{ $t("events.import.paste_hint") }}
+                        <span v-if="pastedCount" class="text-fg">{{
+                            $tc("events.import.codes_counted", pastedCount)
+                        }}</span>
+                    </p>
+                </div>
+                <Btn
+                    type="submit"
+                    variant="primary"
+                    :loading="checking"
+                    :disabled="giving || !ready"
+                >
+                    {{ $t("events.import.check_the_codes") }}
+                </Btn>
+            </form>
+
+            <form
+                v-else
                 class="mt-4 flex flex-wrap items-end gap-3"
                 novalidate
                 @submit.prevent="check"

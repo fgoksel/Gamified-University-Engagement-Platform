@@ -2,21 +2,23 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\UserRole;
 use App\Http\Requests\StoreEventRequest;
 use App\Models\Event;
 use App\Models\EventApplication;
+use App\Models\EventTemplate;
 use App\Models\Semester;
 use App\Models\TopicTag;
 use App\Services\EventAccessPanel;
 use App\Services\EventCatalog;
 use App\Services\EventPlacement;
 use App\Services\OrganizedEvents;
+use App\Services\Powers;
 use App\Support\EventListView;
 use App\Support\Like;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -38,7 +40,8 @@ class EventController extends Controller
             'filters' => $filters,
             // Not "topics": that name is the shared menu flag from HandleInertiaRequests.
             'topicOptions' => $catalog->topicOptions($request->user()),
-            'events' => $catalog->page($request->user(), $filters),
+            // Sprint 5 (U11): an endless list; the next page joins the list as the person scrolls.
+            'events' => Inertia::scroll(fn () => $catalog->page($request->user(), $filters)),
         ]);
     }
 
@@ -61,12 +64,16 @@ class EventController extends Controller
     }
 
     /**
-     * "My events": a teacher sees the events they organize (UC-1.3),
-     * a student sees the events they applied to (UC-2.3).
+     * "My events": someone who runs events sees the events they organise (UC-1.3), someone who earns
+     * points the events they applied to (UC-2.3). Someone who does both (Gergő, Ádám in the roles
+     * PDF) sees the events they run here and their applications at ?view=applied (Task #171).
      */
-    public function mine(Request $request, OrganizedEvents $organized): Response
+    public function mine(Request $request, OrganizedEvents $organized, Powers $powers): Response
     {
-        if ($request->user()->hasRole(UserRole::Teacher)) {
+        // Only for someone who runs events or takes part in them.
+        abort_unless($powers->organises($request->user()) || $powers->earnsPoints($request->user()), 403);
+
+        if ($powers->organises($request->user()) && $request->query('view') !== 'applied') {
             $filter = in_array($request->query('filter'), OrganizedEvents::FILTERS, true)
                 ? $request->query('filter')
                 : 'upcoming';
@@ -208,12 +215,100 @@ class EventController extends Controller
         return Inertia::render('Events/Create', [
             'owningTopics' => $owningTopics,
             'initialTopic' => in_array($area, array_column($owningTopics, 'id'), true) ? $area : null,
+            // Sprint 5 (U8): "Duplicate" opens this page with ?from=<event>: the copy is a new event
+            // with the same details, a week later (or as many weeks as it takes to be ahead). A saved
+            // template opens it with ?template=<id>: its details, and the dates left to pick.
+            'template' => $request->integer('template') > 0
+                ? $this->savedTemplate($request, $request->integer('template'), array_column($owningTopics, 'id'))
+                : $this->template($request, $request->integer('from'), array_column($owningTopics, 'id')),
+            'templates' => EventTemplate::query()->where('user_id', $request->user()->id)->orderBy('name')->get(['id', 'name'])
+                ->map(fn (EventTemplate $template) => ['id' => $template->id, 'name' => $template->name])->all(),
             'tags' => TopicTag::query()
                 ->pickable()
                 ->orderBy('name')
                 ->get(['id', 'name', 'category']),
             'hasActiveSemester' => Semester::where('status', 'active')->exists(),
         ]);
+    }
+
+    /**
+     * A saved template of the person's own (Sprint 5, U8): its details, no dates, and how long the
+     * event and its points last, which the form uses once the organiser picks the start.
+     *
+     * @param  list<int>  $allowedTopics
+     * @return array<string, mixed>|null
+     */
+    private function savedTemplate(Request $request, int $id, array $allowedTopics): ?array
+    {
+        $template = EventTemplate::query()->where('user_id', $request->user()->id)->find($id);
+
+        if ($template === null) {
+            return null;
+        }
+
+        $fields = $template->fields ?? [];
+        $owning = in_array($fields['owning_topic_id'] ?? null, $allowedTopics, true) ? $fields['owning_topic_id'] : null;
+
+        return [
+            ...collect($fields)->only(EventTemplate::FIELDS)->all(),
+            'from_template' => $template->name,
+            'owning_topic_id' => $owning,
+            'audience_topic_id' => $owning !== null ? ($fields['audience_topic_id'] ?? null) : null,
+            'duration_minutes' => $fields['duration_minutes'] ?? null,
+            'points_days' => $fields['points_days'] ?? null,
+        ];
+    }
+
+    /**
+     * The details of an event to start a new one from (Sprint 5, U8), for staff of that event only.
+     * Every date moves by the same whole number of weeks, so the copy is ahead of now and keeps its
+     * weekday and times. An area the person may no longer create events in is left for them to pick.
+     *
+     * @param  list<int>  $allowedTopics
+     * @return array<string, mixed>|null
+     */
+    private function template(Request $request, int $from, array $allowedTopics): ?array
+    {
+        if ($from <= 0) {
+            return null;
+        }
+
+        $source = Event::query()->find($from);
+
+        if ($source === null || ! Gate::forUser($request->user())->allows('staff', $source)) {
+            return null;
+        }
+
+        $weeks = 1;
+        while ($source->event_starts_at->copy()->addWeeks($weeks)->lte(now())) {
+            $weeks++;
+        }
+
+        $shift = fn (?Carbon $date) => $date?->copy()->addWeeks($weeks)->format('Y-m-d\TH:i');
+        $owning = in_array($source->owning_topic_id, $allowedTopics, true) ? $source->owning_topic_id : null;
+
+        return [
+            'from_title' => $source->title,
+            'title' => $source->title,
+            'description' => $source->description,
+            'location' => $source->location,
+            'topic_tag_id' => $source->topic_tag_id,
+            'category' => $source->category,
+            'owning_topic_id' => $owning,
+            'audience_topic_id' => $owning !== null ? $source->audience_topic_id : null,
+            'capacity' => $source->capacity,
+            'application_type' => $source->application_type,
+            'points_value' => $source->points_value,
+            'is_hidden' => (bool) $source->is_hidden,
+            'qr_enabled' => (bool) $source->qr_enabled,
+            'event_starts_at' => $shift($source->event_starts_at),
+            'event_ends_at' => $shift($source->event_ends_at),
+            'applications_open_at' => $source->applications_open_at !== null && $source->applications_open_at->copy()->addWeeks($weeks)->isFuture()
+                ? $shift($source->applications_open_at)
+                : null,
+            'application_deadline' => $shift($source->application_deadline),
+            'completion_deadline' => $shift($source->completion_deadline),
+        ];
     }
 
     /**

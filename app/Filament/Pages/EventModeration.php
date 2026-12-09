@@ -7,11 +7,13 @@ use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\PointTransaction;
 use App\Services\EventModerator;
+use App\Services\EventPointsHistory;
 use App\Services\PointLedger;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
@@ -20,6 +22,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
@@ -38,7 +41,15 @@ class EventModeration extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldExclamation;
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 1;
+
+    /**
+     * The admin panel's menu groups (Sprint 5, U29): System, Moderation and In the app.
+     */
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.navigation.moderation');
+    }
 
     protected string $view = 'filament.pages.event-moderation';
 
@@ -79,11 +90,13 @@ class EventModeration extends Page implements HasTable
 
                 TextColumn::make('owningTopic.title')
                     ->label(__('admin.event_moderation.area'))
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(),
 
                 TextColumn::make('creator.name')
                     ->label(__('admin.event_moderation.organizer'))
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(),
 
                 TextColumn::make('status')
                     ->label(__('admin.event_moderation.status'))
@@ -104,7 +117,8 @@ class EventModeration extends Page implements HasTable
                 TextColumn::make('open_applications_count')
                     ->label(__('admin.event_moderation.applicants'))
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
 
                 TextColumn::make('points_given')
                     ->label(__('admin.event_moderation.points_given'))
@@ -120,7 +134,7 @@ class EventModeration extends Page implements HasTable
                         default => null,
                     })
                     ->description(fn (Event $record): ?string => $record->isRemoved() && $record->removed_at !== null
-                        ? __('admin.event_moderation.removed_by_on', ['name' => $record->removedBy?->name ?? '—', 'date' => $record->removed_at->translatedFormat('j M Y')])
+                        ? __('admin.event_moderation.removed_by_on', ['name' => $record->removedBy?->name ?? '—', 'date' => $record->removed_at->localFormat('j M Y')])
                         : null)
                     ->placeholder('—')
                     ->wrap(),
@@ -129,6 +143,24 @@ class EventModeration extends Page implements HasTable
                 SelectFilter::make('status')
                     ->label(__('admin.event_moderation.status'))
                     ->options($this->statusLabels()),
+                // Task #178: search all events by when they start ...
+                Filter::make('starts')
+                    ->form([
+                        DatePicker::make('from')->label(__('admin.event_moderation.starts_from')),
+                        DatePicker::make('until')->label(__('admin.event_moderation.starts_until')),
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => $query
+                        ->when($data['from'] ?? null, fn (Builder $q, string $date) => $q->whereDate('event_starts_at', '>=', $date))
+                        ->when($data['until'] ?? null, fn (Builder $q, string $date) => $q->whereDate('event_starts_at', '<=', $date)))
+                    ->indicateUsing(fn (array $data): array => array_values(array_filter([
+                        ($data['from'] ?? null) ? __('admin.event_moderation.starts_from_date', ['date' => $data['from']]) : null,
+                        ($data['until'] ?? null) ? __('admin.event_moderation.starts_until_date', ['date' => $data['until']]) : null,
+                    ]))),
+                // ... and those that gave points, to check or fix them.
+                Filter::make('gave_points')
+                    ->label(__('admin.event_moderation.gave_points'))
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => $query->whereHas('pointTransactions', fn (Builder $q) => $q->where('type', PointTransaction::CREDIT))),
             ])
             // One menu for the actions: the table is wide, and a button each would push the last of
             // them out of sight.
@@ -141,6 +173,17 @@ class EventModeration extends Page implements HasTable
                         ->color('gray')
                         ->visible(fn (Event $record): bool => ! $record->isRemoved())
                         ->url(fn (Event $record): string => route('events.show', $record)),
+
+                    // Every award and take-back of the event, with who, how and why (Task #178).
+                    Action::make('pointsHistory')
+                        ->label(__('admin.event_moderation.points_history'))
+                        ->icon(Heroicon::OutlinedListBullet)
+                        ->color('gray')
+                        ->visible(fn (Event $record): bool => $record->pointTransactions()->exists())
+                        ->modalHeading(fn (Event $record): string => __('admin.event_moderation.points_history_heading', ['title' => $record->title]))
+                        ->modalContent(fn (Event $record) => view('filament.pages.points-history', ['rows' => app(EventPointsHistory::class)->rows($record)]))
+                        ->modalSubmitAction(false)
+                        ->modalCancelActionLabel(__('admin.event_moderation.close')),
 
                     // Take back what one student got from the event (Task #170, UC-3.5, N1): a wrong
                     // credit is fixed without removing the whole event.
@@ -257,7 +300,7 @@ class EventModeration extends Page implements HasTable
             ->mapWithKeys(fn (PointTransaction $credit): array => [$credit->id => trans_choice('admin.event_moderation.credit_option', $credit->points, [
                 'name' => $credit->student?->name ?? '—',
                 'neptun' => $credit->student?->neptun_code ?? '—',
-                'date' => $credit->created_at->translatedFormat('j M Y'),
+                'date' => $credit->created_at->localFormat('j M Y'),
             ])])
             ->all();
     }

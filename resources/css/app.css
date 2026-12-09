@@ -53,14 +53,16 @@
     --link: #1864c2; /* brand-700 */
     --ring: #4596f5; /* brand-500 */
     /* Status: light (all-blue version) */
-    --success: #0e6f8a;
-    --success-fg: #0e6f8a;
-    --success-soft: #e0f4f8;
-    --warning-fg: #4338ca;
-    --warning-soft: #eceafd;
-    --danger: #1e3a8a;
-    --danger-fg: #1e3a8a;
-    --danger-soft: #e3e8f5;
+    /* Status colours with meaning (Sprint 5, U20; professor question P1): green done, amber
+       waiting, red stopped, each with an icon in StatusChip. AA measured in docs/design-system.md. */
+    --success: #15803d;
+    --success-fg: #166534;
+    --success-soft: #dcfce7;
+    --warning-fg: #92400e;
+    --warning-soft: #fef3c7;
+    --danger: #b91c1c;
+    --danger-fg: #b91c1c;
+    --danger-soft: #fee2e2;
     --info-fg: #1864c2; /* brand-700 */
     --info-soft: #e0efff; /* brand-100 */
     /* Category colours: light (calm). A category picks one (Task #116, App\Enums\CategoryColor).
@@ -122,14 +124,14 @@
     --link: #6fb2fb; /* brand-400 */
     --ring: #6fb2fb; /* brand-400 */
     /* Status: dark (all-blue version) */
-    --success: #0e6f8a;
-    --success-fg: #5fd0e6;
-    --success-soft: #0c2a33;
-    --warning-fg: #a5b4fc;
-    --warning-soft: #1f1d4a;
-    --danger: #1e3a8a;
-    --danger-fg: #93b4f5;
-    --danger-soft: #172445;
+    --success: #15803d;
+    --success-fg: #86efac;
+    --success-soft: #0f2e1c;
+    --warning-fg: #fcd34d;
+    --warning-soft: #3a2a07;
+    --danger: #b91c1c;
+    --danger-fg: #fca5a5;
+    --danger-soft: #3b1212;
     --info-fg: #6fb2fb; /* brand-400 */
     --info-soft: #12284a;
     /* Category colours: dark (calm) */
@@ -280,5 +282,42 @@
 @media (prefers-reduced-motion: no-preference) {
     .pop-in {
         animation: pop-in 0.35s ease-out both;
+    }
+}
+
+/* Sprint 5 (U30): the cross-fade between pages is short, and off when the device asks for less
+   motion (the visits do not ask for it then either; this also covers the browser's own default). */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 160ms;
+}
+
+/* Sprint 5 (U30): the event title a person clicks grows into the event page's heading (morph.js
+   names the clicked title for that one visit). A little slower than the cross-fade, so the eye can
+   follow it. */
+.morph-event-title {
+    view-transition-name: event-title;
+}
+
+::view-transition-group(event-title) {
+    animation-duration: 280ms;
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}
+
+/* The hall screen's rotation (Sprint 5, U15): a bar that fills while one board shows. */
+@keyframes hall-progress {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
     }
 }

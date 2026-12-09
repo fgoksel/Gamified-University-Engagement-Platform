@@ -3,7 +3,6 @@
 namespace Tests\Feature\Topics;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\Semester;
 use App\Models\Topic;
@@ -70,7 +69,7 @@ class ExplorerEventsTabTest extends TopicTestCase
     /** A teacher with the given capabilities at one topic. */
     private function teacher(Topic $at, Capability ...$capabilities): User
     {
-        $teacher = $this->makeUser(UserRole::Teacher);
+        $teacher = $this->makeUser();
         $this->assign($teacher, $this->role('Staff '.$at->id.count($capabilities).$teacher->id, [Capability::View, ...$capabilities]), $at);
 
         return $teacher;
@@ -78,7 +77,7 @@ class ExplorerEventsTabTest extends TopicTestCase
 
     private function student(Topic $at): User
     {
-        $student = $this->makeUser(UserRole::Student);
+        $student = $this->makeUser();
         $this->assign($student, $this->role('Student '.$student->id, [Capability::View, Capability::EventsView]), $at);
 
         return $student;
@@ -354,15 +353,16 @@ class ExplorerEventsTabTest extends TopicTestCase
         $this->assertFalse(app(TopicBrowser::class)->abilities($teacher, $this->homework->fresh())['create_event']);
     }
 
-    public function test_an_administrator_gets_no_links_that_the_event_routes_refuse(): void
+    public function test_the_system_admin_opens_events_but_creates_them_only_through_a_role(): void
     {
         $this->event($this->course, 'Listed');
 
+        // Task #171: the event pages are open to everyone who signs in; the system admin's flag
+        // does not make them an organiser.
         $this->actingAs($this->admin)->get("/topics/{$this->course->id}?tab=events")
             ->assertInertia(fn (Assert $page) => $page
                 ->where('selected.can.create_event', false)
-                ->where('selected.events.items.0.title', 'Listed')
-                ->where('selected.events.items.0.can_open', false));
+                ->where('selected.events.items.0.title', 'Listed'));
 
         $this->actingAs($this->admin)->get('/events/create')->assertRedirect('/');
     }

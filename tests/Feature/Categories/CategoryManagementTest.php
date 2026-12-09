@@ -4,7 +4,6 @@ namespace Tests\Feature\Categories;
 
 use App\Enums\Capability;
 use App\Enums\CategoryColor;
-use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\PointTransaction;
 use App\Models\TopicTag;
@@ -30,7 +29,7 @@ class CategoryManagementTest extends EventTestCase
     {
         parent::setUp();
 
-        $this->rootAdmin = $this->makeUser(UserRole::Teacher, 'Root Admin');
+        $this->rootAdmin = $this->makeUser('Root Admin');
         $this->assign($this->rootAdmin, $this->role('University admin', [Capability::View, Capability::CategoriesManage]), $this->university);
     }
 
@@ -72,17 +71,17 @@ class CategoryManagementTest extends EventTestCase
     public function test_nobody_else_may_manage_the_list(): void
     {
         // The same right further down the tree: categories are shared by every branch.
-        $facultyAdmin = $this->makeUser(UserRole::Teacher, 'Faculty Admin');
+        $facultyAdmin = $this->makeUser('Faculty Admin');
         $this->assign($facultyAdmin, $this->role('Faculty admin', [Capability::View, Capability::CategoriesManage]), $this->faculty);
         // Every other right on the root, but not this one.
-        $rootLead = $this->makeUser(UserRole::Teacher, 'Root Lead');
+        $rootLead = $this->makeUser('Root Lead');
         $this->assign($rootLead, $this->role('Root lead', array_values(array_filter(Capability::cases(), fn (Capability $c) => $c !== Capability::CategoriesManage))), $this->university);
         // A system admin whose account was deactivated.
-        $formerAdmin = $this->makeUser(UserRole::Admin, 'Former Admin', 'inactive');
+        $formerAdmin = $this->makeAdmin('Former Admin', 'inactive');
 
         $category = $this->category('sports');
 
-        foreach ([$facultyAdmin, $rootLead, $this->makeUser(UserRole::Teacher), $this->student()] as $user) {
+        foreach ([$facultyAdmin, $rootLead, $this->makeUser(), $this->student()] as $user) {
             $this->actingAs($user)->getJson('/categories')->assertForbidden();
             $this->actingAs($user)->postJson('/categories', ['name' => 'Robotics', 'color' => 'teal'])->assertForbidden();
             $this->actingAs($user)->putJson("/categories/{$category->id}", ['name' => 'Sport', 'color' => 'orange'])->assertForbidden();

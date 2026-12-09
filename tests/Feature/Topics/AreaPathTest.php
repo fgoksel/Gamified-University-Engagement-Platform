@@ -3,7 +3,6 @@
 namespace Tests\Feature\Topics;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Topic;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -64,7 +63,7 @@ class AreaPathTest extends TopicTestCase
 
     public function test_a_student_gets_the_same_path(): void
     {
-        $student = $this->makeUser(UserRole::Student);
+        $student = $this->makeUser();
         $this->assign($student, $this->viewer(), $this->database);
 
         $this->actingAs($student)->get("/topics/{$this->database->id}")

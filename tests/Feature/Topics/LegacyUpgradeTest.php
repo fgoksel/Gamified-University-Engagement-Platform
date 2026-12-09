@@ -3,8 +3,6 @@
 namespace Tests\Feature\Topics;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
-use App\Jobs\ImportCourseEnrollmentsJob;
 use App\Models\Course;
 use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
@@ -16,7 +14,6 @@ use App\Services\TopicAccess;
 use App\Support\LegacyTreeUpgrade;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Upgrade fixture: a small faculty tree in the OLD tables is carried over to
@@ -49,9 +46,9 @@ class LegacyUpgradeTest extends TopicTestCase
         $this->dean = $this->makeUser(name: 'Dean');
         $this->teacher = $this->makeUser(name: 'Teacher');
         $this->coTeacher = $this->makeUser(name: 'Co-teacher');
-        $this->tutor = $this->makeUser(UserRole::Student, 'Tutor');
-        $this->student = $this->makeUser(UserRole::Student, 'Student');
-        $this->formerStudent = $this->makeUser(UserRole::Student, 'Former student');
+        $this->tutor = $this->makeUser('Tutor');
+        $this->student = $this->makeUser('Student');
+        $this->formerStudent = $this->makeUser('Former student');
 
         $this->semester = Semester::create(['name' => '2026/27/1', 'starts_at' => '2026-09-01', 'ends_at' => '2027-01-31', 'status' => 'active']);
         $this->course = Course::factory()->create(['code' => 'BMEINFO1', 'name' => 'Database']);
@@ -199,7 +196,7 @@ class LegacyUpgradeTest extends TopicTestCase
     public function test_a_co_teacher_can_still_give_student_and_tutor_roles_but_not_their_own(): void
     {
         $service = app(AssignmentService::class);
-        $newcomer = $this->makeUser(UserRole::Student);
+        $newcomer = $this->makeUser();
         $student = RoleDefinition::where('legacy_key', 'student')->first();
         $coTeacher = RoleDefinition::where('legacy_key', 'co_teacher')->first();
 
@@ -228,27 +225,6 @@ class LegacyUpgradeTest extends TopicTestCase
 
         $this->assertSame([Capability::View->value], $this->access()->capabilities($person, Topic::find(1)));
         $this->assertNull($fresh->legacy_key);
-    }
-
-    public function test_the_enrolment_import_places_students_only_on_the_linked_topic(): void
-    {
-        $unlinked = Course::factory()->create(['code' => 'OTHER1', 'name' => 'Other']);
-        $newStudent = $this->makeUser(UserRole::Student, 'Newbie');
-        $newStudent->update(['neptun_code' => 'NEWB01']);
-
-        $csv = "Neptun Code,Course Code,Course Name\nNEWB01,BMEINFO1,Database\nNEWB01,OTHER1,Other\nNEWB01,UNKNOWN9,Nothing\nNEWB01,BMEINFO1,Database\n";
-        Storage::fake('local');
-        Storage::disk('local')->put('imports/enrol.csv', $csv);
-
-        $job = new ImportCourseEnrollmentsJob('imports/enrol.csv', $this->admin->id, $this->semester->id);
-        $job->handle();
-
-        $placed = RoleAssignment::query()->active()->where('user_id', $newStudent->id)->get();
-        $this->assertCount(1, $placed);
-        $this->assertSame(2, $placed->first()->topic_id);
-        $this->assertSame($this->semester->id, $placed->first()->semester_id);
-        $this->assertSame(0, RoleAssignment::query()->where('topic_id', '!=', 2)->where('user_id', $newStudent->id)->count());
-        $this->assertNotNull($unlinked);
     }
 
     public function test_a_fresh_database_gets_no_definitions_or_topics_from_the_upgrade(): void

@@ -48,14 +48,14 @@ class RoleDefinitionController extends Controller
     {
         $scope = $this->scope($request);
 
-        $role = $this->roles->create($request->user(), $scope, $request->only(['name', 'description', 'capabilities', 'delegable']));
+        $role = $this->roles->create($request->user(), $scope, $request->only(['name', 'description', 'capabilities', 'delegable', 'takes_part_in_own_events']));
 
         return redirect()->route('topics.roles.index')->with('success', __('areas.role_flash.created', ['name' => $role->name]));
     }
 
     public function update(Request $request, RoleDefinition $role): RedirectResponse
     {
-        $this->roles->update($request->user(), $role, $request->only(['name', 'description', 'capabilities', 'delegable', 'acknowledge_affected']));
+        $this->roles->update($request->user(), $role, $request->only(['name', 'description', 'capabilities', 'delegable', 'takes_part_in_own_events', 'acknowledge_affected']));
 
         return redirect()->route('topics.roles.index')->with('success', __('areas.role_flash.saved', ['name' => $role->name]));
     }

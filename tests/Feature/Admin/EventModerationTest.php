@@ -3,7 +3,6 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Exceptions\EventActionRefused;
 use App\Filament\Pages\EventModeration;
 use App\Models\Event;
@@ -120,7 +119,7 @@ class EventModerationTest extends EventTestCase
     {
         Notification::fake();
 
-        foreach ([$this->organiser, $this->enrolled(), $this->makeUser(UserRole::Teacher)] as $person) {
+        foreach ([$this->organiser, $this->enrolled(), $this->makeUser()] as $person) {
             foreach (['hold', 'cancel', 'remove'] as $action) {
                 $this->refused(fn () => $this->moderator()->{$action}($this->event, $person, 'Reason'), 'forbidden', 403);
             }
@@ -556,7 +555,8 @@ class EventModerationTest extends EventTestCase
 
         // Only an event is asked about: creating events, and every other event, is as before.
         $this->assertTrue(Gate::forUser($this->organiser)->allows('create', Event::class));
-        $this->assertTrue(Gate::forUser($this->admin)->allows('create', Event::class));
+        // The system admin creates events only through a role of their own (Task #171).
+        $this->assertFalse(Gate::forUser($this->admin)->allows('create', Event::class));
         $this->assertTrue(Gate::forUser($this->organiser)->allows('manage', $live));
         $this->assertTrue(Gate::forUser($student)->allows('view', $live));
     }

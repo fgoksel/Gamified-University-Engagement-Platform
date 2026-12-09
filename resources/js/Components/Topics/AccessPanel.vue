@@ -108,7 +108,7 @@ function inheritedGroups() {
                         :stroke-width="1.75"
                         aria-hidden="true"
                     />
-                    {{ $t("areas.access.import_students") }}
+                    {{ $t("areas.access.import_a_file") }}
                 </Btn>
                 <!-- Task #104: one student or organiser without an account yet. -->
                 <Btn

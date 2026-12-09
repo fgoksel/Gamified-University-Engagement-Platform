@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { router, usePage } from "@inertiajs/vue3";
+import { statusAfterApplying, withEvent } from "../../optimistic.js";
 import { LoaderCircle } from "@lucide/vue";
 import Modal from "../Topics/Modal.vue";
 import Btn from "../Topics/Btn.vue";
@@ -124,10 +125,16 @@ function post(url, data, handlers) {
 }
 
 function send(confirmOverlap) {
+    const id = props.event.id;
     post(
-        `/events/${props.event.id}/apply`,
+        `/events/${id}/apply`,
         confirmOverlap ? { confirm_overlap: true } : {},
         {
+            // Sprint 5 (U11): the new status shows at once; a refusal puts the old one back.
+            optimistic: (pageProps) =>
+                withEvent(pageProps, id, (event) => ({
+                    my_status: statusAfterApplying(event),
+                })),
             onStart: () => (busy.value = true),
             onSuccess: async () => {
                 overlapMessage.value = null;

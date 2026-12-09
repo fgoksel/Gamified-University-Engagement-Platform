@@ -1,5 +1,7 @@
 <script setup>
-// A card for a page or list with nothing to show yet.
+// A card for a page or list with nothing to show yet (Task #91). Sprint 5 (U22): it teaches
+// the next step, a picture from lucide, one sentence and one action in the "action" slot, so an
+// empty list never ends the visit.
 defineProps({
     icon: { type: [Object, Function], default: null },
     title: { type: String, required: true },
@@ -20,5 +22,8 @@ defineProps({
         <p class="mt-1 max-w-md text-sm text-fg-muted">
             <slot />
         </p>
+        <div v-if="$slots.action" class="mt-4">
+            <slot name="action" />
+        </div>
     </div>
 </template>

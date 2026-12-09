@@ -3,7 +3,6 @@
 namespace Tests\Feature\DataProtection;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Jobs\ImportTopicStudentsJob;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
@@ -31,8 +30,8 @@ class UploadedImportFilesTest extends TopicTestCase
         Storage::fake('local');
 
         $faculty = $this->topic('Faculty');
-        $role = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
-        $this->makeUser(UserRole::Student, 'Quixote Zephyrine')->forceFill(['neptun_code' => 'QZ0001'])->save();
+        $role = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
+        $this->makeUser('Quixote Zephyrine')->forceFill(['neptun_code' => 'QZ0001'])->save();
 
         $job = fn (string $path) => new ImportTopicStudentsJob($path, $this->admin->id, $faculty->id, $role->id);
 
@@ -58,7 +57,7 @@ class UploadedImportFilesTest extends TopicTestCase
         Storage::fake('local');
 
         $faculty = $this->topic('Faculty');
-        $role = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $role = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
 
         // A code nobody has: the report says which line and which code, from the file the admin sent.
         $path = $this->upload("Neptun Code\nNOBODY\n");

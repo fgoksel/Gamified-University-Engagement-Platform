@@ -335,6 +335,7 @@ class FairBoothsTest extends EventTestCase
         $this->assertSame(
             ['Fair', 'Robotics booth'],
             RoleAssignment::query()->active()->where('user_id', $this->nobody->id)
+                ->where('role_definition_id', $this->studentRole()->id)
                 ->join('topics', 'topics.id', '=', 'role_assignments.topic_id')
                 ->orderBy('topics.title')->pluck('topics.title')->all(),
         );

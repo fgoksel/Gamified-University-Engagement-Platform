@@ -5,7 +5,9 @@ namespace App\Policies;
 use App\Enums\Capability;
 use App\Models\Event;
 use App\Models\PointTransaction;
+use App\Models\RoleAssignment;
 use App\Models\User;
+use App\Services\Powers;
 use App\Services\TopicAccess;
 
 /**
@@ -36,6 +38,11 @@ class EventPolicy
      */
     public function create(User $user): bool
     {
+        // The system admin creates events only through a role of their own (Task #171).
+        if ($this->access->isSystemAdmin($user)) {
+            return $this->access->assignmentsOf($user)->contains(fn (RoleAssignment $assignment) => $assignment->role?->has(Capability::EventsCreate) === true);
+        }
+
         return $this->access->canAnywhere($user, Capability::EventsCreate);
     }
 
@@ -85,7 +92,12 @@ class EventPolicy
         }
 
         return $this->announcedTo($user, $event)
-            && $this->access->holdsAt($user, Capability::EventsApply, $event->audienceTopic);
+            && $this->access->holdsAt($user, Capability::EventsApply, $event->audienceTopic)
+            // Only people who earn points apply (Task #171): an area admin's role can apply in its
+            // area, but running an area does not make someone its student.
+            && app(Powers::class)->earnsPoints($user)
+            // Someone who helps run the area's events without taking part does not apply (Task #172).
+            && app(Powers::class)->takesPartIn($user, $event);
     }
 
     public function manage(User $user, Event $event): bool
@@ -131,7 +143,13 @@ class EventPolicy
     {
         $topic = $event->owningTopic;
 
-        return $this->access->canView($user, $topic) && $this->access->can($user, $capability, $topic);
+        // The system admin sees every event but runs one only through a role of their own, like
+        // anyone else (Task #171); the admin panel's event moderation covers the rest.
+        $has = $this->access->isSystemAdmin($user)
+            ? $this->access->holdsThroughRole($user, $capability, $topic)
+            : $this->access->can($user, $capability, $topic);
+
+        return $this->access->canView($user, $topic) && $has;
     }
 
     /**

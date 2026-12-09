@@ -1,4 +1,7 @@
 <script setup>
+import { usePowers } from "../composables/usePowers.js";
+import ChallengesPanel from "../Components/Leaderboards/ChallengesPanel.vue";
+import GoalRing from "../Components/Home/GoalRing.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { Link, usePage } from "@inertiajs/vue3";
 import {
@@ -12,6 +15,9 @@ import {
 } from "@lucide/vue";
 import AlertMessage from "../Components/AlertMessage.vue";
 import BadgeList from "../Components/Badges/BadgeList.vue";
+import FirstSteps from "../Components/Home/FirstSteps.vue";
+import NextBadge from "../Components/Home/NextBadge.vue";
+import NowCard from "../Components/Home/NowCard.vue";
 import BoardBoxes from "../Components/Leaderboards/BoardBoxes.vue";
 import YourPoints from "../Components/Leaderboards/YourPoints.vue";
 import EmptyState from "../Components/EmptyState.vue";
@@ -19,11 +25,14 @@ import StatusChip from "../Components/StatusChip.vue";
 import { categoryDot, categoryLabel, categorySoft } from "../categoryColors.js";
 import { fewPlacesLeft, places } from "../eventWords.js";
 import { t, tc } from "../i18n.js";
+import { inFullWords, inWords } from "../timeWords.js";
 
 // The student's home page (Task #92, 26 Oct, section 4): their points in total and per category
 // (N7, 9 November), their leaderboards as boxes, starred first (leaderboards redesign,
 // 9 November), the next event with a countdown, events open for applications and recent points.
 // Each part links to the page that has all of it.
+// Sprint 5: the Now card with the one next step comes first (U1), then the first steps of a new
+// student (U23); the next badge to earn sits beside the badges (U13).
 defineOptions({ layout: { title: t("home.title") } });
 
 const props = defineProps({
@@ -40,24 +49,36 @@ const props = defineProps({
     recent: { type: Array, default: () => [] },
     // The badges the student holds (Task #103, N10): how many, and the latest few
     badges: { type: Object, default: () => ({ total: 0, latest: [] }) },
+    // Sprint 5: the Now card (U1), the next badge to earn (U13), first steps (U23)
+    now: { type: Object, default: () => ({ kind: "empty" }) },
+    next_badge: { type: Object, default: null },
+    first_steps: { type: Object, default: null },
+    // Sprint 5 (U26): { semester, points, earned } or null without an active semester
+    goal: { type: Object, default: null },
+    // Sprint 5 (U24, U25): whether the semester recap is switched on (P4)
+    recap: { type: Boolean, default: false },
+    // Sprint 5 (U27, P5): the running challenges of the student's areas
+    challenges: { type: Array, default: () => [] },
 });
 
 const page = usePage();
+// Task #171: someone who also runs events gets a way to their organiser day.
+const { organises } = usePowers();
 
 const firstName = computed(() => props.name.split(" ")[0] ?? "");
 
 // Countdown: the server says how many seconds are left, so the browser's clock and
 // time zone do not matter. One tick a minute is enough for "2 d 4 h" or "35 min".
 const loadedAt = Date.now();
-const now = ref(loadedAt);
+const clock = ref(loadedAt);
 let timer = null;
 
 onMounted(() => {
-    timer = setInterval(() => (now.value = Date.now()), 60_000);
+    timer = setInterval(() => (clock.value = Date.now()), 60_000);
 });
 onBeforeUnmount(() => clearInterval(timer));
 
-const elapsed = computed(() => Math.floor((now.value - loadedAt) / 1000));
+const elapsed = computed(() => Math.floor((clock.value - loadedAt) / 1000));
 
 const running = computed(
     () =>
@@ -67,42 +88,6 @@ const running = computed(
 const over = computed(
     () => props.next !== null && props.next.ends_in - elapsed.value <= 0,
 );
-
-function inWords(seconds) {
-    const minutes = Math.max(1, Math.ceil(seconds / 60));
-    const days = Math.floor(minutes / 1440);
-    const hours = Math.floor((minutes % 1440) / 60);
-    const rest = minutes % 60;
-
-    if (days > 0) {
-        return hours > 0
-            ? t("home.countdown.days_hours", { days, hours })
-            : t("home.countdown.days", { days });
-    }
-    if (hours > 0) {
-        return rest > 0
-            ? t("home.countdown.hours_minutes", { hours, rest })
-            : t("home.countdown.hours", { hours });
-    }
-    return t("home.countdown.minutes", { rest });
-}
-
-// The same, written out for screen readers
-function inFullWords(seconds) {
-    const minutes = Math.max(1, Math.ceil(seconds / 60));
-    const days = Math.floor(minutes / 1440);
-    const hours = Math.floor((minutes % 1440) / 60);
-    const rest = minutes % 60;
-    const parts = [
-        days > 0 ? tc("home.full_words.days", days) : null,
-        hours > 0 ? tc("home.full_words.hours", hours) : null,
-        days === 0 && rest > 0 ? tc("home.full_words.minutes", rest) : null,
-    ].filter(Boolean);
-
-    return parts.length === 2
-        ? t("home.full_words.two", { first: parts[0], second: parts[1] })
-        : (parts[0] ?? "");
-}
 
 const countdown = computed(() => {
     if (!props.next || over.value) return null;
@@ -132,41 +117,69 @@ const linkClass =
             {{ page.props.flash.error }}
         </AlertMessage>
 
-        <!-- Welcome band in brand colours (N11, Task #126): the name and the total, big -->
+        <!-- Welcome band in brand colours (N11, Task #126): the name and the total. Kept slim so the
+             Now card below fits in the first screen of a phone (Sprint 5, U1). -->
         <header
-            class="relative overflow-hidden rounded-card border border-line bg-linear-to-br from-band-from to-band-to p-5 shadow-card sm:p-6"
+            class="relative overflow-hidden rounded-card border border-line bg-linear-to-br from-band-from to-band-to px-5 py-4 shadow-card sm:px-6"
             data-test="welcome"
         >
             <Sparkles
-                class="pointer-events-none absolute -top-2 -right-2 size-28 text-link opacity-15"
+                class="pointer-events-none absolute -top-3 -right-3 size-24 text-link opacity-15"
                 :stroke-width="1.25"
                 aria-hidden="true"
             />
-            <h2 class="text-xl font-semibold text-fg sm:text-2xl">
-                {{
-                    firstName
-                        ? $t("home.hello_name", { name: firstName })
-                        : $t("home.hello")
-                }}
-            </h2>
-            <p class="mt-3 flex items-baseline gap-2">
-                <span
-                    class="text-5xl leading-none font-bold text-link tabular-nums"
-                    data-test="total"
-                >
-                    {{ points.total }}
-                </span>
-                <span class="font-medium text-fg">{{
-                    $t("home.points_in_total")
-                }}</span>
-            </p>
-            <p class="mt-2 text-sm text-fg-muted">
-                {{ $t("home.everything_you_have_earned_by") }}
-            </p>
+            <div
+                class="flex flex-wrap items-end justify-between gap-x-6 gap-y-1"
+            >
+                <h2 class="text-xl font-semibold text-fg sm:text-2xl">
+                    {{
+                        firstName
+                            ? $t("home.hello_name", { name: firstName })
+                            : $t("home.hello")
+                    }}
+                </h2>
+                <p class="flex items-baseline gap-2">
+                    <span
+                        class="text-4xl leading-none font-bold text-link tabular-nums"
+                        data-test="total"
+                    >
+                        {{ points.total }}
+                    </span>
+                    <span class="font-medium text-fg">{{
+                        $t("home.points_in_total")
+                    }}</span>
+                </p>
+            </div>
         </header>
 
-        <!-- Points per category, so a student sees where they are lacking (N7) -->
-        <YourPoints :points="points" :show-total="false" />
+        <!-- The one next step (Sprint 5, U1) -->
+        <NowCard :now="now" />
+
+        <!-- First steps of a new student (Sprint 5, U23) -->
+        <FirstSteps v-if="first_steps" :steps="first_steps" />
+        <!-- Task #171: someone who also runs events finds their day at /today -->
+        <Link
+            v-if="organises"
+            href="/today"
+            class="flex min-h-11 items-center justify-between gap-3 rounded-card border border-line bg-surface p-4 text-sm font-medium text-fg shadow-card hover:bg-surface-muted"
+            data-test="today-link"
+        >
+            {{ $t("home.today_link") }}
+            <span aria-hidden="true">→</span>
+        </Link>
+        <!-- Sprint 5 (U26): the student's own goal for the semester -->
+        <GoalRing v-if="goal" :goal="goal" />
+        <ChallengesPanel v-if="challenges.length" :challenges="challenges" />
+        <!-- Sprint 5 (U24, U25, P4): the recap and the activity summary -->
+        <Link
+            v-if="recap"
+            href="/recap"
+            class="flex min-h-11 items-center justify-between gap-3 rounded-card border border-line bg-surface p-4 text-sm font-medium text-fg shadow-card hover:bg-surface-muted"
+            data-test="recap-link"
+        >
+            {{ $t("recap.home_link") }}
+            <span aria-hidden="true">→</span>
+        </Link>
 
         <!-- The student's leaderboards, starred first (leaderboards redesign, 9 November) -->
         <section
@@ -188,6 +201,10 @@ const linkClass =
                 <ArrowRight class="size-4" aria-hidden="true" />
             </Link>
         </section>
+
+        <!-- Points per category, so a student sees where they are lacking (N7); an empty category
+             links to its events (Sprint 5, U1) -->
+        <YourPoints :points="points" :show-total="false" />
 
         <div class="grid gap-6 lg:grid-cols-2">
             <!-- Next event -->
@@ -322,26 +339,34 @@ const linkClass =
             </section>
         </div>
 
-        <!-- The badges the student earned (Task #103, N10): a mark only, no points and no rank -->
-        <section
-            v-if="badges.total > 0"
-            aria-labelledby="home-badges"
-            class="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6"
-            data-test="badges"
+        <!-- The next badge to earn (Sprint 5, U13) beside the ones already earned -->
+        <div
+            v-if="next_badge || badges.total > 0"
+            class="grid gap-6"
+            :class="next_badge && badges.total > 0 ? 'lg:grid-cols-2' : ''"
         >
-            <h3 id="home-badges" class="text-base font-semibold text-fg">
-                {{ $t("badges.your_badges") }}
-            </h3>
-            <BadgeList :badges="badges.latest" class="mt-3" />
-            <Link
-                v-if="badges.total > badges.latest.length"
-                href="/profile#badges"
-                :class="[linkClass, 'mt-2']"
+            <NextBadge v-if="next_badge" :badge="next_badge" />
+            <!-- The badges the student earned (Task #103, N10): a mark only, no points and no rank -->
+            <section
+                v-if="badges.total > 0"
+                aria-labelledby="home-badges"
+                class="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6"
+                data-test="badges"
             >
-                {{ $t("badges.see_all", { count: badges.total }) }}
-                <ArrowRight class="size-4" aria-hidden="true" />
-            </Link>
-        </section>
+                <h3 id="home-badges" class="text-base font-semibold text-fg">
+                    {{ $t("badges.your_badges") }}
+                </h3>
+                <BadgeList :badges="badges.latest" class="mt-3" />
+                <Link
+                    v-if="badges.total > badges.latest.length"
+                    href="/profile#badges"
+                    :class="[linkClass, 'mt-2']"
+                >
+                    {{ $t("badges.see_all", { count: badges.total }) }}
+                    <ArrowRight class="size-4" aria-hidden="true" />
+                </Link>
+            </section>
+        </div>
 
         <!-- Events open for applications -->
         <section aria-labelledby="home-open" data-test="open">
@@ -459,6 +484,13 @@ const linkClass =
                 :title="$t('home.nothing_open_right_now')"
             >
                 {{ $t("home.new_events_show_up_here") }}
+                <template #action>
+                    <Link
+                        href="/events"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        >{{ $t("empty.see_all_events") }}</Link
+                    >
+                </template>
             </EmptyState>
         </section>
     </div>

@@ -6,6 +6,7 @@ use Closure;
 use Filament\Auth\Pages\EditProfile as BaseEditProfile;
 use Filament\Facades\Filament;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Facades\Hash;
 use SensitiveParameter;
 
@@ -44,6 +45,26 @@ class EditProfile extends BaseEditProfile
                     $fail(__('admin.profile.the_new_password_cannot'));
                 }
             });
+    }
+
+    /**
+     * With a temporary password all three fields show at once (Sprint 5, U29): Filament shows the
+     * confirmation and the current password only after the first one is typed, so the form seemed to
+     * grow while the admin filled it in.
+     */
+    protected function getPasswordConfirmationFormComponent(): Component
+    {
+        // Closures: the form is built before mount() knows whether the password is temporary.
+        return parent::getPasswordConfirmationFormComponent()
+            ->visible(fn (Get $get): bool => $this->mustChangePassword || filled($get('password')));
+    }
+
+    protected function getCurrentPasswordFormComponent(): Component
+    {
+        return parent::getCurrentPasswordFormComponent()
+            ->visible(fn (Get $get): bool => $this->mustChangePassword
+                || filled($get('password'))
+                || $get('email') !== $this->getUser()->getAttributeValue('email'));
     }
 
     /**
