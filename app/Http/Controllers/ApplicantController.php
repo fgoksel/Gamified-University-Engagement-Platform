@@ -101,8 +101,8 @@ class ApplicantController extends Controller
 
             foreach ($rows as $row) {
                 fputcsv($out, [
-                    $row['student']['name'],
-                    $row['student']['neptun_code'],
+                    $this->asText($row['student']['name']),
+                    $this->asText($row['student']['neptun_code']),
                     $statuses[$row['status']] ?? $row['status'],
                     $row['applied_at'] ? Carbon::parse($row['applied_at'])->format('Y-m-d H:i') : '',
                     $row['is_credited'] ? __('common.yes') : __('common.no'),
@@ -158,5 +158,18 @@ class ApplicantController extends Controller
     private function authorizeReview(Request $request, Event $event): void
     {
         abort_unless($this->review->mayReview($request->user(), $event), 403);
+    }
+
+    /**
+     * A cell that starts with =, +, -, @, a tab or a carriage return runs as a formula when the file
+     * opens in a spreadsheet (CSV injection). A leading apostrophe makes the spreadsheet show it as text.
+     * Names come from whoever invites or imports people, so a name can start like that; a Neptun code is
+     * six letters or digits, and goes through here only to be safe.
+     */
+    private function asText(?string $value): string
+    {
+        $value = (string) $value;
+
+        return $value !== '' && str_contains("=+-@\t\r", $value[0]) ? "'".$value : $value;
     }
 }

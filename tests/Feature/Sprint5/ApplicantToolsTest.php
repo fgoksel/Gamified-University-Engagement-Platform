@@ -74,6 +74,28 @@ class ApplicantToolsTest extends EventTestCase
         $this->assertStringContainsString('attachment; filename=applicants-'.$this->event->id.'.csv', (string) $response->headers->get('content-disposition'));
     }
 
+    public function test_a_name_that_a_spreadsheet_would_run_as_a_formula_is_written_as_text(): void
+    {
+        // Names come from whoever invites or imports people: a spreadsheet must show such a name, not run it.
+        $names = ['=1+2', '+Ági Szabó', '-Béla', '@Csaba', "\tDóra", "\rEmese"];
+        foreach ($names as $i => $name) {
+            $student = $this->student($name, 'FORM0'.$i);
+            $this->assign($student, $this->studentRole(), $this->course);
+            $this->accepted($student);
+        }
+        $this->applicants();
+
+        $csv = $this->actingAs($this->organiser)->get("/events/{$this->event->id}/applicants/export")->assertOk()->streamedContent();
+        $written = collect(explode("\n", rtrim($csv, "\n")))->skip(1)->map(fn (string $line) => str_getcsv($line)[0])->all();
+
+        foreach ($names as $name) {
+            $this->assertContains("'".$name, $written);
+        }
+        // Every other name stays as it is.
+        $this->assertContains('Anna Kovács', $written);
+        $this->assertNotContains("'Anna Kovács", $written);
+    }
+
     public function test_one_email_goes_to_everyone_with_a_place_and_nobody_else(): void
     {
         [$anna, $bela, $csaba] = $this->applicants();
