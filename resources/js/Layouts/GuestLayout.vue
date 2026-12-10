@@ -1,8 +1,11 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from "vue";
+import { Head } from "@inertiajs/vue3";
 import { Maximize, Minimize } from "@lucide/vue";
 import AppLogo from "../Components/AppLogo.vue";
 import { t } from "../i18n.js";
+import { pageTitle } from "../pageTitle.js";
+import Btn from "../Components/Topics/Btn.vue";
 
 defineProps({
     title: { type: String, default: () => t("leaderboard.title") },
@@ -31,21 +34,18 @@ onBeforeUnmount(() =>
 
 <template>
     <div class="flex min-h-screen flex-col bg-canvas text-fg">
+        <Head :title="pageTitle(title, $t('app.name'))" />
         <header v-if="!isFullscreen" class="border-b border-line bg-surface">
             <div
                 class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6"
             >
                 <AppLogo />
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-2 rounded-control border border-line px-3 py-2 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring"
-                    @click="toggleFullscreen"
-                >
+                <Btn small @click="toggleFullscreen">
                     <Maximize class="size-4" :stroke-width="1.75" />
                     <span class="hidden sm:inline">{{
                         $t("layout.full_screen")
                     }}</span>
-                </button>
+                </Btn>
             </div>
         </header>
 

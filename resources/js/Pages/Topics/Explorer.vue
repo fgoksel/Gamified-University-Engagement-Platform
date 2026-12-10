@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { Link, router, usePage } from "@inertiajs/vue3";
+import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import {
     ChevronRight,
     FolderTree,
@@ -28,6 +28,7 @@ import CreateEventLink from "../../Components/Topics/CreateEventLink.vue";
 import { api, debounce } from "../../topicsApi.js";
 import Trans from "../../Components/Trans.vue";
 import { t } from "../../i18n.js";
+import { pageTitle } from "../../pageTitle.js";
 import {
     assignmentCount,
     personCount,
@@ -189,36 +190,29 @@ const branchRange = computed(() => {
 
 <template>
     <div class="space-y-4">
+        <Head :title="pageTitle($t('navigation.areas'), $t('app.name'))" />
         <!-- Page header -->
         <div class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="text-2xl font-semibold tracking-tight text-fg">
                 {{ $t("areas.explorer.areas") }}
             </h1>
             <div class="flex flex-wrap gap-2">
-                <Link
-                    v-if="canSeeRoles"
-                    href="/topics/roles"
-                    class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
+                <Btn v-if="canSeeRoles" href="/topics/roles">
                     <ShieldCheck
                         class="size-4"
                         :stroke-width="1.75"
                         aria-hidden="true"
                     />
                     {{ $t("areas.explorer.roles") }}
-                </Link>
-                <Link
-                    v-if="canSeeArchived"
-                    href="/topics/archived"
-                    class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
+                </Btn>
+                <Btn v-if="canSeeArchived" href="/topics/archived">
                     <ArchiveRestore
                         class="size-4"
                         :stroke-width="1.75"
                         aria-hidden="true"
                     />
                     {{ $t("areas.explorer.archived_areas") }}
-                </Link>
+                </Btn>
                 <Btn
                     v-if="canAddTopArea"
                     variant="primary"
@@ -239,10 +233,9 @@ const branchRange = computed(() => {
         </p>
 
         <!-- Phone: the tree lives in a drawer -->
-        <button
+        <Btn
             ref="drawerButton"
-            type="button"
-            class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg lg:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            class="lg:hidden"
             :aria-expanded="drawerOpen"
             aria-controls="topic-tree-panel"
             @click="drawerOpen = true"
@@ -253,7 +246,7 @@ const branchRange = computed(() => {
                 aria-hidden="true"
             />
             {{ $t("areas.explorer.browse_areas") }}
-        </button>
+        </Btn>
 
         <div class="flex items-start gap-0 lg:gap-0">
             <div
@@ -311,13 +304,13 @@ const branchRange = computed(() => {
                                     >{{ result.title
                                     }}<span
                                         v-if="result.code"
-                                        class="ml-2 text-xs font-normal text-fg-muted"
+                                        class="ml-2 text-sm font-normal text-fg-muted"
                                         >{{ result.code }}</span
                                     ></span
                                 >
                                 <span
                                     v-if="result.trail.length"
-                                    class="text-xs text-fg-muted"
+                                    class="text-sm text-fg-muted"
                                     >{{
                                         $t("areas.explorer.in_trail", {
                                             trail: result.trail.join(" › "),
@@ -329,7 +322,7 @@ const branchRange = computed(() => {
                     </ul>
                     <p
                         v-else-if="term.trim().length >= 2 && !searching"
-                        class="px-1 text-xs text-fg-muted"
+                        class="px-1 text-sm text-fg-muted"
                     >
                         {{ $t("areas.explorer.no_match", { term }) }}
                     </p>
@@ -756,13 +749,13 @@ const branchRange = computed(() => {
                                         >{{ item.title
                                         }}<span
                                             v-if="item.code"
-                                            class="ml-2 text-xs font-normal text-fg-muted"
+                                            class="ml-2 text-sm font-normal text-fg-muted"
                                             >{{ item.code }}</span
                                         ></span
                                     >
                                     <span
                                         v-if="item.trail.length"
-                                        class="text-xs text-fg-muted"
+                                        class="text-sm text-fg-muted"
                                         >{{
                                             $t("areas.explorer.in_trail", {
                                                 trail: item.trail.join(" › "),
@@ -883,7 +876,7 @@ const branchRange = computed(() => {
                                                 >{{ child.title }}</span
                                             >
                                             <span
-                                                class="block text-xs text-fg-muted"
+                                                class="block text-sm text-fg-muted"
                                                 >{{
                                                     child.code
                                                         ? child.code + " · "

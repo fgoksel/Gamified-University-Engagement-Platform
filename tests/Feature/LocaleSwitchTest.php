@@ -76,11 +76,12 @@ class LocaleSwitchTest extends TestCase
 
     public function test_a_page_for_an_error_follows_the_language(): void
     {
-        $this->get('/there-is-no-such-page')->assertNotFound()->assertSee('Not Found');
+        // The 404 page of the application itself (Task #142), not the framework's.
+        $this->get('/there-is-no-such-page')->assertNotFound()->assertSee("We can't find that page");
 
         app()->setLocale('qps');
 
-        $this->get('/there-is-no-such-page')->assertNotFound()->assertSee(PseudoLocale::convert('Not Found'), false);
+        $this->get('/there-is-no-such-page')->assertNotFound()->assertSee(PseudoLocale::convert("We can't find that page"));
     }
 
     public function test_the_page_tells_the_screens_which_language_to_use(): void

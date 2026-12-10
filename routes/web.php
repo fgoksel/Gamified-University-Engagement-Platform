@@ -40,6 +40,7 @@ use App\Http\Controllers\TopicGeneralController;
 use App\Http\Controllers\TopicImportController;
 use App\Http\Controllers\TopicInvitationController;
 use App\Http\Controllers\TopicTagRequestController;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -383,3 +384,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/my-courses/{any}', fn () => redirect('/topics'))->where('any', '.*');
     });
 });
+
+// An address that does not exist (Task #142), whatever the method. It goes through the web
+// middleware like every other page, so the 404 page speaks the person's language and knows whether
+// they are signed in. A form sent to a missing address gets the 404, not "page expired".
+Route::any('{fallbackPlaceholder}', fn () => abort(404))
+    ->where('fallbackPlaceholder', '.*')
+    ->fallback()
+    ->withoutMiddleware(PreventRequestForgery::class);

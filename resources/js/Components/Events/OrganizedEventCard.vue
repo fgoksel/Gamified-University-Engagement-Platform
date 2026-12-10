@@ -1,6 +1,5 @@
 <script setup>
 import { computed } from "vue";
-import { Link, router } from "@inertiajs/vue3";
 import {
     Building2,
     CalendarClock,
@@ -20,6 +19,8 @@ import {
     XCircle,
 } from "@lucide/vue";
 import MoreMenu from "../MoreMenu.vue";
+import Btn from "../Topics/Btn.vue";
+import { useSend } from "../../composables/useSend.js";
 import StatusChip from "../StatusChip.vue";
 import { eventStatusTone } from "../../eventStatus.js";
 import { categoryDot, categoryLabel } from "../../categoryColors.js";
@@ -44,12 +45,14 @@ const isOpen = computed(() =>
     ["draft", "published", "on_hold"].includes(props.event.status),
 );
 
-function post(action) {
-    router.post(
-        `/events/${props.event.id}/${action}`,
-        {},
-        { preserveScroll: true },
-    );
+// One request at a time per card (Task #145): the button that sent it spins, the others wait.
+const { busy, sending, send } = useSend();
+
+function post(path, key) {
+    send("post", `/events/${props.event.id}/${path}`, {
+        key,
+        preserveScroll: true,
+    });
 }
 
 // Sprint 5 (U3): one main action that follows the event's moment, two more beside it, the rest
@@ -114,7 +117,7 @@ const actions = computed(() => {
             e.status === "draft" && {
                 label: t("events.organized_card.publish"),
                 icon: Send,
-                run: () => post("publish"),
+                run: () => post("publish", "publish"),
             },
         applicants: e.can_review &&
             live.value && {
@@ -129,7 +132,7 @@ const actions = computed(() => {
             live.value && {
                 label: t("events.organized_card.show_attendance_qr"),
                 icon: QrCode,
-                run: () => post("checkin/screen"),
+                run: () => post("checkin/screen", "attendance_qr"),
                 test: "attendance-qr",
             },
         scan: e.can_credit &&
@@ -178,7 +181,7 @@ const actions = computed(() => {
             e.status === "published" && {
                 label: t("events.organized_card.put_on_hold"),
                 icon: PauseCircle,
-                run: () => post("hold"),
+                run: () => post("hold", "hold"),
                 danger: true,
             },
         cancel: e.can_manage &&
@@ -212,11 +215,6 @@ const actions = computed(() => {
         ],
     };
 });
-
-const mainClass =
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const sideClass =
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 </script>
 
 <template>
@@ -260,10 +258,10 @@ const sideClass =
             <!-- One main action, two beside it, the rest under More (Sprint 5, U3) -->
             <div class="flex flex-wrap items-center gap-2" data-test="actions">
                 <template v-if="actions.main">
-                    <Link
+                    <Btn
                         v-if="actions.main.href"
                         :href="actions.main.href"
-                        :class="mainClass"
+                        variant="primary"
                         :data-test="actions.main.test"
                     >
                         <component
@@ -272,11 +270,12 @@ const sideClass =
                             aria-hidden="true"
                         />
                         {{ actions.main.label }}
-                    </Link>
-                    <button
+                    </Btn>
+                    <Btn
                         v-else
-                        type="button"
-                        :class="mainClass"
+                        variant="primary"
+                        :loading="busy === actions.main.key"
+                        :disabled="sending"
                         :data-test="actions.main.test"
                         @click="actions.main.run()"
                     >
@@ -286,26 +285,27 @@ const sideClass =
                             aria-hidden="true"
                         />
                         {{ actions.main.label }}
-                    </button>
+                    </Btn>
                 </template>
                 <template v-for="action in actions.side" :key="action.key">
-                    <Link
+                    <Btn
                         v-if="action.href"
                         :href="action.href"
-                        :class="sideClass"
+                        small
                         :data-test="action.test"
                     >
                         {{ action.label }}
-                    </Link>
-                    <button
+                    </Btn>
+                    <Btn
                         v-else
-                        type="button"
-                        :class="sideClass"
+                        small
+                        :loading="busy === action.key"
+                        :disabled="sending"
                         :data-test="action.test"
                         @click="action.run()"
                     >
                         {{ action.label }}
-                    </button>
+                    </Btn>
                 </template>
                 <MoreMenu
                     v-if="actions.more.length"

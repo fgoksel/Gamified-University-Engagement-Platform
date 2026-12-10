@@ -121,8 +121,8 @@ Where the existing tokens add colour:
 
 | Component | When to use it |
 |---|---|
-| `PrimaryButton` | The one main action of a full-width form, such as Log in or Save. Full width, 44px high. |
-| `Topics/Btn` | Every other button. `variant="primary"` for the main action of a dialog, `danger` to end or move something, `destructive` for permanent deletes, `quiet` (default) for the rest. `small` keeps the 44px height and only narrows the padding. |
+| `Topics/Btn` | Every button, and every link that looks like one (Task #145). See [Buttons](#buttons-task-145). |
+| `ConfirmDialog` | "Are you sure?" before something that cannot be undone, in place of the browser's pop-up. See [Buttons](#buttons-task-145). |
 | `TextField` | Text, number, date and password inputs with a label, hint and error. Add `required` when the backend needs a value (native `required` plus an asterisk) or `optional` when it may stay empty (adds "(optional)"). Never type "(optional)" into the label. |
 | `StatusChip` | Any status label. Choose a `tone`, optionally pass a lucide `icon`. |
 | `AlertMessage` | A message box inside a page, `type="success"` or `type="error"`. For short messages after an action, prefer the flash toast. |
@@ -149,11 +149,86 @@ screen shows an event's status with the same tone.
 <StatusChip :tone="eventStatusTone[event.status]">{{ statusLabel[event.status] }}</StatusChip>
 ```
 
+## Buttons (Task #145)
+
+One component draws every button: `resources/js/Components/Topics/Btn.vue`. A link that looks like a
+button is the same component with an `href`. A page never copies its classes (a test fails if one
+does), so a change of look is made in one file.
+
+| Variant | Use it for | Examples |
+|---|---|---|
+| `primary` | The one main action of a screen or a dialog. | Publish event, Save, Log in |
+| `quiet` | Every other action. This is the default. | Edit, Scan attendance, Show more |
+| `ghost` | A small extra action that must not compete with the main one. No border. | Cancel in a form, Remove photo |
+| `ghost-danger` | The same, for something that deletes. | Remove an applicant |
+| `danger` | Ends or moves something. | Leave event, Archive area |
+| `destructive` | Permanent, cannot be undone. Literally red. | Delete event |
+
+| Prop | What it does |
+|---|---|
+| `href` | Renders a link, an Inertia `Link`. Add `external` for a plain `<a>`: a download, a file, another site. A link is never disabled. |
+| `loading` | Shows the spinner, disables the button and sets `aria-busy`. |
+| `disabled` | Disables the button without a spinner. |
+| `block` | Full width, as on the login form and on phones. |
+| `small` | Same 44px height, narrower padding. |
+| `icon` | An icon alone, a 44px square. It needs an `aria-label`. While `loading` the spinner takes the icon's place. |
+| `type` | `button` by default. Give a form's button `type="submit"`. |
+
+```vue
+<Btn variant="primary" type="submit" :loading="form.processing">Save</Btn>
+<Btn href="/events/create" variant="primary">Create event</Btn>
+<Btn href="/events/1/export" external>Download CSV</Btn>
+<Btn variant="ghost" icon :aria-label="$t('common.close')"><X class="size-5" /></Btn>
+```
+
+### A button that sends something
+
+Every button that sends a request shows its spinner and cannot be sent twice:
+
+- **A form** uses Inertia's `useForm`, and its buttons say `:loading="form.processing"`. A test fails
+  for a `type="submit"` button without `loading`.
+- **A click** that sends (delete, publish, dismiss) uses `useSend()` from
+  `resources/js/composables/useSend.js`. `busy` holds the key of the button that sent the request,
+  `sending` is true while anything is on its way:
+
+  ```vue
+  const { busy, sending, send } = useSend();
+  const end = (challenge) => send("delete", `/challenges/${challenge.id}`, { key: challenge.id });
+
+  <Btn :loading="busy === challenge.id" :disabled="sending" @click="end(challenge)">End</Btn>
+  ```
+
+- **A change that shows at once** (the star of a leaderboard, "mark as read") is drawn before the
+  server answers, so it needs no spinner. It still ignores a second click while it is on its way.
+- **A page change** (a link, a filter, a search) is not "sending": no spinner.
+
+### Asking before something cannot be undone
+
+Use `ConfirmDialog`, never the browser's `confirm()`, `alert()` or `prompt()` (a test fails for
+them). It uses the same dialog as the rest of the app: it traps the keyboard, closes with Escape and
+returns focus to the button that opened it. Say what will be lost, and name the buttons with the
+action ("Remove badge", "Leave page"), not "OK" and "Cancel".
+
+```vue
+<ConfirmDialog v-if="asking" variant="destructive" :title="$t('events.badge.remove')"
+    :confirm-label="$t('events.badge.remove')" :busy="removing" @confirm="remove" @close="asking = false">
+    {{ $t("events.badge.remove_confirm") }}
+</ConfirmDialog>
+```
+
+The one browser prompt left is the one that appears when a tab with unsaved changes is closed or
+reloaded (the event form). Browsers only allow their own text there. Leaving through a link or the
+menu asks in the app's dialog.
+
 ## Rules
 
 - **44px targets.** Every button, link styled as a button, select and input is at least
-  `min-h-11` (44px), or `size-11` for icon-only buttons.
+  `min-h-11` (44px), or `size-11` for icon-only buttons. `Btn` does this for every button and
+  `icon` button.
 - **Visible focus.** Interactive elements show `focus-visible:outline-2 focus-visible:outline-ring`.
+- **Information is at least 14px.** Dates, statuses, hints, codes and every other text that tells
+  the reader something use `text-sm` (14px) or larger. `text-xs` (12px) is only for capital labels
+  (`uppercase`, such as a table header) and counters.
 - **Active text uses `link`.** The current tab or menu item uses `text-link font-semibold`, not
   `text-primary`, which fails AA as text on the canvas (4.36:1 light, 4.03:1 dark).
 - **No raw Tailwind colours for status.** Never `emerald-*`, `amber-*`, `red-*` and so on with

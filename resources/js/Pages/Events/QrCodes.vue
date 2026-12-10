@@ -1,11 +1,12 @@
 <script setup>
 import { computed, ref } from "vue";
-import { Link, router, useForm } from "@inertiajs/vue3";
+import { Link, useForm } from "@inertiajs/vue3";
 import { ArrowLeft, ChevronRight, Printer, TicketCheck } from "@lucide/vue";
 import EmptyState from "../../Components/EmptyState.vue";
 import StatusChip from "../../Components/StatusChip.vue";
 import TextField from "../../Components/TextField.vue";
 import Btn from "../../Components/Topics/Btn.vue";
+import { useSend } from "../../composables/useSend.js";
 import { t, tc } from "../../i18n.js";
 
 // Printed QR slips of one event (Task #84, replacing the posters and parts of Task #44):
@@ -43,15 +44,14 @@ function submit() {
     form.post(`/events/${props.event.id}/qr-codes`, { preserveScroll: true });
 }
 
+const { busy: withdrawing, sending: withdrawingNow, send } = useSend();
+
 function withdraw(slip) {
-    router.post(
-        `/events/${props.event.id}/qr-codes/${slip.id}/revoke`,
-        {},
-        {
-            preserveScroll: true,
-            onFinish: () => (confirming.value = null),
-        },
-    );
+    send("post", `/events/${props.event.id}/qr-codes/${slip.id}/revoke`, {
+        key: slip.id,
+        preserveScroll: true,
+        onFinish: () => (confirming.value = null),
+    });
 }
 
 // "30 slips", with when they were made and by whom, when that is known
@@ -178,11 +178,12 @@ function batchUse(batch) {
                             {{ batchUse(batch) }}
                         </p>
                     </div>
-                    <a
+                    <Btn
                         v-if="batch.working"
+                        small
+                        external
                         :href="`/events/${event.id}/qr-codes/print/${batch.key}`"
                         target="_blank"
-                        class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         <Printer class="size-4" aria-hidden="true" />
                         {{ $tc("events.qr_slips.print.button", batch.working) }}
@@ -191,7 +192,7 @@ function batchUse(batch) {
                                 label: batch.label,
                             })
                         }}</span>
-                    </a>
+                    </Btn>
                     <p v-else class="text-sm text-fg-muted">
                         {{ $t("events.qr_slips.print.nothing_left") }}
                     </p>
@@ -273,6 +274,9 @@ function batchUse(batch) {
                                                 <Btn
                                                     small
                                                     variant="danger"
+                                                    :loading="
+                                                        withdrawing === slip.id
+                                                    "
                                                     @click="withdraw(slip)"
                                                 >
                                                     {{
@@ -286,6 +290,7 @@ function batchUse(batch) {
                                                 </Btn>
                                                 <Btn
                                                     small
+                                                    :disabled="withdrawingNow"
                                                     @click="confirming = null"
                                                 >
                                                     {{

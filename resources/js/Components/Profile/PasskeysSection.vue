@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from "vue";
-import { Link, router } from "@inertiajs/vue3";
+import { router } from "@inertiajs/vue3";
 import { KeyRound, Trash2 } from "@lucide/vue";
 import {
     Passkeys,
@@ -11,6 +11,8 @@ import {
 import TextField from "../TextField.vue";
 import SettingsSection from "./SettingsSection.vue";
 import { t } from "../../i18n.js";
+import Btn from "../Topics/Btn.vue";
+import { useSend } from "../../composables/useSend.js";
 
 // Passkeys (Sprint 5, U28): sign in with the phone's or laptop's screen lock (fingerprint, face,
 // PIN) instead of the password. Adding or removing one asks for the password first, unless it was
@@ -59,8 +61,13 @@ async function add() {
     }
 }
 
+const { busy: removing, sending: removingAny, send } = useSend();
+
 function remove(passkey) {
-    router.delete(`/user/passkeys/${passkey.id}`, { preserveScroll: true });
+    send("delete", `/user/passkeys/${passkey.id}`, {
+        key: passkey.id,
+        preserveScroll: true,
+    });
 }
 </script>
 
@@ -106,9 +113,11 @@ function remove(passkey) {
                             }}
                         </p>
                     </div>
-                    <button
-                        type="button"
-                        class="inline-flex min-h-11 items-center gap-1 rounded-control px-3 text-sm text-fg-muted hover:bg-surface-muted hover:text-danger-fg"
+                    <Btn
+                        variant="ghost"
+                        small
+                        :loading="removing === passkey.id"
+                        :disabled="removingAny"
                         :aria-label="
                             $t('profile.passkeys.remove_label', {
                                 name: passkey.name,
@@ -116,9 +125,13 @@ function remove(passkey) {
                         "
                         @click="remove(passkey)"
                     >
-                        <Trash2 class="size-4" aria-hidden="true" />
+                        <Trash2
+                            v-if="removing !== passkey.id"
+                            class="size-4"
+                            aria-hidden="true"
+                        />
                         {{ $t("profile.passkeys.remove") }}
-                    </button>
+                    </Btn>
                 </li>
             </ul>
             <p v-else class="text-sm text-fg-muted">
@@ -129,22 +142,16 @@ function remove(passkey) {
                 {{ $t("profile.passkeys.not_supported") }}
             </p>
             <template v-else>
-                <Link
+                <Btn
                     v-if="!confirmed"
                     href="/confirm-password"
-                    class="inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted"
                     data-test="passkey-confirm-first"
                 >
                     {{ $t("profile.passkeys.add") }}
-                </Link>
-                <button
-                    v-else-if="!adding"
-                    type="button"
-                    class="inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted"
-                    @click="adding = true"
-                >
+                </Btn>
+                <Btn v-else-if="!adding" @click="adding = true">
                     {{ $t("profile.passkeys.add") }}
-                </button>
+                </Btn>
                 <form v-else class="space-y-3" @submit.prevent="add">
                     <TextField
                         v-model="name"
@@ -152,20 +159,12 @@ function remove(passkey) {
                         :hint="$t('profile.passkeys.name_hint')"
                     />
                     <div class="flex flex-wrap gap-2">
-                        <button
-                            type="submit"
-                            :disabled="busy"
-                            class="inline-flex min-h-11 items-center rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60"
-                        >
+                        <Btn variant="primary" type="submit" :loading="busy">
                             {{ $t("profile.passkeys.create") }}
-                        </button>
-                        <button
-                            type="button"
-                            class="inline-flex min-h-11 items-center px-3 text-sm text-fg-muted hover:text-fg"
-                            @click="adding = false"
-                        >
+                        </Btn>
+                        <Btn variant="ghost" @click="adding = false">
                             {{ $t("common.cancel") }}
-                        </button>
+                        </Btn>
                     </div>
                 </form>
             </template>

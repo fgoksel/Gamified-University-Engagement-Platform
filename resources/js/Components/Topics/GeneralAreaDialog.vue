@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, useId } from "vue";
-import { router, useForm } from "@inertiajs/vue3";
+import { useForm } from "@inertiajs/vue3";
 import Modal from "./Modal.vue";
 import Btn from "./Btn.vue";
 import RolePicker from "./RolePicker.vue";
@@ -42,17 +42,13 @@ function save() {
     });
 }
 
-// Turn off is not part of the form, so it keeps its own busy state: one click sends it once.
+// Turning it off goes through the form too, so nothing can be sent twice while it is on its way.
 const turningOff = ref(false);
-const busy = computed(() => form.processing || turningOff.value);
 
 function turnOff() {
-    if (turningOff.value) return;
-
     turningOff.value = true;
-    router.put(
+    form.transform(() => ({ role_definition_id: null })).put(
         `/topics/${props.topic.id}/general`,
-        { role_definition_id: null },
         {
             preserveScroll: true,
             onSuccess: () => emit("close"),
@@ -66,7 +62,7 @@ function turnOff() {
     <Modal
         :title="$t('areas.general.title')"
         wide
-        :busy="busy"
+        :busy="form.processing"
         @close="emit('close')"
     >
         <form :id="`${id}-form`" class="space-y-5" @submit.prevent="save">
@@ -120,22 +116,20 @@ function turnOff() {
                 v-if="general.role"
                 variant="danger"
                 :loading="turningOff"
-                :disabled="busy"
+                :disabled="form.processing"
                 data-test="general-off"
                 @click="turnOff"
                 >{{ $t("areas.general.turn_off") }}</Btn
             >
-            <Btn :disabled="busy" @click="emit('close')">{{
+            <Btn :disabled="form.processing" @click="emit('close')">{{
                 $t("common.cancel")
             }}</Btn>
             <Btn
                 type="submit"
                 :form="`${id}-form`"
                 variant="primary"
-                :disabled="
-                    roles.length === 0 || !form.role_definition_id || turningOff
-                "
-                :loading="form.processing"
+                :disabled="roles.length === 0 || !form.role_definition_id"
+                :loading="form.processing && !turningOff"
                 data-test="general-save"
                 >{{ $t("areas.general.save") }}</Btn
             >

@@ -1,9 +1,11 @@
 <script setup>
-import { useForm } from "@inertiajs/vue3";
+import { computed } from "vue";
+import { Head, useForm } from "@inertiajs/vue3";
 import AlertMessage from "../../Components/AlertMessage.vue";
-import PrimaryButton from "../../Components/PrimaryButton.vue";
+import Btn from "../../Components/Topics/Btn.vue";
 import TextField from "../../Components/TextField.vue";
 import { t } from "../../i18n.js";
+import { pageTitle } from "../../pageTitle.js";
 
 // The Password Setup page: opened from the invitation email or the
 // "Forgot password" email (UC-1.1, UC-2.1).
@@ -14,6 +16,13 @@ const props = defineProps({
     // Set when the link logged out another account in this browser
     loggedOutName: { type: String, default: null },
 });
+
+// The heading depends on the link (activating an invitation or resetting a password).
+const heading = computed(() =>
+    props.isActivation
+        ? t("auth.set_password.activate_title")
+        : t("auth.set_password.reset_title"),
+);
 
 const form = useForm({
     token: props.token,
@@ -31,12 +40,9 @@ function submit() {
 <template>
     <div>
         <!-- The title depends on the link, so it is set here, not in the layout -->
+        <Head :title="pageTitle(heading, $t('app.name'))" />
         <h1 class="text-xl font-semibold tracking-tight">
-            {{
-                isActivation
-                    ? $t("auth.set_password.activate_title")
-                    : $t("auth.set_password.reset_title")
-            }}
+            {{ heading }}
         </h1>
         <p class="mt-1 text-sm break-all text-fg-muted">
             {{ $t("auth.set_password.for_email", { email }) }}
@@ -63,9 +69,13 @@ function submit() {
                 autocomplete="new-password"
             />
 
-            <PrimaryButton :loading="form.processing">{{
-                $t("common.save")
-            }}</PrimaryButton>
+            <Btn
+                type="submit"
+                variant="primary"
+                block
+                :loading="form.processing"
+                >{{ $t("common.save") }}</Btn
+            >
         </form>
     </div>
 </template>

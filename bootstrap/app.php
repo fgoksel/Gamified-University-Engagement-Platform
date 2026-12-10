@@ -5,14 +5,17 @@ use App\Http\Middleware\EnsurePasswordIsChanged;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequirePower;
 use App\Http\Middleware\SetLocale;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -65,5 +68,64 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return redirect('/')->with('error', __('errors.no_permission'));
+        });
+
+        // The address a form was sent from, but only when it is an address of this application. The
+        // Referer is set by a form on another site too, and nobody may be sent there after signing in.
+        $cameFrom = function (): ?string {
+            $previous = url()->previous();
+
+            return $previous === url('/') || str_starts_with($previous, url('/').'/') ? $previous : null;
+        };
+
+        // A session that ran out (419, Task #142): a form's token did not fit. The person lands on Log in
+        // with a message and, once signed in, goes back to where they were. Someone still signed in by
+        // "Keep me signed in" goes back to the page with a message and tries again. Requests that expect
+        // JSON (the QR scanner) keep the 419.
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) use ($cameFrom) {
+            if ($e->getStatusCode() !== 419 || $request->expectsJson()) {
+                return null;
+            }
+
+            $previous = $cameFrom();
+
+            if ($request->user() !== null) {
+                return redirect()->to($previous ?? route('home'))->with('error', __('errors.page_expired_try_again'));
+            }
+
+            if ($previous !== null) {
+                redirect()->setIntendedUrl($previous);
+            }
+
+            return redirect()->route('login')->with('error', __('errors.session_expired'));
+        });
+
+        // The same message for a form sent after the session ended in a browser: its token still passes the
+        // check (the form comes from this site), so what stops it is "auth", which would send the person to
+        // Log in without a word. A page visit (GET) keeps that plain redirect: the person just was not signed
+        // in. Requests that expect JSON keep their 401, and the admin panel keeps its own login address.
+        $exceptions->render(function (AuthenticationException $e, Request $request) use ($cameFrom) {
+            if ($request->expectsJson() || $request->isMethod('GET') || $request->isMethod('HEAD') || $e->redirectTo($request) !== route('login')) {
+                return null;
+            }
+
+            $previous = $cameFrom();
+
+            if ($previous !== null) {
+                redirect()->setIntendedUrl($previous);
+            }
+
+            return redirect()->route('login')->with('error', __('errors.session_expired'));
+        });
+
+        // The error pages (Task #142) are whole pages: resources/views/errors. When the visit came
+        // from Inertia, its answer would show over the page in a pop-up, so the browser is asked to
+        // load the address itself, and the error page shows as a page of its own.
+        $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
+            if ($request->header('X-Inertia') && $request->isMethod('GET') && in_array($response->getStatusCode(), [403, 404, 500, 503], true)) {
+                return Inertia::location($request->fullUrl());
+            }
+
+            return $response;
         });
     })->create();

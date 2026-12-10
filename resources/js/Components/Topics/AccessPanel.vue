@@ -10,7 +10,7 @@ import InvitePersonDialog from "./InvitePersonDialog.vue";
 import GeneralAreaDialog from "./GeneralAreaDialog.vue";
 import CapabilityList from "./CapabilityList.vue";
 import Trans from "../Trans.vue";
-import { formatDate } from "../../topicsLabels.js";
+import { shortDate as formatDate } from "../../dates.js";
 
 // Who can do what at this topic: roles "Assigned here", and roles
 // "Inherited from" ancestors this person can open. Ancestors above the
@@ -159,7 +159,7 @@ function inheritedGroups() {
                 </p>
                 <p
                     v-if="access.general.role && access.general.set_by"
-                    class="mt-1 text-xs text-fg-muted"
+                    class="mt-1 text-sm text-fg-muted"
                 >
                     {{
                         $t("areas.general.switched_on_by", {
@@ -200,18 +200,18 @@ function inheritedGroups() {
                             {{ row.user.name }}
                             <span
                                 v-if="row.is_you"
-                                class="ml-1 rounded-full bg-info-soft px-2 py-0.5 text-xs text-info-fg"
+                                class="ml-1 rounded-full bg-info-soft px-2 py-0.5 text-sm text-info-fg"
                                 >{{ $t("areas.access.you") }}</span
                             >
                             <span
                                 v-if="row.user.invited"
-                                class="ml-1 rounded-full bg-surface-muted px-2 py-0.5 text-xs text-fg-muted"
+                                class="ml-1 rounded-full bg-surface-muted px-2 py-0.5 text-sm text-fg-muted"
                                 :title="$t('areas.access.invited_hint')"
                                 >{{ $t("areas.access.invited") }}</span
                             >
                             <span
                                 v-else-if="!row.user.active"
-                                class="ml-1 rounded-full bg-warning-soft px-2 py-0.5 text-xs text-warning-fg"
+                                class="ml-1 rounded-full bg-warning-soft px-2 py-0.5 text-sm text-warning-fg"
                                 >{{ $t("areas.access.inactive_account") }}</span
                             >
                         </p>
@@ -223,7 +223,7 @@ function inheritedGroups() {
                             :values="row.role.capabilities"
                             class="mt-1.5"
                         />
-                        <p class="mt-1.5 text-xs text-fg-muted">
+                        <p class="mt-1.5 text-sm text-fg-muted">
                             {{
                                 row.automatic
                                     ? $t(
@@ -305,18 +305,18 @@ function inheritedGroups() {
                         {{ row.user.name }}
                         <span
                             v-if="row.is_you"
-                            class="ml-1 rounded-full bg-info-soft px-2 py-0.5 text-xs text-info-fg"
+                            class="ml-1 rounded-full bg-info-soft px-2 py-0.5 text-sm text-info-fg"
                             >{{ $t("areas.access.you") }}</span
                         >
                         <span
                             v-if="row.user.invited"
-                            class="ml-1 rounded-full bg-surface-muted px-2 py-0.5 text-xs text-fg-muted"
+                            class="ml-1 rounded-full bg-surface-muted px-2 py-0.5 text-sm text-fg-muted"
                             :title="$t('areas.access.invited_hint')"
                             >{{ $t("areas.access.invited") }}</span
                         >
                         <span
                             v-else-if="!row.user.active"
-                            class="ml-1 rounded-full bg-warning-soft px-2 py-0.5 text-xs text-warning-fg"
+                            class="ml-1 rounded-full bg-warning-soft px-2 py-0.5 text-sm text-warning-fg"
                             >{{ $t("areas.access.inactive_account") }}</span
                         >
                     </p>
@@ -325,7 +325,7 @@ function inheritedGroups() {
                         :values="row.role.capabilities"
                         class="mt-1.5"
                     />
-                    <p class="mt-1.5 text-xs text-fg-muted">
+                    <p class="mt-1.5 text-sm text-fg-muted">
                         {{
                             $t("areas.access.change_it_at", {
                                 area: group.topic.title,

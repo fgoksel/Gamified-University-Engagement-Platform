@@ -26,6 +26,7 @@ import { categoryDot, categoryLabel, categorySoft } from "../categoryColors.js";
 import { fewPlacesLeft, places } from "../eventWords.js";
 import { t, tc } from "../i18n.js";
 import { inFullWords, inWords } from "../timeWords.js";
+import Btn from "../Components/Topics/Btn.vue";
 
 // The student's home page (Task #92, 26 Oct, section 4): their points in total and per category
 // (N7, 9 November), their leaderboards as boxes, starred first (leaderboards redesign,
@@ -485,11 +486,9 @@ const linkClass =
             >
                 {{ $t("home.new_events_show_up_here") }}
                 <template #action>
-                    <Link
-                        href="/events"
-                        class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                        >{{ $t("empty.see_all_events") }}</Link
-                    >
+                    <Btn variant="primary" href="/events">{{
+                        $t("empty.see_all_events")
+                    }}</Btn>
                 </template>
             </EmptyState>
         </section>

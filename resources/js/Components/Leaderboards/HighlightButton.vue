@@ -3,6 +3,7 @@ import { nextTick, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import { Star } from "@lucide/vue";
 import { withPin } from "../../optimistic.js";
+import Btn from "../Topics/Btn.vue";
 
 // The star of a leaderboard (D6, 7 November). A person highlights a few leaderboards and they are
 // listed first. The server keeps the limit and says so when it is reached; the message goes up
@@ -50,10 +51,9 @@ function toggle() {
 </script>
 
 <template>
-    <button
+    <Btn
         v-if="variant === 'text'"
-        type="button"
-        class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
+        small
         :data-highlight="board.id"
         :aria-pressed="board.highlighted"
         :disabled="busy"
@@ -66,11 +66,11 @@ function toggle() {
             aria-hidden="true"
         />
         {{ $t("leaderboards.highlight.button") }}
-    </button>
-    <button
+    </Btn>
+    <Btn
         v-else
-        type="button"
-        class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-control text-fg-muted hover:bg-surface-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
+        variant="ghost"
+        icon
         :data-highlight="board.id"
         :aria-pressed="board.highlighted"
         :aria-label="$t('leaderboards.highlight.named', { name: board.name })"
@@ -84,5 +84,5 @@ function toggle() {
             :stroke-width="1.75"
             aria-hidden="true"
         />
-    </button>
+    </Btn>
 </template>

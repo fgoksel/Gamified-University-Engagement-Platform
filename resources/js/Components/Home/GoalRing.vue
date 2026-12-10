@@ -1,7 +1,9 @@
 <script setup>
 import { computed, ref } from "vue";
-import { router, useForm } from "@inertiajs/vue3";
+import { useForm } from "@inertiajs/vue3";
 import { Target } from "@lucide/vue";
+import Btn from "../Topics/Btn.vue";
+import { useSend } from "../../composables/useSend.js";
 
 // A student's own points goal for the semester (Sprint 5, U26): optional and private, drawn as a
 // ring. The ring is decoration; the same numbers are written beside it.
@@ -30,8 +32,10 @@ function save() {
     });
 }
 
+const { sending, send } = useSend();
+
 function remove() {
-    router.delete("/home/goal", { preserveScroll: true });
+    send("delete", "/home/goal", { preserveScroll: true });
 }
 </script>
 
@@ -107,20 +111,12 @@ function remove() {
                         class="mt-1 block min-h-11 w-28 rounded-control border border-line bg-surface px-3 text-fg"
                     />
                 </label>
-                <button
-                    type="submit"
-                    :disabled="form.processing"
-                    class="inline-flex min-h-11 items-center rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover"
-                >
+                <Btn variant="primary" type="submit" :loading="form.processing">
                     {{ $t("common.save") }}
-                </button>
-                <button
-                    type="button"
-                    class="inline-flex min-h-11 items-center px-3 text-sm text-fg-muted hover:text-fg"
-                    @click="editing = false"
-                >
+                </Btn>
+                <Btn variant="ghost" @click="editing = false">
                     {{ $t("common.cancel") }}
-                </button>
+                </Btn>
                 <p
                     v-if="form.errors.points"
                     class="w-full text-sm text-danger-fg"
@@ -132,21 +128,17 @@ function remove() {
         </div>
 
         <div v-if="!editing" class="flex flex-wrap gap-2">
-            <button
-                type="button"
-                class="inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted"
-                @click="editing = true"
-            >
+            <Btn small @click="editing = true">
                 {{ goal.points ? $t("home.goal.change") : $t("home.goal.set") }}
-            </button>
-            <button
+            </Btn>
+            <Btn
                 v-if="goal.points"
-                type="button"
-                class="inline-flex min-h-11 items-center px-3 text-sm text-fg-muted hover:text-fg"
+                variant="ghost"
+                :loading="sending"
                 @click="remove"
             >
                 {{ $t("home.goal.remove") }}
-            </button>
+            </Btn>
         </div>
     </section>
 </template>

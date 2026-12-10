@@ -48,7 +48,7 @@ class EnsureAccountIsActiveTest extends TestCase
         $response = $this->actingAs($user)->get('/');
 
         $response->assertRedirect(route('login'));
-        $response->assertSessionHas('error', 'Your account has been deactivated. Please contact an administrator.');
+        $response->assertSessionHas('error', 'Your account has been deactivated. Please contact a system admin.');
         $this->assertGuest();
     }
 

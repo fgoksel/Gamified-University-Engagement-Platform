@@ -7,7 +7,8 @@ import PointsImportTable from "../../Components/Events/PointsImportTable.vue";
 import Btn from "../../Components/Topics/Btn.vue";
 import { categoryDot } from "../../categoryColors.js";
 import { api } from "../../topicsApi.js";
-import { locale, t, tc } from "../../i18n.js";
+import { t, tc } from "../../i18n.js";
+import { formatNumber } from "../../dates.js";
 import Trans from "../../Components/Trans.vue";
 
 // Give an event's points to an imported list of students (Task #85): choose a
@@ -346,9 +347,7 @@ function startOver() {
                     <p :id="`${id}-hint`" class="mt-1.5 text-sm text-fg-muted">
                         {{
                             $t("events.import.limits", {
-                                rows: maxRows.toLocaleString(
-                                    locale.replace("_", "-"),
-                                ),
+                                rows: formatNumber(maxRows),
                             })
                         }}
                     </p>

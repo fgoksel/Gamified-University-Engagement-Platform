@@ -5,9 +5,11 @@ import { ArrowLeft, Check, Download, Mail, Trash2, Users } from "@lucide/vue";
 import EmptyState from "../../Components/EmptyState.vue";
 import Modal from "../../Components/Topics/Modal.vue";
 import Btn from "../../Components/Topics/Btn.vue";
+import { useSend } from "../../composables/useSend.js";
 import Trans from "../../Components/Trans.vue";
 import { categoryDot, categoryLabel } from "../../categoryColors.js";
-import { dateLocale, t } from "../../i18n.js";
+import { t } from "../../i18n.js";
+import { dateTime } from "../../dates.js";
 
 // Organizer: applicants of one event (UC-1.6, Task #41)
 defineOptions({ layout: { title: t("events.applicants.applied_students") } });
@@ -112,12 +114,14 @@ function checkedIn(applicant) {
     return applicant.is_credited;
 }
 
+const { sending: rejectingNow, send: sendReject } = useSend();
+
 function confirmReject() {
     const target = rejecting.value;
     if (!target) return;
-    router.post(
+    sendReject(
+        "post",
         `/events/${props.event.id}/applicants/${target.id}/reject`,
-        {},
         {
             preserveScroll: true,
             onFinish: () => {
@@ -140,16 +144,6 @@ const statusLabel = {
 // as the server sends them next to "total" (Task #116).
 const categoriesOf = (applicant) =>
     Object.keys(applicant.points ?? {}).filter((key) => key !== "total");
-
-function formatDateTime(iso) {
-    if (!iso) return "";
-    return new Date(iso).toLocaleString(dateLocale, {
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-    });
-}
 </script>
 
 <template>
@@ -207,14 +201,15 @@ function formatDateTime(iso) {
             class="flex flex-wrap items-center gap-2"
             data-test="applicant-tools"
         >
-            <a
+            <Btn
+                small
+                external
                 :href="`/events/${event.id}/applicants/export`"
-                class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 data-test="export"
             >
                 <Download class="size-4" aria-hidden="true" />
                 {{ $t("events.applicants.download_list") }}
-            </a>
+            </Btn>
             <Btn
                 v-if="accepted.length"
                 data-test="email-accepted"
@@ -263,11 +258,9 @@ function formatDateTime(iso) {
         >
             {{ $t("empty.applicants_text") }}
             <template #action>
-                <Link
-                    :href="`/events/${event.id}`"
-                    class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >{{ $t("empty.open_the_event") }}</Link
-                >
+                <Btn variant="primary" :href="`/events/${event.id}`">{{
+                    $t("empty.open_the_event")
+                }}</Btn>
             </template>
         </EmptyState>
 
@@ -331,14 +324,14 @@ function formatDateTime(iso) {
                         </td>
                         <td class="px-3 py-2">
                             <div class="font-medium">{{ a.student.name }}</div>
-                            <div class="text-xs text-fg-muted">
+                            <div class="text-sm text-fg-muted">
                                 {{ a.student.neptun_code }}
                             </div>
                         </td>
                         <td class="relative px-3 py-2">
                             <button
                                 type="button"
-                                class="rounded-full bg-info-soft px-2.5 py-0.5 text-xs font-semibold text-info-fg"
+                                class="rounded-full bg-info-soft px-2.5 py-0.5 text-sm font-semibold text-info-fg"
                                 :aria-expanded="popover === a.id"
                                 @mouseenter="popover = a.id"
                                 @mouseleave="popover = null"
@@ -357,7 +350,7 @@ function formatDateTime(iso) {
                             <div
                                 v-if="popover === a.id"
                                 role="tooltip"
-                                class="absolute z-20 mt-1 w-44 space-y-1 rounded-card border border-line bg-surface p-3 text-xs shadow-popover"
+                                class="absolute z-20 mt-1 w-44 space-y-1 rounded-card border border-line bg-surface p-3 text-sm shadow-popover"
                             >
                                 <div
                                     v-for="c in categoriesOf(a)"
@@ -378,7 +371,7 @@ function formatDateTime(iso) {
                             </div>
                         </td>
                         <td class="px-3 py-2 text-fg-muted">
-                            {{ formatDateTime(a.applied_at) }}
+                            {{ dateTime(a.applied_at) }}
                         </td>
                         <td class="px-3 py-2">
                             {{
@@ -414,7 +407,7 @@ function formatDateTime(iso) {
                             >
                         </td>
                         <td v-if="isSelection" class="px-3 py-2 text-right">
-                            <button
+                            <Btn
                                 v-if="
                                     !a.is_credited &&
                                     [
@@ -423,8 +416,8 @@ function formatDateTime(iso) {
                                         'waitlisted',
                                     ].includes(a.status)
                                 "
-                                type="button"
-                                class="inline-flex items-center gap-1 rounded-control p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                                variant="ghost-danger"
+                                icon
                                 :aria-label="
                                     $t('events.applicants.remove_named', {
                                         name: a.student.name,
@@ -432,8 +425,8 @@ function formatDateTime(iso) {
                                 "
                                 @click="rejecting = a"
                             >
-                                <Trash2 class="size-4" />
-                            </button>
+                                <Trash2 class="size-4" aria-hidden="true" />
+                            </Btn>
                         </td>
                     </tr>
                 </tbody>
@@ -472,9 +465,9 @@ function formatDateTime(iso) {
                     />
                     <div class="min-w-0 flex-1">
                         <p class="font-medium text-fg">{{ a.student.name }}</p>
-                        <p class="text-xs text-fg-muted">
+                        <p class="text-sm text-fg-muted">
                             {{ a.student.neptun_code }} ·
-                            {{ formatDateTime(a.applied_at) }}
+                            {{ dateTime(a.applied_at) }}
                         </p>
                         <p
                             class="mt-2 flex flex-wrap items-center gap-2 text-sm"
@@ -485,7 +478,7 @@ function formatDateTime(iso) {
                                     : statusLabel[a.status]
                             }}</span>
                             <span
-                                class="rounded-full bg-info-soft px-2 py-0.5 text-xs font-semibold text-info-fg"
+                                class="rounded-full bg-info-soft px-2 py-0.5 text-sm font-semibold text-info-fg"
                                 >{{
                                     $t("events.applicants.points_total", {
                                         points: a.points.total,
@@ -510,7 +503,7 @@ function formatDateTime(iso) {
                             >
                         </p>
                     </div>
-                    <button
+                    <Btn
                         v-if="
                             isSelection &&
                             !a.is_credited &&
@@ -518,8 +511,8 @@ function formatDateTime(iso) {
                                 a.status,
                             )
                         "
-                        type="button"
-                        class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control text-danger-fg hover:bg-danger-soft"
+                        variant="ghost-danger"
+                        icon
                         :aria-label="
                             $t('events.applicants.remove_named', {
                                 name: a.student.name,
@@ -528,7 +521,7 @@ function formatDateTime(iso) {
                         @click="rejecting = a"
                     >
                         <Trash2 class="size-4" aria-hidden="true" />
-                    </button>
+                    </Btn>
                 </div>
             </li>
         </ul>
@@ -598,9 +591,7 @@ function formatDateTime(iso) {
                 </div>
             </form>
             <template #footer>
-                <Btn variant="quiet" @click="emailing = false">{{
-                    $t("common.cancel")
-                }}</Btn>
+                <Btn @click="emailing = false">{{ $t("common.cancel") }}</Btn>
                 <Btn
                     variant="primary"
                     type="submit"
@@ -621,12 +612,9 @@ function formatDateTime(iso) {
                 {{ $t("events.applicants.the_number_of_selected_students") }}
             </p>
             <template #footer>
-                <Btn
-                    variant="quiet"
-                    :disabled="saving"
-                    @click="showOverflow = false"
-                    >{{ $t("common.no") }}</Btn
-                >
+                <Btn :disabled="saving" @click="showOverflow = false">{{
+                    $t("common.no")
+                }}</Btn>
                 <Btn variant="primary" :loading="saving" @click="save(true)">{{
                     $t("events.applicants.yes_raise_to", {
                         count: selectedCount,
@@ -639,18 +627,22 @@ function formatDateTime(iso) {
             v-if="rejecting"
             :title="$t('events.applicants.remove_student')"
             danger
+            :busy="rejectingNow"
             @close="rejecting = null"
         >
             <p class="text-sm">
                 {{ $t("events.applicants.are_you_sure_you_want") }}
             </p>
             <template #footer>
-                <Btn variant="quiet" @click="rejecting = null">{{
+                <Btn :disabled="rejectingNow" @click="rejecting = null">{{
                     $t("common.no")
                 }}</Btn>
-                <Btn variant="destructive" @click="confirmReject">{{
-                    $t("common.yes")
-                }}</Btn>
+                <Btn
+                    variant="destructive"
+                    :loading="rejectingNow"
+                    @click="confirmReject"
+                    >{{ $t("common.yes") }}</Btn
+                >
             </template>
         </Modal>
     </div>

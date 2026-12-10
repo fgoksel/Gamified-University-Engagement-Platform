@@ -1,9 +1,10 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { Link, router } from "@inertiajs/vue3";
+import { router } from "@inertiajs/vue3";
 import { CheckCircle2, RefreshCw, ShieldCheck, Sun, Trophy } from "@lucide/vue";
 import { t } from "../../i18n.js";
 import { useWakeLock } from "../../composables/useWakeLock.js";
+import Btn from "../../Components/Topics/Btn.vue";
 
 // My QR passport (Task #52): the student shows it, an organiser scans it with
 // "Scan attendance". The code is signed and changes every 7 seconds (Task #100), in step
@@ -98,21 +99,13 @@ const progress = computed(() =>
                 {{ $t("passport.plus_points", { points: success.points }) }}
             </p>
             <div class="mt-5 flex flex-wrap justify-center gap-3">
-                <Link
-                    href="/leaderboards"
-                    class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
+                <Btn variant="primary" href="/leaderboards">
                     <Trophy class="size-5" aria-hidden="true" />
                     {{ $t("passport.see_my_rankings") }}
-                </Link>
-                <button
-                    type="button"
-                    class="inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    data-test="passport-success-close"
-                    @click="closeSuccess"
-                >
+                </Btn>
+                <Btn data-test="passport-success-close" @click="closeSuccess">
                     {{ $t("passport.show_code_again") }}
-                </button>
+                </Btn>
             </div>
         </section>
 

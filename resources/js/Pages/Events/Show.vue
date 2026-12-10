@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from "vue";
-import { Link } from "@inertiajs/vue3";
+import { Head, Link } from "@inertiajs/vue3";
 import {
     ArrowLeft,
     Building2,
@@ -27,6 +27,8 @@ import { eventStatusLabel, eventStatusTone } from "../../eventStatus.js";
 import { usePowers } from "../../composables/usePowers.js";
 import { applicationType, myStatus, places } from "../../eventWords.js";
 import { t } from "../../i18n.js";
+import { pageTitle } from "../../pageTitle.js";
+import Btn from "../../Components/Topics/Btn.vue";
 
 // One event's detail page, also reached by its direct URL (Task #40),
 // with the Apply button (Task #49).
@@ -71,6 +73,7 @@ const showActions = computed(
 
 <template>
     <div class="mx-auto max-w-3xl space-y-6">
+        <Head :title="pageTitle(event.title, $t('app.name'))" />
         <Link
             href="/events"
             class="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg"
@@ -167,25 +170,27 @@ const showActions = computed(
                 </span>
             </div>
             <div class="mt-3 flex flex-wrap gap-2">
-                <a
+                <Btn
+                    small
+                    external
                     :href="`/events/${event.id}/calendar`"
-                    class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     data-test="add-to-calendar"
                 >
                     <CalendarPlus class="size-4" aria-hidden="true" />
                     {{ $t("events.show.add_to_calendar") }}
-                </a>
-                <a
+                </Btn>
+                <Btn
                     v-if="mapsUrl"
+                    small
+                    external
                     :href="mapsUrl"
                     target="_blank"
                     rel="noopener"
-                    class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     data-test="open-in-maps"
                 >
                     <Navigation class="size-4" aria-hidden="true" />
                     {{ $t("events.show.open_in_maps") }}
-                </a>
+                </Btn>
             </div>
 
             <p class="mt-4 text-sm whitespace-pre-line text-fg">

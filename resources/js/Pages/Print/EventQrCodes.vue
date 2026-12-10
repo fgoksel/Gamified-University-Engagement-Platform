@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
-import { Link } from "@inertiajs/vue3";
+import { Head, Link } from "@inertiajs/vue3";
 import { Printer } from "@lucide/vue";
 import { t, tc } from "../../i18n.js";
 
@@ -31,15 +31,17 @@ function print() {
     window.print();
 }
 
-onMounted(() => {
-    document.title = t("events.qr_slips_print.document_title", {
+// The title is also the name of the file when the sheet is printed to PDF, so it has no application name.
+const documentTitle = computed(() =>
+    t("events.qr_slips_print.document_title", {
         event: props.event.title,
         batch: props.batch,
-    });
-});
+    }),
+);
 </script>
 
 <template>
+    <Head :title="documentTitle" />
     <!-- Toolbar: on screen only -->
     <div
         class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-white px-6 py-3 print:hidden"

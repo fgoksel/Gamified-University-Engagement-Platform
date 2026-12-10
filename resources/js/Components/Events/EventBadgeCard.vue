@@ -1,14 +1,15 @@
 <script setup>
-import { computed } from "vue";
-import { router, useForm } from "@inertiajs/vue3";
-import TextField from "../TextField.vue";
+import { computed, ref } from "vue";
+import { useForm } from "@inertiajs/vue3";
 import Btn from "../Topics/Btn.vue";
+import ConfirmDialog from "../ConfirmDialog.vue";
+import TextField from "../TextField.vue";
+import { useSend } from "../../composables/useSend.js";
 import {
     DEFAULT_BADGE_ICON,
     badgeIcon,
     badgeIconName,
 } from "../../badgeIcons.js";
-import { t } from "../../i18n.js";
 
 // The badge of an event (Task #103, N10): everyone who gets the event's points gets it, once. It is
 // made, changed and removed here, apart from the event form, so a badge can be added to an event that
@@ -35,10 +36,15 @@ function save() {
     form.put(url.value, { preserveScroll: true });
 }
 
-function remove() {
-    if (!window.confirm(t("events.badge.remove_confirm"))) return;
+// Removing asks first, in the app's own dialog (Task #145)
+const confirming = ref(false);
+const { sending: removing, send } = useSend();
 
-    router.delete(url.value, { preserveScroll: true });
+function remove() {
+    send("delete", url.value, {
+        preserveScroll: true,
+        onFinish: () => (confirming.value = false),
+    });
 }
 </script>
 
@@ -94,7 +100,7 @@ function remove() {
                     <label
                         v-for="key in icons"
                         :key="key"
-                        class="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm text-fg hover:bg-surface-muted has-[:checked]:border-primary has-[:checked]:bg-info-soft has-[:checked]:hover:bg-info-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
+                        class="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm text-fg has-[:checked]:border-primary has-[:checked]:bg-info-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
                         :data-test="`badge-icon-${key}`"
                     >
                         <input
@@ -139,15 +145,14 @@ function remove() {
             <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                 <Btn
                     v-if="badge"
-                    :disabled="form.processing"
                     data-test="badge-remove"
-                    @click="remove"
+                    @click="confirming = true"
                 >
                     {{ $t("events.badge.remove") }}
                 </Btn>
                 <Btn
-                    type="submit"
                     variant="primary"
+                    type="submit"
                     :loading="form.processing"
                     data-test="badge-save"
                 >
@@ -157,5 +162,17 @@ function remove() {
                 </Btn>
             </div>
         </form>
+
+        <ConfirmDialog
+            v-if="confirming"
+            variant="destructive"
+            :title="$t('events.badge.remove')"
+            :confirm-label="$t('events.badge.remove')"
+            :busy="removing"
+            @confirm="remove"
+            @close="confirming = false"
+        >
+            {{ $t("events.badge.remove_confirm") }}
+        </ConfirmDialog>
     </section>
 </template>

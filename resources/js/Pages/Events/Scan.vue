@@ -317,7 +317,7 @@ onUnmounted(() => {
                             {{ event.title }}
                         </h1>
                     </div>
-                    <p class="text-xs sm:text-sm text-fg-muted mt-0.5">
+                    <p class="text-sm text-fg-muted mt-0.5">
                         {{
                             $t("events.scan.verification_points", {
                                 points: event.points_value,
@@ -332,7 +332,7 @@ onUnmounted(() => {
                         <div class="font-semibold text-fg">
                             {{ creditedCount }} / {{ acceptedCount }}
                         </div>
-                        <div class="text-xs text-fg-muted">
+                        <div class="text-sm text-fg-muted">
                             {{
                                 $t("events.scan.students_credited_percent", {
                                     percent: progressPercent,
@@ -384,7 +384,7 @@ onUnmounted(() => {
 
                 <div class="flex-1">
                     <h2 class="font-semibold text-sm">{{ feedback.title }}</h2>
-                    <p class="mt-0.5 text-xs sm:text-sm">
+                    <p class="mt-0.5 text-sm">
                         {{ feedback.message }}
                     </p>
 
@@ -438,7 +438,7 @@ onUnmounted(() => {
 
                 <button
                     type="button"
-                    class="text-xs opacity-60 hover:opacity-100 transition p-1"
+                    class="text-sm opacity-60 hover:opacity-100 transition p-1"
                     :aria-label="$t('events.scan.dismiss_feedback')"
                     @click="feedback = null"
                 >
@@ -503,7 +503,7 @@ onUnmounted(() => {
                     <h2 class="font-semibold text-fg">
                         {{ $t("events.scan.camera_unavailable") }}
                     </h2>
-                    <p class="text-xs sm:text-sm text-fg-muted max-w-md">
+                    <p class="text-sm text-fg-muted max-w-md">
                         {{ cameraError }}
                     </p>
                     <div class="flex gap-2 pt-2">
@@ -526,7 +526,7 @@ onUnmounted(() => {
             <!-- Camera Controls & Switcher -->
             <div
                 v-if="videoDevices.length > 1"
-                class="flex items-center justify-between text-xs text-fg-muted px-1"
+                class="flex items-center justify-between text-sm text-fg-muted px-1"
             >
                 <label for="camera-select" class="font-medium">{{
                     $t("events.scan.active_camera")
@@ -534,7 +534,7 @@ onUnmounted(() => {
                 <select
                     id="camera-select"
                     v-model="selectedDeviceId"
-                    class="min-h-11 rounded-control border border-line bg-surface px-2.5 py-1 text-xs"
+                    class="min-h-11 rounded-control border border-line bg-surface px-2.5 py-1 text-sm"
                     @change="switchCamera(selectedDeviceId)"
                 >
                     <option

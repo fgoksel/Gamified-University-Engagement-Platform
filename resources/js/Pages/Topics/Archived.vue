@@ -7,7 +7,7 @@ import Btn from "../../Components/Topics/Btn.vue";
 import Modal from "../../Components/Topics/Modal.vue";
 import DeleteTopicDialog from "../../Components/Topics/DeleteTopicDialog.vue";
 import Trans from "../../Components/Trans.vue";
-import { formatDate } from "../../topicsLabels.js";
+import { shortDate as formatDate } from "../../dates.js";
 import { t } from "../../i18n.js";
 
 defineOptions({ layout: { title: t("areas.archived.archived_areas") } });

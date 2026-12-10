@@ -7,6 +7,7 @@ import ApplyAction from "../../Components/Events/ApplyAction.vue";
 import CatalogEventCard from "../../Components/Events/CatalogEventCard.vue";
 import { categoryDot, categoryOptions } from "../../categoryColors.js";
 import { t } from "../../i18n.js";
+import Btn from "../../Components/Topics/Btn.vue";
 
 // All events (Task #40): filtered by topic or branch, category and date,
 // with the Apply button (Task #49). UC-1.5, UC-2.3
@@ -140,9 +141,9 @@ function clearFilters() {
                         class="block min-h-11 w-full rounded-control border border-line bg-surface py-2 pr-3 pl-10 text-base text-fg placeholder:text-fg-muted focus:outline-2 focus:outline-offset-0 focus:outline-ring"
                     />
                 </label>
-                <button
-                    type="button"
-                    class="relative inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring md:hidden"
+                <Btn
+                    small
+                    class="relative md:hidden"
                     :aria-expanded="showFilters"
                     aria-controls="event-filters"
                     data-test="filters-toggle"
@@ -156,7 +157,7 @@ function clearFilters() {
                     >
                         {{ advancedCount }}
                     </span>
-                </button>
+                </Btn>
             </div>
 
             <!-- Quick chips: one row that scrolls sideways on a phone -->
@@ -327,14 +328,9 @@ function clearFilters() {
                 </div>
                 <template #next="{ loading, fetch, hasMore, manualMode }">
                     <div v-if="hasMore" class="flex justify-center">
-                        <button
-                            v-if="manualMode && !loading"
-                            type="button"
-                            class="inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted"
-                            @click="fetch"
-                        >
+                        <Btn v-if="manualMode && !loading" @click="fetch">
                             {{ $t("events.index.show_more") }}
-                        </button>
+                        </Btn>
                         <p
                             v-else-if="loading"
                             class="text-sm text-fg-muted"
@@ -358,13 +354,9 @@ function clearFilters() {
         >
             <template v-if="isFiltered()">
                 {{ $t("events.index.try_another_search_area_category") }}
-                <button
-                    type="button"
-                    class="mt-3 inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring"
-                    @click="clearFilters"
-                >
+                <Btn class="mt-3" @click="clearFilters">
                     {{ $t("events.index.clear_filters") }}
-                </button>
+                </Btn>
             </template>
             <template v-else-if="filters.when === 'past'">
                 {{ $t("events.index.events_that_have_ended_will") }}
