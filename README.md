@@ -9,31 +9,110 @@ Laravel 13 + Inertia 3 + Vue 3 + Tailwind CSS 4, running in Docker.
 
 You don't need PHP, Composer or Node installed on your machine. Everything runs inside the containers.
 
-## First-time setup
+## Quick start: from a clone to a running app with demo data
 
-Run these from the project folder:
+About 15 minutes the first time, most of it Docker downloading images. Written for a clean machine; if a
+step does not match what you see, fix this page in your first pull request.
+
+**1. Get the code.** `dev` is the branch the team works from, and the one a clone starts on.
 
 ```bash
-# 1. Create your local environment file
+git clone https://github.com/fgoksel/Gamified-University-Engagement-Platform.git
+cd Gamified-University-Engagement-Platform
+```
+
+**2. Create your environment file.** Nothing to edit: the defaults match the containers
+(`APP_URL=http://localhost:8081`).
+
+```bash
 cp .env.example .env
+```
 
-# 2. Build the images and start all containers
+On Windows PowerShell use `copy .env.example .env`.
+
+**3. Build and start everything.**
+
+```bash
 docker compose up -d --build
+docker compose ps
+```
 
-# 3. Install PHP dependencies
+You should see eight containers `Up`: `gup-app`, `gup-queue`, `gup-scheduler`, `gup-nginx`, `gup-vite`,
+`gup-mysql` (`healthy`), `gup-redis` and `gup-mailpit`. The `vite` container installs the JavaScript
+packages itself on every start; the first time it takes a minute or two.
+
+**4. Install the PHP packages, make the key and the tables.**
+
+```bash
 docker compose exec app composer install
-
-# 4. Generate the application key
 docker compose exec app php artisan key:generate
-
-# 5. Create the database tables
 docker compose exec app php artisan migrate
 ```
 
-The `vite` container runs `npm install` on startup, so JavaScript dependencies install automatically.
-The first start can take a minute or two.
+`migrate` prints `INFO  Running migrations.` and one `DONE` line for each migration. Run it again and it says
+`Nothing to migrate.`
 
-On Windows PowerShell, use `copy .env.example .env` for step 1.
+**5. Fill the database: first what every installation needs, then the demo data.**
+
+```bash
+docker compose exec app php artisan db:seed
+docker compose exec app php artisan db:seed --class=Sprint4DemoSeeder
+```
+
+The first command adds the system admin, the permissions, the ready-made roles (Area admin, Organiser,
+Student, Student tutor) and the starting data (a semester, faculties, tags), one `DONE` line each. The second builds the demo
+University and ends with `Sprint 4 demo data created. New accounts (password "password")`. It runs the Sprint 2
+and Sprint 3 demo data first, so this one command gives all three. Running it again changes nothing, and it
+refuses to run when `APP_ENV=production`. Two events run from the moment you seed (the *Indexing Lab* for two
+hours, the two fair booths for four), so seed shortly before a demo.
+
+**6. Open the site.** <http://localhost:8081> should show the **Log in** page. If it shows a Vite manifest
+error, the `vite` container is still installing: wait, or follow `docker compose logs -f vite`.
+
+**7. Sign in.** Every demo account has the password `password`.
+
+| Sign in as | Is | Good for |
+| --- | --- | --- |
+| `admin@example.com` | System admin | The admin panel at <http://localhost:8081/admin>. The seeded password is temporary: you choose a new one the first time. |
+| `sprint4.olga@example.test` | Olga Fodor, area admin of the top area, **Demo University** | Areas, the Access tab (invite and import people), categories and tags, leaderboards |
+| `sprint4.rita@example.test` | Rita Major, area admin of **Databases** | A course's people and leaderboards |
+| `sprint4.tamas@example.test` | Tamás Bíró, area admin of **Web Development**, who leaves | The handover: the system admin gives the area to `sprint4.zsofia@example.test`, who has no role yet (`docs/sprint4-demo.md`, step 8) |
+| `sprint2.ivan@example.test` | Ivan Kovács, organiser in the **Faculty of Informatics** | Today, Organized by me, a new event, applicants, check-in with the live QR code |
+| `sprint2.sara@example.test` | Sara Szabó, organiser in the **Faculty of Sport** | The same, in a second branch |
+| `sprint3.greta@example.test` | Gréta Fehér, organiser of the **University Fair** | The two booths below the fair, points by import, a leaderboard for a booth |
+| `sprint2.anna@example.test` | Anna Nagy (`ANNA01`), student on **Databases** | A student's Home, applying, the QR passport, scanning, leaderboards |
+| `sprint3.hanna@example.test` | Hanna Lakatos (`HANN01`), student at the Robotics booth and the fair | A student of an area below the fair (`docs/sprint3-demo.md`) |
+| `sprint4.otto@example.test` | Ottó Vass (`OTTO01`), student on **Web Development** | A student on the course whose area admin leaves |
+
+The other students are `sprint2.bence`, `sprint2.csilla`, `sprint2.dani`, `sprint2.eszter`, `sprint2.erik`,
+`sprint2.fanni`, `sprint3.imre`, `sprint3.julia`, `sprint3.karoly`, `sprint3.lili`, `sprint3.marton` and
+`sprint3.nora`, each followed by `@example.test`. The click-by-click scripts are
+[`docs/sprint2-demo.md`](docs/sprint2-demo.md), [`docs/sprint3-demo.md`](docs/sprint3-demo.md) and
+[`docs/sprint4-demo.md`](docs/sprint4-demo.md). Sign in at <http://localhost:8081>, **not** `127.0.0.1`: passkeys
+only work at the address in `APP_URL`.
+
+**8. See the emails.** Invitations, reminders and password links are queued, and the `queue` container sends
+them to Mailpit at <http://localhost:8025>. To try an invitation: sign in as Olga, open **Areas**, the **Access**
+tab, **Invite a person**, then open the setup link in Mailpit.
+
+## Every day: pull the new code
+
+```bash
+git switch dev
+git pull origin dev
+docker compose exec app composer install
+docker compose exec app php artisan migrate
+docker compose restart queue
+```
+
+- `composer install` is quick when nothing changed. `migrate` says `Nothing to migrate.` when your database is
+  up to date.
+- **Restart the queue worker every time you pull PHP.** It keeps the old code in memory, so a new job or
+  notification does nothing, or fails, until it is restarted.
+- If `package.json` changed, run `docker compose restart vite`: it installs the new packages on start.
+- If the page shows old texts or routes: `docker compose exec app php artisan optimize:clear`.
+- If you rebuilt an image (`docker compose up -d --build`), recreate the web server too:
+  `docker compose up -d --force-recreate --no-deps webserver`.
 
 ## Everyday use
 
@@ -60,8 +139,54 @@ On Windows PowerShell, use `copy .env.example .env` for step 1.
 | Scheduler | internal only | Runs scheduled commands every minute, such as marking ended events Completed. On a server without Docker, have cron run `php artisan schedule:run` every minute |
 | MySQL | `localhost:3307` | Database `gup`, user `gup_user`, password `secret` |
 | Redis | internal only | Host `redis` inside the Docker network |
+| Tunnel (demos only) | started on request | `docker compose --profile demo up -d tunnel` gives a phone an https address, see [docs/demo-over-https.md](docs/demo-over-https.md) |
 
 The passwords above are for local development only. Never reuse them on a server.
+
+## Checks before a pull request
+
+These are the checks CI runs. Run them yourself first:
+
+```bash
+docker compose exec app ./vendor/bin/pint --test       # PHP style; without --test it fixes the files
+docker compose exec vite npm run lint                  # ESLint
+docker compose exec vite npm run format:check          # Prettier; `npm run format` fixes the files
+docker compose exec app php artisan test               # all tests
+```
+
+- The tests use an in-memory SQLite database (`phpunit.xml`), so they never touch your MySQL data. Run one file
+  with `php artisan test tests/Feature/NavigationTest.php`, or one test with `--filter="a part of its name"`.
+- CI also runs the migrations on MySQL: fresh, rolled back and run again.
+- Every text a person reads goes into `lang/en.json` (and `lang/hu.json`) and is asked for with `__('area.key')` in
+  PHP, `$t('area.key')` in a Vue template or `t('area.key')` in a script; `php artisan lang:sort` puts the keys in order. Tests fail on a typed text
+  (`docs/translations.md`).
+- Colours, buttons and the look of a screen follow [docs/design-system.md](docs/design-system.md).
+
+## Branches and pull requests
+
+- **`dev` is the shared branch.** Work happens on a branch and reaches `dev` through a pull request.
+- **One task, one branch**, started from an up to date `dev`, named `feature/<what>-task-<number>`:
+
+  ```bash
+  git switch dev
+  git pull origin dev
+  git switch -c feature/error-pages-task-142
+  ```
+
+- **Commit** in small steps. The message is a plain sentence that starts with the task:
+  `Task #142: error pages of the application, in plain words, with a way back`.
+- **Push and open the pull request** into `dev`:
+
+  ```bash
+  git push -u origin feature/error-pages-task-142
+  ```
+
+  The title is the task and what it does. The description says what changed, how you checked it, and what to
+  look at by hand.
+- **CI must be green.** On this repository the CI workflow does not always start by itself (Task #124). Start it
+  on your branch by hand: GitHub, **Actions**, **CI**, **Run workflow**, choose your branch.
+- **A teammate reads the pull request.** Answer what they point out with new commits on the same branch.
+- **After the merge**, delete the branch, then `git switch dev` and `git pull origin dev`.
 
 ## Areas (the abstract area tree)
 
@@ -155,3 +280,9 @@ Phones only give the camera to https pages, so a phone on the laptop's plain htt
 - **Changed the Dockerfile:** rebuild with `docker compose up -d --build`, then recreate the web server with `docker compose up -d --force-recreate --no-deps webserver`. nginx keeps the address of the old `app` container and answers `502 Bad Gateway` until it is recreated.
 - **Emails don't arrive in Mailpit:** check the worker with `docker compose logs queue`. After pulling new PHP code, restart it with `docker compose restart queue`, because the worker keeps the old code in memory.
 - **Emails end up in `storage/logs/laravel.log` instead of Mailpit:** if `.env` has `MAIL_MAILER=log` or `MAIL_PORT=2525`, copy the `MAIL_` block from `.env.example` and run `docker compose restart  queue`.
+- **Passkey sign-in or adding a passkey fails:** open the site at `http://localhost:8081`, the address in `APP_URL`, not
+  `127.0.0.1`. Passkeys work only on https or localhost, and only at that address.
+- **A port is already in use (8081, 8025, 3307 or 5173):** stop what uses it, or change the left number of the
+  port in `docker-compose.yml` and, for 8081, `APP_URL` in `.env`.
+- **The site worked and now shows "Something went wrong on our side":** that is the application's own error page.
+  The cause is in `storage/logs/laravel.log` (`docker compose exec app tail -n 50 storage/logs/laravel.log`).
