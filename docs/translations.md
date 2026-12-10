@@ -44,7 +44,7 @@ Laravel asks for one that is missing.
 
 ## What is not in the dictionary
 
-- User data: area names, event titles, names of people, the names of roles an administrator
+- User data: area names, event titles, names of people, the names of roles a system admin
   typed.
 - The messages of a `LogicException`, `RuntimeException` and the like. They are for developers, and
   a person never reads them. Every other exception (`InvalidArgumentException`,
@@ -53,7 +53,7 @@ Laravel asks for one that is missing.
 - The headings and sample rows of the CSV files (`Full Name`, `Neptun Code`, ...). That is the file
   format the importers read, not text on a screen.
 - Seeders, factories, migrations and config: they hold data. The upgrade of the old faculty tree
-  (`LegacyTreeUpgrade`) writes ordinary role rows that an administrator can rename.
+  (`LegacyTreeUpgrade`) writes ordinary role rows that a system admin can rename.
 - SQL, validation rules, route names, HTTP headers, date patterns.
 
 `HardCodedTextTest::NOT_INTERFACE_TEXT` lists every string that looks like text and is not, with

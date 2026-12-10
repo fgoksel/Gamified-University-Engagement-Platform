@@ -20,7 +20,7 @@ class Leaderboard extends Model
     /** Switched on by the system admin: also on the hall screen, which needs no login (D7). */
     public const PUBLIC = 'public';
 
-    /** How long a leaderboard stays on the hall screen, in seconds, until a super admin chooses (Task #56). */
+    /** How long a leaderboard stays on the hall screen, in seconds, until a system admin chooses (Task #56). */
     public const HALL_SECONDS = 15;
 
     public const HALL_SECONDS_MIN = 5;

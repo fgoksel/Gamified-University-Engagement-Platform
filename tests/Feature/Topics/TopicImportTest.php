@@ -53,7 +53,7 @@ class TopicImportTest extends TopicTestCase
         $this->student = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
         $this->organiser = $this->role('Organiser', [Capability::View, Capability::EventsView, Capability::EventsCreate]);
 
-        // A faculty administrator: the faculty is the top of their own branch.
+        // An area admin: the faculty is the top of their own branch.
         $this->importer = $this->makeUser('Faculty Admin');
         $this->importerAssignment = $this->assign($this->importer, $this->role('Faculty importer', [
             Capability::View, Capability::AccessView, Capability::InvitePeople, Capability::EventsView, Capability::EventsApply,
@@ -205,7 +205,7 @@ class TopicImportTest extends TopicTestCase
         Storage::shouldReceive('disk')->andReturn($disk);
 
         $this->import($this->course, $this->csv('ANNA01'))
-            ->assertSessionHasErrors(['file' => 'The file could not be saved on the server, so nothing was imported. Please try again, or tell an administrator.']);
+            ->assertSessionHasErrors(['file' => 'The file could not be saved on the server, so nothing was imported. Please try again, or tell a system admin.']);
 
         Queue::assertNothingPushed();
         Exceptions::assertReported(RuntimeException::class);

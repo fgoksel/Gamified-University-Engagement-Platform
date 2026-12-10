@@ -8,7 +8,7 @@ return new class extends Migration
 {
     /**
      * Time on the hall screen (Task #56): each leaderboard may set its own seconds, and "settings"
-     * holds the one row of system-wide values, here the default the super admin chooses.
+     * holds the one row of system-wide values, here the default the system admin chooses.
      */
     public function up(): void
     {
