@@ -10,7 +10,7 @@ import InvitePersonDialog from "./InvitePersonDialog.vue";
 import GeneralAreaDialog from "./GeneralAreaDialog.vue";
 import CapabilityList from "./CapabilityList.vue";
 import Trans from "../Trans.vue";
-import { formatDate } from "../../topicsLabels.js";
+import { shortDate as formatDate } from "../../dates.js";
 
 // Who can do what at this topic: roles "Assigned here", and roles
 // "Inherited from" ancestors this person can open. Ancestors above the

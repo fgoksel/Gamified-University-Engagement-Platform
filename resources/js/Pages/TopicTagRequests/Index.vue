@@ -6,6 +6,7 @@ import StatusChip from "../../Components/StatusChip.vue";
 import TopicTagRequestModal from "../../Components/TopicTagRequestModal.vue";
 import { categoryDot, categoryLabel } from "../../categoryColors.js";
 import { t } from "../../i18n.js";
+import { shortDate } from "../../dates.js";
 import Btn from "../../Components/Topics/Btn.vue";
 
 defineOptions({
@@ -20,15 +21,6 @@ const props = defineProps({
 });
 
 const showModal = ref(false);
-
-function formatDate(isoString) {
-    if (!isoString) return "";
-    return new Date(isoString).toLocaleDateString(undefined, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-    });
-}
 </script>
 
 <template>
@@ -148,7 +140,7 @@ function formatDate(isoString) {
                 <div class="mt-3 text-xs text-fg-muted">
                     {{
                         $t("tag_requests.index.submitted_on", {
-                            date: formatDate(req.created_at),
+                            date: shortDate(req.created_at),
                         })
                     }}
                 </div>

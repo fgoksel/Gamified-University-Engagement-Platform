@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from "vue";
-import { Link } from "@inertiajs/vue3";
+import { Head, Link } from "@inertiajs/vue3";
 import {
     ArrowLeft,
     Building2,
@@ -27,6 +27,7 @@ import { eventStatusLabel, eventStatusTone } from "../../eventStatus.js";
 import { usePowers } from "../../composables/usePowers.js";
 import { applicationType, myStatus, places } from "../../eventWords.js";
 import { t } from "../../i18n.js";
+import { pageTitle } from "../../pageTitle.js";
 import Btn from "../../Components/Topics/Btn.vue";
 
 // One event's detail page, also reached by its direct URL (Task #40),
@@ -72,6 +73,7 @@ const showActions = computed(
 
 <template>
     <div class="mx-auto max-w-3xl space-y-6">
+        <Head :title="pageTitle(event.title, $t('app.name'))" />
         <Link
             href="/events"
             class="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg"

@@ -128,7 +128,7 @@ class TopicTagRequestTest extends TestCase
             ]);
 
         $response->assertRedirect();
-        $response->assertSessionHas('success', 'Topic tag request submitted successfully. It will be reviewed by an administrator.');
+        $response->assertSessionHas('success', 'Topic tag request submitted successfully. It will be reviewed by a system admin.');
 
         $this->assertDatabaseHas('topic_tag_requests', [
             'proposed_name' => 'Bioinformatics Hackathon',
@@ -149,7 +149,7 @@ class TopicTagRequestTest extends TestCase
             ]);
 
         $response->assertCreated();
-        $response->assertJsonPath('message', 'Topic tag request submitted successfully. It will be reviewed by an administrator.');
+        $response->assertJsonPath('message', 'Topic tag request submitted successfully. It will be reviewed by a system admin.');
         $response->assertJsonPath('request.proposed_name', 'AI Robotics Demo');
 
         $this->assertDatabaseHas('topic_tag_requests', [

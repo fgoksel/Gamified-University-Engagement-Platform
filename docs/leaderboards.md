@@ -110,7 +110,7 @@ The hall screen needs no login, so what it sends is decided more narrowly than o
 | Who | Where | What |
 |---|---|---|
 | Area admins (*Manage leaderboards*) | Leaderboard dialog, *Time on the hall screen* | 5 to 120 seconds, or empty for the default |
-| The super admin | Admin panel, *Hall screen* | The default, and the time of any leaderboard |
+| The system admin | Admin panel, *Hall screen* | The default, and the time of any leaderboard |
 
 The feed sends `seconds` for each board: `leaderboards.hall_seconds`, or else the default. The
 default is the one row of the `settings` table (`App\Models\Setting`); without a row it is 15.

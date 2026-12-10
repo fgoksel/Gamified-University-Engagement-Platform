@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { Head } from "@inertiajs/vue3";
 import { Pause, Play } from "@lucide/vue";
 import Btn from "../../Components/Topics/Btn.vue";
 import BadgeIcons from "../../Components/Badges/BadgeIcons.vue";
@@ -148,7 +149,6 @@ let wasDark = false;
 onMounted(async () => {
     wasDark = document.documentElement.classList.contains("dark");
     document.documentElement.classList.add("dark");
-    document.title = hallWords.title;
     document.addEventListener("visibilitychange", keepAwake);
     keepAwake();
     await load();
@@ -166,6 +166,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+    <Head :title="hallWords.title" />
     <!-- Sized from the window, so it fits from a phone to 1920×1080 without scrolling; read from 3 m -->
     <main
         class="flex h-dvh flex-col overflow-hidden bg-canvas px-[4vw] py-[3dvh] text-[min(3.6dvh,4.5vw)] leading-tight text-fg"

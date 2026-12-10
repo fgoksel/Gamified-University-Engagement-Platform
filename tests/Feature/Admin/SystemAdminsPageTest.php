@@ -50,7 +50,7 @@ class SystemAdminsPageTest extends TestCase
             ->assertTableActionDisabled('remove', $this->admin)
             ->assertTableActionDisabled('replace', $this->admin)
             ->callAction('appoint', ['user' => $second->id])
-            ->assertNotified('System Admin appointed');
+            ->assertNotified('System admin appointed');
 
         $this->assertTrue($second->fresh()->hasRole(UserRole::Admin));
     }
@@ -68,7 +68,7 @@ class SystemAdminsPageTest extends TestCase
         $this->page()
             ->mountAction('confirmRemove', ['outgoing' => $second->id, 'reason' => 'Left the university'])
             ->callMountedAction()
-            ->assertNotified('System Admin removed');
+            ->assertNotified('System admin removed');
 
         $this->assertFalse($second->fresh()->hasRole(UserRole::Admin));
         $this->assertTrue($this->admin->fresh()->hasRole(UserRole::Admin));
@@ -88,7 +88,7 @@ class SystemAdminsPageTest extends TestCase
         $this->page()
             ->mountAction('confirmReplace', ['outgoing' => $second->id, 'incoming' => $incoming->id, 'reason' => 'Handover'])
             ->callMountedAction()
-            ->assertNotified('System Admin replaced');
+            ->assertNotified('System admin replaced');
 
         $this->assertFalse($second->fresh()->hasRole(UserRole::Admin));
         $this->assertTrue($incoming->fresh()->hasRole(UserRole::Admin));

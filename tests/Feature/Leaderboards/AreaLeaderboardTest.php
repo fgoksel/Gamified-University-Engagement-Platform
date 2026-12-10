@@ -17,7 +17,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Events\EventTestCase;
 
 /**
- * Task #89: topic admins create and publish area leaderboards.
+ * Task #89: area admins create and publish area leaderboards.
  *
  * A leaderboard sums everything in its area and all sub-areas; nothing narrower can be picked
  * (L1, 27 October). Published means public: seen without login and on the hall screen; otherwise
@@ -88,7 +88,7 @@ class AreaLeaderboardTest extends EventTestCase
         $response->assertRedirect('/')->assertSessionHas('error', 'You do not have permission to view this page.');
     }
 
-    public function test_a_topic_admin_creates_a_leaderboard_that_starts_area_only_with_the_neptun_code_alone(): void
+    public function test_an_area_admin_creates_a_leaderboard_that_starts_area_only_with_the_neptun_code_alone(): void
     {
         $this->actingAs($this->areaAdmin)
             ->post("/topics/{$this->faculty->id}/leaderboards", ['name' => '  Faculty total  '])

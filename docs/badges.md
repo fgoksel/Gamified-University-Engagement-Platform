@@ -57,9 +57,22 @@ such as one made before Task #125, shows the award.
   (`place()`) shows no badges.
 - The icon colour is `medal-gold-fg`, at least 5.4:1 on every row background in both themes.
 
+## The gallery and the next badge (Sprint 5, U13)
+
+- **Home, "Next badge to earn"** (`StudentHome::nextBadge`): the badge of an event the student has a place
+  at ("Take part in ... to earn it"), or else of an event they may still apply to ("Apply to ... and take
+  part to earn it"). It shows nothing when no event in view has a badge.
+- **The gallery** at `/badges` (`BadgeGalleryController`, only for people who earn points): the badges won,
+  newest first, with the day; and the badges **still to win** from the events the student can see (published,
+  not hidden, not over), soonest first, at most 24, each with its event and how rare it is: the awards over
+  the people who hold a role in the event's area ("12% of the students of Databases have it").
+- Neither changes points or rank. There is still no progress bar, because a badge is one event's: see
+  `docs/badge-progress.md` for what a bar would need and what to ask the professor first.
+
 ## Left for later
 
-- Conditions across several events ("N10: conditions across events can follow").
+- Conditions across several events ("N10: conditions across events can follow"): designed in
+  `docs/badge-progress.md`, waiting for the professor's answers.
 - A badge without an event, given to an imported list of students.
 - "Remove all badges", the other button of Task #102: it is one `delete` of `badge_awards`, now that the table exists.
 - A notification when a badge is received.
@@ -73,4 +86,5 @@ such as one made before Task #125, shows the award.
 - `app/Models/Badge.php`, `app/Models/BadgeAward.php`, `database/migrations/2026_11_22_100000_create_badges_tables.php`.
 - `app/Services/StudentHome.php` and `app/Http/Controllers/ProfileController.php` hand the badges to the pages.
 - `resources/js/Components/Events/EventBadgeCard.vue`, `resources/js/Components/Badges/BadgeList.vue`, `resources/js/Components/Profile/BadgesSection.vue`.
+- `app/Http/Controllers/BadgeGalleryController.php`, `resources/js/Pages/Badges/Index.vue`, `resources/js/Components/Home/NextBadge.vue`: the gallery and the next badge.
 - `tests/Feature/Badges/`.

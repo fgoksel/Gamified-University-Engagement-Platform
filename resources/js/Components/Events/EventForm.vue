@@ -9,7 +9,8 @@ import {
     categoryLabel,
     categoryOptions,
 } from "../../categoryColors.js";
-import { dateLocale, t, tc } from "../../i18n.js";
+import { t, tc } from "../../i18n.js";
+import { dateTime, dayTile, time } from "../../dates.js";
 import Btn from "../Topics/Btn.vue";
 import ConfirmDialog from "../ConfirmDialog.vue";
 
@@ -213,17 +214,6 @@ const previewDate = computed(() => {
     if (Number.isNaN(ms)) return null;
     return new Date(ms);
 });
-const timeFormat = new Intl.DateTimeFormat(dateLocale, {
-    hour: "2-digit",
-    minute: "2-digit",
-});
-const startFormat = new Intl.DateTimeFormat(dateLocale, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-});
 const preview = computed(() => {
     const starts = previewDate.value;
     const ends = Date.parse(form.event_ends_at);
@@ -243,20 +233,10 @@ const preview = computed(() => {
         capacity,
         places_left: capacity,
         my_status: null,
-        date: starts
-            ? {
-                  month: starts.toLocaleString(dateLocale, { month: "short" }),
-                  day: starts.getDate(),
-                  weekday: starts.toLocaleString(dateLocale, {
-                      weekday: "short",
-                  }),
-              }
-            : { month: "", day: "?", weekday: "" },
-        starts: starts ? startFormat.format(starts) : "…",
-        ends: Number.isNaN(ends) ? "…" : timeFormat.format(new Date(ends)),
-        applications_close: Number.isNaN(closes)
-            ? ""
-            : startFormat.format(new Date(closes)),
+        date: starts ? dayTile(starts) : { month: "", day: "?", weekday: "" },
+        starts: starts ? dateTime(starts) : "…",
+        ends: Number.isNaN(ends) ? "…" : time(ends),
+        applications_close: Number.isNaN(closes) ? "" : dateTime(closes),
     };
 });
 

@@ -18,10 +18,8 @@ export const locale = (document.documentElement.lang || FALLBACK).replace(
     "_",
 );
 
-// The browser's date and number formats for the page's language (Sprint 5, U9 and U10): British
-// English writes "Thu 26 Nov 2026, 13:22" with a 24-hour clock, as the server does.
-const DATE_LOCALES = { en: "en-GB", hu: "hu-HU" };
-export const dateLocale = DATE_LOCALES[locale.split("_")[0]] ?? "en-GB";
+// The date locale of the page's language (Sprint 5, U9 and U10) is worked out in dates.js.
+export { dateLocale } from "./dates.js";
 
 let madeUp = null;
 

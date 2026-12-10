@@ -31,7 +31,8 @@ import {
     leaveText,
     myStatus,
 } from "../../eventWords.js";
-import { dateLocale, t } from "../../i18n.js";
+import { t } from "../../i18n.js";
+import { dateTime, dayTile, time } from "../../dates.js";
 
 // Student: events I applied to (UC-2.3, Task #50)
 defineOptions({ layout: { title: t("events.applied.my_events") } });
@@ -104,32 +105,6 @@ const statusIcon = {
     rejected: XCircle,
 };
 
-// "3 Nov, 14:00" for the short sentences under each event
-function shortDateTime(isoString) {
-    if (!isoString) return "";
-    const date = new Date(isoString);
-    const day = date.toLocaleDateString(dateLocale, {
-        day: "numeric",
-        month: "short",
-    });
-    const time = date.toLocaleTimeString(dateLocale, {
-        hour: "2-digit",
-        minute: "2-digit",
-    });
-    return `${day}, ${time}`;
-}
-
-function formatDateTime(isoString) {
-    if (!isoString) return "";
-    return new Date(isoString).toLocaleString(dateLocale, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-    });
-}
-
 // Sprint 5 (U6): a timeline instead of a stack of forms. The events are grouped by when they
 // happen (on now, the next 7 days, later, past); inside a group the chosen order stays.
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -170,22 +145,6 @@ const groups = computed(() => {
         },
     ].filter((group) => group.items.length > 0);
 });
-
-// The date block and the time range of a row, in the page's language.
-function dateParts(isoString) {
-    const date = new Date(isoString);
-    return {
-        month: date.toLocaleDateString(dateLocale, { month: "short" }),
-        day: date.toLocaleDateString(dateLocale, { day: "numeric" }),
-        weekday: date.toLocaleDateString(dateLocale, { weekday: "short" }),
-    };
-}
-function timeOf(isoString) {
-    return new Date(isoString).toLocaleTimeString(dateLocale, {
-        hour: "2-digit",
-        minute: "2-digit",
-    });
-}
 
 function promptWithdrawal(app) {
     withdrawingApp.value = app;
@@ -376,16 +335,16 @@ function reapply(app) {
                             aria-hidden="true"
                         >
                             <span class="text-xs font-semibold uppercase">{{
-                                dateParts(app.event.event_starts_at).month
+                                dayTile(app.event.event_starts_at).month
                             }}</span>
                             <span
                                 class="text-2xl leading-tight font-bold tabular-nums"
                                 >{{
-                                    dateParts(app.event.event_starts_at).day
+                                    dayTile(app.event.event_starts_at).day
                                 }}</span
                             >
                             <span class="text-xs">{{
-                                dateParts(app.event.event_starts_at).weekday
+                                dayTile(app.event.event_starts_at).weekday
                             }}</span>
                         </div>
 
@@ -438,8 +397,8 @@ function reapply(app) {
                                 class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-muted"
                             >
                                 <span>
-                                    {{ timeOf(app.event.event_starts_at) }}–{{
-                                        timeOf(app.event.event_ends_at)
+                                    {{ time(app.event.event_starts_at) }}–{{
+                                        time(app.event.event_ends_at)
                                     }}
                                 </span>
                                 <span v-if="app.event.location">{{
@@ -472,9 +431,7 @@ function reapply(app) {
                                 <span v-if="app.withdrawn_at">
                                     {{
                                         $t("events.applied.withdrawn_on", {
-                                            date: shortDateTime(
-                                                app.withdrawn_at,
-                                            ),
+                                            date: dateTime(app.withdrawn_at),
                                         })
                                     }}
                                 </span>
@@ -483,9 +440,7 @@ function reapply(app) {
                                         $t(
                                             "events.applied.applied_waitlisted",
                                             {
-                                                date: shortDateTime(
-                                                    app.applied_at,
-                                                ),
+                                                date: dateTime(app.applied_at),
                                             },
                                         )
                                     }}
@@ -493,14 +448,14 @@ function reapply(app) {
                                 <span v-else-if="app.status === 'pending'">
                                     {{
                                         $t("events.applied.applied_pending", {
-                                            date: shortDateTime(app.applied_at),
+                                            date: dateTime(app.applied_at),
                                         })
                                     }}
                                 </span>
                                 <span v-else-if="app.status === 'accepted'">
                                     {{
                                         $t("events.applied.applied_accepted", {
-                                            date: shortDateTime(app.applied_at),
+                                            date: dateTime(app.applied_at),
                                         })
                                     }}
                                 </span>
