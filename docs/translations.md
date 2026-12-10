@@ -42,20 +42,6 @@ button). They sit in `lang/en.json` under that English text as the key, because 
 that way, and are listed in `TranslationsTest::FROM_LARAVEL`. The test fails when a new version of
 Laravel asks for one that is missing.
 
-## Names of the admins
-
-Three names only, in the dictionary, the docs and the code comments (design "Accounts, roles and
-admins", Names). Each kind of admin has one name, and no other word is used for it.
-
-| Name | Who |
-|---|---|
-| system admin | Runs the whole system from the admin panel |
-| area admin | Runs one area and everything below it |
-| top area admin | The area admin of a top area, such as the University root |
-
-Write them in lowercase inside a sentence ("Only a system admin can reset points."), and with a
-capital at the start of a text.
-
 ## What is not in the dictionary
 
 - User data: area names, event titles, names of people, the names of roles a system admin
