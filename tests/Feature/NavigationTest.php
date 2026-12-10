@@ -6,8 +6,10 @@ use App\Enums\UserRole;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Finder\SplFileInfo;
 use Tests\TestCase;
 
 /**
@@ -164,5 +166,67 @@ class NavigationTest extends TestCase
     public function test_admins_are_sent_from_the_leaderboard_to_the_admin_panel(): void
     {
         $this->actingAs($this->person('admin'))->get('/')->assertRedirect('/admin');
+    }
+
+    /**
+     * The pages where the phone bottom bar went missing: "Organized by me" of someone who runs events,
+     * and the applications of someone who also earns points.
+     *
+     * @return array<string, array{0: string, 1: string, 2: string}>
+     */
+    public static function bottomBarPages(): array
+    {
+        return [
+            'an organiser on Organized by me' => ['organiser', '/my-events', 'Events/Organized'],
+            'an organiser on a tab of Organized by me' => ['organiser', '/my-events?filter=past', 'Events/Organized'],
+            'both, on Organized by me' => ['both', '/my-events', 'Events/Organized'],
+            // "Organized by me" is not the current page here: the bar has to read ?view=applied.
+            'both, on their applications' => ['both', '/my-events?view=applied', 'Events/Applied'],
+        ];
+    }
+
+    /**
+     * The bar (MobileBottomBar.vue) is drawn in the browser from two things the server sends: the page's
+     * address with its query, which decides the highlighted item, and the powers, which decide the items.
+     * PHPUnit cannot run Vue, so this pins what the bar is handed. The next test checks that the menus
+     * pass the query on.
+     */
+    #[DataProvider('bottomBarPages')]
+    public function test_the_phone_bottom_bar_gets_the_address_and_powers_it_is_drawn_from(string $kind, string $url, string $component): void
+    {
+        $this->actingAs($this->person($kind))
+            ->get($url)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component($component)
+                ->url($url)
+                ->where('auth.user.powers.organises', true)
+                ->where('auth.user.powers.earnsPoints', $kind === 'both'));
+    }
+
+    /**
+     * An item of navigation.js may decide for itself whether it is the current page, and "Organized by me"
+     * reads the query (?view=applied). MobileBottomBar.vue called match(path) alone, which threw while the
+     * bar was drawn on /my-events: the whole bar was missing there, and only there, because on any other
+     * page the && stopped before the query was read. PHPUnit does not run Vue and no other test would
+     * notice, so this reads the menus, as test_the_pages_declare_every_prop_the_server_sends does for the
+     * pages.
+     */
+    public function test_every_menu_that_draws_navigation_items_gives_match_the_query(): void
+    {
+        // The sidebar (MainNav.vue) and the phone bar (MobileBottomBar.vue), and any menu added later.
+        $menus = collect(File::allFiles(resource_path('js')))
+            ->filter(fn (SplFileInfo $file) => preg_match('#from\s+["\'][./]*navigation\.js["\']#', $file->getContents()) === 1)
+            ->values();
+
+        $this->assertGreaterThanOrEqual(2, $menus->count(), 'The files that import navigation.js were not found.');
+
+        foreach ($menus as $menu) {
+            $this->assertMatchesRegularExpression(
+                '/\bmatch\(\s*[\w.]+\s*,\s*[\w.]*[Qq]uery[\w.]*\s*,?\s*\)/',
+                $menu->getContents(),
+                "{$menu->getFilename()} calls an item's match() without the query, so \"Organized by me\" throws on /my-events.",
+            );
+        }
     }
 }

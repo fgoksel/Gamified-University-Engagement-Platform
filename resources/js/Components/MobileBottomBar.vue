@@ -17,10 +17,15 @@ const items = computed(() =>
 );
 
 const currentPath = computed(() => page.url.split("?")[0]);
+const currentQuery = computed(
+    () => new URLSearchParams(page.url.split("?")[1] ?? ""),
+);
 
 // An item with "match" decides itself (Sprint 5, U9): New event is part of "Organized by me".
+// It gets the query too, as in MainNav: "Organized by me" reads ?view=applied, and a call without
+// the query throws while the bar is drawn, so the whole bar disappears.
 function isActive(href, match) {
-    if (match) return match(currentPath.value);
+    if (match) return match(currentPath.value, currentQuery.value);
     if (href === "/") return currentPath.value === "/";
     return (
         currentPath.value === href || currentPath.value.startsWith(`${href}/`)
