@@ -1,17 +1,20 @@
 # Event moderation (Task #58, UC-3.5)
 
-The system admin can find any event in the system and put it on hold, cancel it or remove it. The page is **Event moderation** in the admin panel (`/admin/event-moderation`). Only a system admin opens it, and the same rule is checked again where the change is made (`App\Services\EventModerator`).
+The system admin can find any event in the system and put it on hold, cancel it, remove it or take back the points one student got from it (Task #170). The page is **Event moderation** in the admin panel (`/admin/event-moderation`). Only a system admin opens it, and the same rule is checked again where the change is made (`App\Services\EventModerator`).
 
 ## Find an event
 
-The table lists every event, whoever runs it and in whatever status, the latest start first. Search by **title**, **area** or **organizer**, or filter by status. A removed event stays in the list, with its reason and who removed it and when.
+The table lists every event, whoever runs it and in whatever status, the latest start first. Search by **title**, **area** or **organizer**, or filter by status, by **when it starts** (from, until) and by whether it **gave points** (Task #178). A removed event stays in the list, with its reason and who removed it and when.
 
 ## What the admin can do
 
-The three actions are in the menu at the end of each row (the three dots). Every action asks for a **reason** (at most 500 characters). The reason is kept in the audit log and told to the organizer; the students are not told why, only what happened.
+The actions are in the menu at the end of each row (the three dots). Every action that changes something asks for a **reason** (at most 500 characters). For hold, cancel and remove the reason is kept in the audit log and told to the organizer; the students are not told why, only what happened.
 
 | Action | Offered for | What happens |
 | --- | --- | --- |
+| Open in the app | every event that is not removed | The event's own page in the app, where the system admin sees every event (Tasks #165, #169). |
+| Points history | events with any points | Every award and every take-back, oldest first: who (with the Neptun code), how many points, how they were given (passport scanned, live check-in code, printed slip, imported list, ...), by whom, and the reason of a take-back (Task #178, `App\Services\EventPointsHistory`). Nothing changes. |
+| Take back points | events that still give points | One student loses the points of one award; see below. |
 | Put on hold | published events | The event is frozen and students no longer see it. Applications are kept. |
 | Cancel event | drafts, published events, events on hold | The event will not take place. The points it already gave stay. |
 | Remove | every event that is not removed yet | The event is gone for everybody and every point it gave is taken back. |
@@ -25,6 +28,15 @@ The three actions are in the menu at the end of each row (the three dots). Every
 - The event row, its applications, its QR codes and its ledger rows stay. The database refuses to delete an event that has them, which is why removing marks the event instead of deleting it.
 - Once the removal has locked the event, no credit can be written for it: `PointLedger::write` looks at the status again after taking the same lock, so a scan that started a moment earlier is refused.
 - Removing is final. No screen brings the event back, and the migration that adds the status cannot be rolled back while an event is removed.
+
+## Taking back one student's points (Task #170)
+
+For a wrong credit, without removing the whole event. The dialog lists the awards that can still be taken back (`PointLedger::reversibleCredits`): not taken back yet and not from a closed semester, oldest first, each as "name (Neptun code), points on date". The admin picks one and gives a reason.
+
+- `PointLedger::reverse` writes the reversal: a **new** ledger row pointing back at the award (`reversal_of_id`), negative points, the admin as `credited_by_id` and the reason in `reversal_reason`. The award itself is not changed.
+- The badge the award brought goes too (`BadgeAwards::revokeForReversedCredit`). The event, its status and every other student's points stay.
+- An award is never taken back twice: the database refuses a second reversal of the same award, and an award taken back while the dialog was open is no longer offered.
+- The student is not told by a message; their points history shows the award and its reversal.
 
 ## Gone for everybody
 

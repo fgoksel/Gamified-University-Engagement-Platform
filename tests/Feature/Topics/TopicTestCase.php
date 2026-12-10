@@ -29,15 +29,24 @@ abstract class TopicTestCase extends TestCase
         parent::setUp();
 
         $this->seed(RolePermissionSeeder::class);
-        $this->admin = $this->makeUser(UserRole::Admin, 'Admin One');
+        $this->admin = $this->makeAdmin('Admin One');
     }
 
-    protected function makeUser(UserRole $role = UserRole::Teacher, ?string $name = null, string $status = 'active'): User
+    /**
+     * A person (Task #171: no account type). What they may do comes from the roles a test gives
+     * them; earnPoints() and runEvents() give the usual ones.
+     */
+    protected function makeUser(?string $name = null, string $status = 'active'): User
     {
-        $user = User::factory()->create(array_filter(['name' => $name, 'status' => $status]));
-        $user->assignRole($role);
+        return User::factory()->create(array_filter(['name' => $name, 'status' => $status]));
+    }
 
-        return $user;
+    /**
+     * A system admin: the one account-wide role.
+     */
+    protected function makeAdmin(?string $name = null, string $status = 'active'): User
+    {
+        return $this->makeUser($name, $status)->assignRole(UserRole::Admin);
     }
 
     /**

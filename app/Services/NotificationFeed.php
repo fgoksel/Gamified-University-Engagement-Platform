@@ -3,11 +3,16 @@
 namespace App\Services;
 
 use App\Models\Event;
+use App\Notifications\AddedToAreaNotification;
+use App\Notifications\ChallengeReachedNotification;
 use App\Notifications\EventApplicationDecisionNotification;
 use App\Notifications\EventModeratedNotification;
+use App\Notifications\EventReminderNotification;
 use App\Notifications\EventStatusChangedNotification;
+use App\Notifications\MessageFromOrganiserNotification;
 use App\Notifications\PointsCreditedNotification;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Carbon;
 
 /**
  * Turns a stored notification into the text and link shown on the Notifications
@@ -152,6 +157,43 @@ class NotificationFeed
                 // Linked only while the student may open the event: a surprise event can stay hidden from them.
                 $event !== null && $notification->notifiable?->can('view', $event) ? "/events/{$event->id}" : null,
             ];
+        }
+
+        // A course challenge reached (Sprint 5, U27).
+        if ($notification->type === ChallengeReachedNotification::class) {
+            return [
+                __('notifications.feed.challenge.title', ['area' => $data['area'] ?? '', 'title' => $data['title'] ?? '']),
+                __('notifications.feed.challenge.body', ['badge' => $data['badge'] ?? '']),
+                '/leaderboards',
+            ];
+        }
+
+        // A reminder before an event, or check-in opening (Sprint 5, U16).
+        if ($notification->type === EventReminderNotification::class) {
+            $event = $data['event_title'] ?? '';
+            $when = isset($data['starts_at']) ? Carbon::parse($data['starts_at'])->timezone(config('app.timezone'))->localFormat('D j M, H:i') : '';
+
+            return match ($data['kind'] ?? null) {
+                EventReminders::CHECKIN => [__('notifications.feed.reminder.checkin_title', ['event' => $event]), __('notifications.feed.reminder.checkin_body'), '/scan'],
+                EventReminders::HOUR => [__('notifications.feed.reminder.hour_title', ['event' => $event]), __('notifications.feed.reminder.body', ['when' => $when]), isset($data['event_id']) ? "/events/{$data['event_id']}" : null],
+                default => [__('notifications.feed.reminder.day_title', ['event' => $event]), __('notifications.feed.reminder.body', ['when' => $when]), isset($data['event_id']) ? "/events/{$data['event_id']}" : null],
+            };
+        }
+
+        // A message the organiser e-mailed to the accepted students (Sprint 5, U19).
+        if ($notification->type === MessageFromOrganiserNotification::class) {
+            return [
+                __('notifications.feed.organiser_message.title', ['event' => $data['event_title'] ?? '', 'subject' => $data['subject'] ?? '']),
+                (string) ($data['message'] ?? ''),
+                isset($data['event_id']) ? "/events/{$data['event_id']}" : null,
+            ];
+        }
+
+        // A role on an area for someone who already had an account (Task #176).
+        if ($notification->type === AddedToAreaNotification::class) {
+            $names = ['area' => $data['topic_title'] ?? '', 'role' => $data['role'] ?? ''];
+
+            return [__('notifications.feed.added.title', $names), __('notifications.feed.added.body', $names), '/'];
         }
 
         // Import results are Filament notifications, which keep their text in "body" (Task #72).

@@ -1,5 +1,7 @@
 <script setup>
 import { computed } from "vue";
+import { Link } from "@inertiajs/vue3";
+import { ArrowRight } from "@lucide/vue";
 import {
     categoryDot,
     categoryLabel,
@@ -94,8 +96,18 @@ const tiles = computed(() => [
                 <span class="block text-2xl font-semibold tabular-nums">
                     {{ tile.points }}
                 </span>
+                <!-- No points yet in a category: a way to get some (Sprint 5, U1), not "0%" -->
+                <Link
+                    v-if="tile.points === 0 && tile.key !== 'none'"
+                    :href="`/events?category=${tile.key}`"
+                    class="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                    :data-test="`points-find-${tile.key}`"
+                >
+                    {{ $t("home.find_events_in", { category: tile.label }) }}
+                    <ArrowRight class="size-4" aria-hidden="true" />
+                </Link>
                 <!-- Its share of the total: the bar is a picture of the words beside it -->
-                <span class="mt-2 flex items-center gap-2">
+                <span v-else class="mt-2 flex items-center gap-2">
                     <span
                         class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface"
                         aria-hidden="true"

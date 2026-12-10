@@ -3,7 +3,6 @@
 namespace Tests\Feature\Leaderboards;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Filament\Pages\HallScreen;
 use App\Models\Leaderboard;
 use App\Models\PointTransaction;
@@ -371,7 +370,7 @@ class HallScreenTest extends EventTestCase
     private function areaAdmin(): User
     {
         if ($this->areaAdmin === null) {
-            $this->areaAdmin = $this->makeUser(UserRole::Teacher, 'Area Admin');
+            $this->areaAdmin = $this->makeUser('Area Admin');
             $this->assign($this->areaAdmin, $this->role('Area admin', [Capability::View, Capability::LeaderboardsManage]), $this->faculty);
         }
 

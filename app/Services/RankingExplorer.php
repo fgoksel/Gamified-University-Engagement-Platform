@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Capability;
 use App\Models\Leaderboard;
 use App\Models\Topic;
 use App\Models\TopicTag;
@@ -46,12 +47,42 @@ class RankingExplorer
 
         $filters = ['area' => $area?->id, 'category' => $category, 'tag' => $tag?->id];
 
+        $areas = $this->areas($user);
+
         return [
-            'areas' => $this->areas($user),
+            'areas' => $areas,
+            // Sprint 5 (U14): a card for each of the student's own areas, with their place there,
+            // so "Where am I?" answers before anything is chosen.
+            'cards' => $this->cards($user),
             'tags' => $tags->map(fn (TopicTag $tag) => $tag->only(['id', 'name', 'category']))->values()->all(),
             'filters' => $filters,
             'result' => $area === null ? null : $this->result($user, $area, $category, $tag?->id),
         ];
+    }
+
+    /** Cards shown at once: the first few areas, the rest stay one choice away in the form. */
+    private const CARDS = 6;
+
+    /**
+     * The areas where the student holds a role of their own (with "View events"), not every area
+     * below them: those are the places they belong to.
+     *
+     * @return list<array{area: array{id: int, title: string}, hidden: bool, total: ?int, you: ?array}>
+     */
+    private function cards(User $user): array
+    {
+        return Topic::query()
+            ->whereIn('id', $this->access->topicIdsHolding($user, Capability::EventsView))
+            ->notArchived()
+            ->orderBy('depth')
+            ->orderBy('title')
+            ->limit(self::CARDS)
+            ->get()
+            ->map(fn (Topic $area) => [
+                'area' => ['id' => $area->id, 'title' => $area->title],
+                ...$this->result($user, $area, null, null),
+            ])
+            ->all();
     }
 
     /**

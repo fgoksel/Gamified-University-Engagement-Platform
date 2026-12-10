@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\Feature;
 use App\Models\Badge;
 use App\Models\Leaderboard;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +45,16 @@ class LeaderboardStandings
     }
 
     /**
+     * Last week's ranks on this board, while the movement switch is on (Task #179, P2); null when off.
+     *
+     * @return array<int, int>|null
+     */
+    private function lastWeek(Leaderboard $board): ?array
+    {
+        return Setting::isOn(Feature::Movement) ? $this->points->ranksAsOf($board->topic_id, now()->subWeek()) : null;
+    }
+
+    /**
      * What the hall screen shows: the top places and how many students are listed. The hall screen
      * needs no login, so its rows carry the columns of Leaderboard::hallColumns(): a Neptun code
      * always, a name only where the system admin switched names on (N13).
@@ -56,10 +68,11 @@ class LeaderboardStandings
         $shown = $ranked->take(self::TOP);
         // Whatever the name columns: with names off (N13), the badges still show (Task #125).
         $badges = $this->badgesFor($board, $shown);
+        $before = $this->lastWeek($board);
 
         return [
             'total' => $ranked->count(),
-            'rows' => $shown->map(fn (object $row) => $this->row($board, $row, null, $columns, $badges))->values()->all(),
+            'rows' => $shown->map(fn (object $row) => $this->row($board, $row, null, $columns, $badges, $before))->values()->all(),
         ];
     }
 
@@ -86,7 +99,8 @@ class LeaderboardStandings
         $top = $everyone ? $ranked : $ranked->take(self::TOP);
         // One query for the badges of every row that leaves, not one per row (Task #125).
         $badges = $this->badgesFor($board, $top->concat($around));
-        $present = fn (Collection $rows) => $rows->map(fn (object $row) => $this->row($board, $row, $viewer, null, $badges))->values()->all();
+        $before = $this->lastWeek($board);
+        $present = fn (Collection $rows) => $rows->map(fn (object $row) => $this->row($board, $row, $viewer, null, $badges, $before))->values()->all();
 
         return [
             'total' => $ranked->count(),
@@ -148,7 +162,7 @@ class LeaderboardStandings
      * @param  array<int, list<array{name: string, icon: string}>>|null  $badges  by student id, from badgesFor(); null: no badges
      * @return array<string, mixed>
      */
-    private function row(Leaderboard $board, object $row, ?User $viewer = null, ?array $columns = null, ?array $badges = null): array
+    private function row(Leaderboard $board, object $row, ?User $viewer = null, ?array $columns = null, ?array $badges = null, ?array $before = null): array
     {
         $columns ??= $board->columns();
         [$first, $last] = $this->nameParts($row->name);
@@ -169,6 +183,10 @@ class LeaderboardStandings
         }
         if ($badges !== null) {
             $shown['badges'] = $badges[$row->student_id] ?? [];
+        }
+        // Places climbed since last week (Sprint 5, U14, P2): positive is up, null is new here.
+        if ($before !== null) {
+            $shown['movement'] = isset($before[$row->student_id]) ? $before[$row->student_id] - $row->rank : null;
         }
 
         return $shown;

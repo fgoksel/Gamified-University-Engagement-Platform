@@ -82,6 +82,16 @@ return [
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
+    /*
+    | The languages a person can choose in the app (Sprint 5, U10), each with a lang/<code>.json.
+    | The name is written in the language itself, so everyone recognises their own.
+    */
+
+    'locales' => [
+        'en' => 'English',
+        'hu' => 'Magyar',
+    ],
+
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
 
     /*

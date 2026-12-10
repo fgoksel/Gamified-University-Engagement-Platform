@@ -3,7 +3,6 @@
 namespace Tests\Feature\Topics;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
 use App\Models\Topic;
@@ -206,7 +205,7 @@ class TopicContinuityTest extends TopicTestCase
 
     public function test_deactivating_a_grantor_keeps_every_delegated_assignment_and_record(): void
     {
-        $admin2 = $this->makeUser(UserRole::Admin);
+        $admin2 = $this->makeAdmin();
         app(SystemAdminService::class)->deactivate($this->admin, $this->lead);
 
         $this->assertSame('inactive', $this->lead->fresh()->status);

@@ -219,7 +219,7 @@ class Sprint2DemoSeederTest extends TestCase
         // Sprint 1 admin panel still opens for a System Admin.
         $admin = User::role(UserRole::Admin)->firstOrFail();
         $admin->forceFill(['must_change_password' => false])->save();
-        foreach (['/admin', '/admin/organizers', '/admin/students'] as $page) {
+        foreach (['/admin', '/admin/people'] as $page) {
             $this->actingAs($admin)->get($page)->assertOk();
         }
     }

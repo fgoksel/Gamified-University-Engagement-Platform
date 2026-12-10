@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Enums\UserRole;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
+use App\Services\Powers;
 use Database\Seeders\DevUserSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,8 +38,9 @@ class LoginTest extends TestCase
 
     public function test_teacher_and_student_are_taken_to_the_home_page_after_login(): void
     {
-        foreach ([UserRole::Teacher, UserRole::Student] as $role) {
-            $user = User::factory()->create(['password' => 'correct-password'])->assignRole($role);
+        // People who run events and people who earn points (Task #171).
+        foreach (['runEvents', 'earnPoints'] as $power) {
+            $user = $this->{$power}(User::factory()->create(['password' => 'correct-password']));
 
             $this->post('/login', ['email' => $user->email, 'password' => 'correct-password'])
                 ->assertRedirect('/');
@@ -86,7 +88,7 @@ class LoginTest extends TestCase
         $user = User::factory()->create([
             'password' => 'temporary-password',
             'must_change_password' => true,
-        ])->assignRole(UserRole::Student);
+        ]);
 
         $this->post('/login', ['email' => $user->email, 'password' => 'temporary-password'])
             ->assertRedirect('/password/change');
@@ -128,14 +130,14 @@ class LoginTest extends TestCase
 
     public function test_logged_in_users_do_not_see_the_login_page(): void
     {
-        $user = User::factory()->create()->assignRole(UserRole::Student);
+        $user = User::factory()->create();
 
         $this->actingAs($user)->get('/login')->assertRedirect();
     }
 
     public function test_user_can_log_out(): void
     {
-        $user = User::factory()->create()->assignRole(UserRole::Teacher);
+        $user = User::factory()->create();
 
         $this->actingAs($user)->post('/logout')->assertRedirect('/login');
 
@@ -165,6 +167,8 @@ class LoginTest extends TestCase
         $this->post('/login', ['email' => 'student@campusengage.test', 'password' => DevUserSeeder::PASSWORD])
             ->assertRedirect('/password/change');
 
-        $this->assertTrue(User::where('email', 'teacher@campusengage.test')->first()->hasRole(UserRole::Teacher));
+        // No account types since Task #171: the test teacher runs events, the test student earns points.
+        $this->assertTrue(app(Powers::class)->organises(User::where('email', 'teacher@campusengage.test')->first()));
+        $this->assertTrue(app(Powers::class)->earnsPoints(User::where('email', 'student@campusengage.test')->first()));
     }
 }

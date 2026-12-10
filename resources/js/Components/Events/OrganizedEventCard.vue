@@ -4,12 +4,22 @@ import { Link, router } from "@inertiajs/vue3";
 import {
     Building2,
     CalendarClock,
+    Copy,
     EyeOff,
     MapPin,
+    PauseCircle,
+    Pencil,
+    Printer,
     QrCode,
+    RotateCcw,
+    ScanLine,
+    Send,
+    Trash2,
+    Upload,
     Users,
+    XCircle,
 } from "@lucide/vue";
-import Btn from "../Topics/Btn.vue";
+import MoreMenu from "../MoreMenu.vue";
 import StatusChip from "../StatusChip.vue";
 import { eventStatusTone } from "../../eventStatus.js";
 import { categoryDot, categoryLabel } from "../../categoryColors.js";
@@ -41,6 +51,172 @@ function post(action) {
         { preserveScroll: true },
     );
 }
+
+// Sprint 5 (U3): one main action that follows the event's moment, two more beside it, the rest
+// under "More". Put on hold, Cancel and Delete are only under More and keep their dialogs.
+// Every action still follows the person's rights (can_*), as before.
+const live = computed(() =>
+    ["published", "completed"].includes(props.event.status),
+);
+
+const moment = computed(() => {
+    const e = props.event;
+    if (e.status === "draft") return "draft";
+    if (e.status === "on_hold") return "on_hold";
+    if (e.status === "cancelled") return "cancelled";
+    if (e.status === "completed" || e.ended) return "after";
+    return e.running ? "running" : "before";
+});
+
+const ORDER = {
+    draft: ["publish", "edit", "duplicate", "delete"],
+    before: [
+        "applicants",
+        "edit",
+        "attendance_qr",
+        "slips",
+        "scan",
+        "import",
+        "duplicate",
+        "hold",
+        "cancel",
+        "delete",
+    ],
+    running: [
+        "attendance_qr",
+        "scan",
+        "applicants",
+        "slips",
+        "import",
+        "edit",
+        "duplicate",
+        "hold",
+        "cancel",
+        "delete",
+    ],
+    after: [
+        "import",
+        "applicants",
+        "attendance_qr",
+        "scan",
+        "slips",
+        "edit",
+        "duplicate",
+    ],
+    on_hold: ["restore", "edit", "duplicate", "cancel", "delete"],
+    cancelled: ["duplicate"],
+};
+
+const actions = computed(() => {
+    const e = props.event;
+    const all = {
+        publish: e.can_manage &&
+            e.status === "draft" && {
+                label: t("events.organized_card.publish"),
+                icon: Send,
+                run: () => post("publish"),
+            },
+        applicants: e.can_review &&
+            live.value && {
+                label: t("events.organized_card.applicants"),
+                icon: Users,
+                href: `/events/${e.id}/applicants`,
+            },
+        // Task #81: opens check-in and shows the live code full-screen. A completed event takes
+        // check-ins until its points end date, like the import.
+        attendance_qr: e.can_qr &&
+            e.qr_enabled &&
+            live.value && {
+                label: t("events.organized_card.show_attendance_qr"),
+                icon: QrCode,
+                run: () => post("checkin/screen"),
+                test: "attendance-qr",
+            },
+        scan: e.can_credit &&
+            !e.is_hidden &&
+            live.value && {
+                label: t("events.organized_card.scan_attendance"),
+                icon: ScanLine,
+                href: `/events/${e.id}/scan`,
+            },
+        // Task #85: a completed event takes points until its points end date.
+        import: e.can_credit &&
+            live.value && {
+                label: t("events.organized_card.give_points_by_import"),
+                icon: Upload,
+                href: `/events/${e.id}/points-import`,
+            },
+        // Task #84: printed slips for an event with no screen, and their log afterwards.
+        slips: e.can_qr &&
+            e.qr_enabled &&
+            live.value && {
+                label: t("events.organized_card.qr_codes"),
+                icon: Printer,
+                href: `/events/${e.id}/qr-codes`,
+            },
+        edit: e.can_edit && {
+            label: t("common.edit"),
+            icon: Pencil,
+            href: `/events/${e.id}/edit`,
+            test: "edit",
+        },
+        // Sprint 5 (U8): a new draft from this event, for a weekly lab.
+        duplicate: e.can_duplicate && {
+            label: t("events.organized_card.duplicate"),
+            icon: Copy,
+            href: `/events/create?from=${e.id}`,
+            test: "duplicate",
+        },
+        restore: e.can_manage &&
+            e.status === "on_hold" && {
+                label: t("events.organized_card.restore"),
+                icon: RotateCcw,
+                run: () => emit("restore", e),
+                test: "restore",
+            },
+        hold: e.can_manage &&
+            e.status === "published" && {
+                label: t("events.organized_card.put_on_hold"),
+                icon: PauseCircle,
+                run: () => post("hold"),
+                danger: true,
+            },
+        cancel: e.can_manage &&
+            isOpen.value && {
+                label: t("events.organized_card.cancel_event"),
+                icon: XCircle,
+                run: () => emit("cancel", e),
+                danger: true,
+            },
+        delete: e.can_manage &&
+            e.can_delete && {
+                label: t("common.delete"),
+                icon: Trash2,
+                run: () => emit("delete", e),
+                danger: true,
+                test: "delete",
+            },
+    };
+
+    const available = ORDER[moment.value]
+        .filter((key) => all[key])
+        .map((key) => ({ key, ...all[key] }));
+    const safe = available.filter((action) => !action.danger);
+
+    return {
+        main: safe[0] ?? null,
+        side: safe.slice(1, 3),
+        more: [
+            ...safe.slice(3),
+            ...available.filter((action) => action.danger),
+        ],
+    };
+});
+
+const mainClass =
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const sideClass =
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 </script>
 
 <template>
@@ -81,113 +257,61 @@ function post(action) {
                 </p>
             </div>
 
-            <!-- Actions allowed in this status and by the person's capabilities -->
-            <div class="flex flex-wrap gap-2">
-                <!-- Task #101: a completed event is an ended one, so these stay as they were. -->
-                <Link
-                    v-if="
-                        event.can_review &&
-                        ['published', 'completed'].includes(event.status)
-                    "
-                    :href="`/events/${event.id}/applicants`"
-                    class="inline-flex min-h-9 items-center justify-center rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                    {{ $t("events.organized_card.applicants") }}
-                </Link>
-                <Link
-                    v-if="
-                        event.can_credit &&
-                        !event.is_hidden &&
-                        ['published', 'completed'].includes(event.status)
-                    "
-                    :href="`/events/${event.id}/scan`"
-                    class="inline-flex min-h-9 items-center justify-center rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                    {{ $t("events.organized_card.scan_attendance") }}
-                </Link>
-                <!-- Task #84: printed slips for an event with no screen. Also after the event,
-                     for the log and for slips that still give points until the points end date. -->
-                <Link
-                    v-if="
-                        event.can_qr &&
-                        event.qr_enabled &&
-                        ['published', 'completed'].includes(event.status)
-                    "
-                    :href="`/events/${event.id}/qr-codes`"
-                    class="inline-flex min-h-9 items-center justify-center rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                    {{ $t("events.organized_card.qr_codes") }}
-                </Link>
-                <!-- Task #81: opens check-in and shows the live code full-screen. A completed
-                     event takes check-ins until its points end date, like the import below. -->
-                <Btn
-                    v-if="
-                        event.can_qr &&
-                        event.qr_enabled &&
-                        ['published', 'completed'].includes(event.status)
-                    "
-                    small
-                    data-test="attendance-qr"
-                    @click="post('checkin/screen')"
-                >
-                    {{ $t("events.organized_card.show_attendance_qr") }}
-                </Btn>
-                <!-- Task #85: a completed event takes points until its points end date. -->
-                <Link
-                    v-if="
-                        event.can_credit &&
-                        ['published', 'completed'].includes(event.status)
-                    "
-                    :href="`/events/${event.id}/points-import`"
-                    class="inline-flex min-h-9 items-center justify-center rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                    {{ $t("events.organized_card.give_points_by_import") }}
-                </Link>
-                <Link
-                    v-if="event.can_edit"
-                    :href="`/events/${event.id}/edit`"
-                    class="inline-flex min-h-9 items-center justify-center rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    data-test="edit"
-                >
-                    {{ $t("common.edit") }}
-                </Link>
-                <template v-if="event.can_manage">
-                    <Btn
-                        v-if="event.status === 'draft'"
-                        variant="primary"
-                        small
-                        @click="post('publish')"
+            <!-- One main action, two beside it, the rest under More (Sprint 5, U3) -->
+            <div class="flex flex-wrap items-center gap-2" data-test="actions">
+                <template v-if="actions.main">
+                    <Link
+                        v-if="actions.main.href"
+                        :href="actions.main.href"
+                        :class="mainClass"
+                        :data-test="actions.main.test"
                     >
-                        {{ $t("events.organized_card.publish") }}
-                    </Btn>
-                    <Btn
-                        v-if="event.status === 'published'"
-                        small
-                        @click="post('hold')"
+                        <component
+                            :is="actions.main.icon"
+                            class="size-5"
+                            aria-hidden="true"
+                        />
+                        {{ actions.main.label }}
+                    </Link>
+                    <button
+                        v-else
+                        type="button"
+                        :class="mainClass"
+                        :data-test="actions.main.test"
+                        @click="actions.main.run()"
                     >
-                        {{ $t("events.organized_card.put_on_hold") }}
-                    </Btn>
-                    <Btn
-                        v-if="event.status === 'on_hold'"
-                        variant="primary"
-                        small
-                        data-test="restore"
-                        @click="emit('restore', event)"
-                    >
-                        {{ $t("events.organized_card.restore") }}
-                    </Btn>
-                    <Btn v-if="isOpen" small @click="emit('cancel', event)">
-                        {{ $t("events.organized_card.cancel_event") }}
-                    </Btn>
-                    <Btn
-                        v-if="event.can_delete"
-                        variant="danger"
-                        small
-                        @click="emit('delete', event)"
-                    >
-                        {{ $t("common.delete") }}
-                    </Btn>
+                        <component
+                            :is="actions.main.icon"
+                            class="size-5"
+                            aria-hidden="true"
+                        />
+                        {{ actions.main.label }}
+                    </button>
                 </template>
+                <template v-for="action in actions.side" :key="action.key">
+                    <Link
+                        v-if="action.href"
+                        :href="action.href"
+                        :class="sideClass"
+                        :data-test="action.test"
+                    >
+                        {{ action.label }}
+                    </Link>
+                    <button
+                        v-else
+                        type="button"
+                        :class="sideClass"
+                        :data-test="action.test"
+                        @click="action.run()"
+                    >
+                        {{ action.label }}
+                    </button>
+                </template>
+                <MoreMenu
+                    v-if="actions.more.length"
+                    :items="actions.more"
+                    :label="$t('events.organized_card.more')"
+                />
             </div>
         </div>
 

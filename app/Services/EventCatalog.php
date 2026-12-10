@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Capability;
+use App\Models\Badge;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\Topic;
@@ -143,7 +144,7 @@ class EventCatalog
      * Clean the filters from the address bar: unknown values are dropped, never errors.
      *
      * @param  array<string, mixed>  $input
-     * @return array{q: string, category: ?string, when: string, topic: ?int, from: ?string, to: ?string}
+     * @return array{q: string, category: ?string, when: string, topic: ?int, from: ?string, to: ?string, places: bool}
      */
     public function filters(User $user, array $input): array
     {
@@ -184,11 +185,13 @@ class EventCatalog
             'topic' => in_array($topic, $allowedTopics, true) ? $topic : null,
             'from' => $from,
             'to' => $to,
+            // Sprint 5 (U5): only events with a free place, for the "Has places" chip.
+            'places' => ($input['places'] ?? null) === '1',
         ];
     }
 
     /**
-     * @param  array{q: string, category: ?string, when: string, topic: ?int, from: ?string, to: ?string}  $filters
+     * @param  array{q: string, category: ?string, when: string, topic: ?int, from: ?string, to: ?string, places?: bool}  $filters
      */
     public function page(User $user, array $filters): LengthAwarePaginator
     {
@@ -204,7 +207,12 @@ class EventCatalog
                 $q->whereIn('owning_topic_id', $branch)->orWhereIn('audience_topic_id', $branch);
             }))
             ->when($filters['from'], fn (Builder $q, string $from) => $q->where('event_starts_at', '>=', Carbon::parse($from)->startOfDay()))
-            ->when($filters['to'], fn (Builder $q, string $to) => $q->where('event_starts_at', '<=', Carbon::parse($to)->endOfDay()));
+            ->when($filters['to'], fn (Builder $q, string $to) => $q->where('event_starts_at', '<=', Carbon::parse($to)->endOfDay()))
+            // "Has places" (Sprint 5, U5): fewer accepted students than places, applications still open.
+            ->when($filters['places'] ?? false, fn (Builder $q) => $q
+                ->where('is_hidden', false)
+                ->where('application_deadline', '>=', now())
+                ->whereRaw('capacity > (select count(*) from event_applications where event_applications.event_id = events.id and event_applications.status = ?)', [EventApplication::ACCEPTED]));
 
         match ($filters['when']) {
             'past' => $query->where('event_ends_at', '<', now())->orderByDesc('event_starts_at'),
@@ -231,7 +239,7 @@ class EventCatalog
      */
     public function detail(User $user, Event $event): array
     {
-        $event->load(['owningTopic:id,title', 'audienceTopic:id,title', 'tag:id,name'])
+        $event->load(['owningTopic:id,title', 'audienceTopic:id,title', 'tag:id,name', 'badge'])
             ->loadCount(['applications as accepted_count' => fn (Builder $q) => $q->where('status', EventApplication::ACCEPTED)]);
 
         $mine = EventApplication::query()
@@ -239,13 +247,26 @@ class EventCatalog
             ->where('student_id', $user->id)
             ->first();
 
+        $starts = $event->event_starts_at;
+        $ends = $event->event_ends_at;
+
         return [
             ...$this->present($user, $event, $mine),
             'status' => $event->status,
-            'ends_full' => $event->event_ends_at->translatedFormat('D j M Y, H:i'),
-            'applications_open_full' => $event->applicationsOpenFrom()?->translatedFormat('D j M Y, H:i'),
-            'applications_close_full' => $event->application_deadline->translatedFormat('D j M Y, H:i'),
-            'completion_deadline' => $event->completion_deadline->translatedFormat('D j M Y, H:i'),
+            // Sprint 5 (U9): the date once when the event starts and ends on the same day.
+            'when' => $starts->isSameDay($ends)
+                ? __('events.show.same_day', ['day' => $starts->localFormat('l j F Y'), 'start' => $starts->format('H:i'), 'end' => $ends->format('H:i')])
+                : __('events.show.from_to', ['starts' => $starts->localFormat('D j M Y, H:i'), 'ends' => $ends->localFormat('D j M Y, H:i')]),
+            // Sprint 5 (U13): the badge this event gives, shown with its reward.
+            'badge' => $event->badge ? [
+                'name' => $event->badge->name,
+                'description' => $event->badge->description,
+                'icon' => Badge::iconOf($event->badge->icon),
+            ] : null,
+            'ends_full' => $event->event_ends_at->localFormat('D j M Y, H:i'),
+            'applications_open_full' => $event->applicationsOpenFrom()?->localFormat('D j M Y, H:i'),
+            'applications_close_full' => $event->application_deadline->localFormat('D j M Y, H:i'),
+            'completion_deadline' => $event->completion_deadline->localFormat('D j M Y, H:i'),
         ];
     }
 
@@ -270,9 +291,16 @@ class EventCatalog
             'owning_topic' => $event->owningTopic?->title,
             'audience_topic' => $event->audienceTopic?->title,
             // Formatted here: the dates are stored as typed, so the browser must not shift them.
-            'starts' => $event->event_starts_at->translatedFormat('D j M Y, H:i'),
+            'starts' => $event->event_starts_at->localFormat('D j M Y, H:i'),
             'ends' => $event->event_ends_at->format('H:i'),
-            'applications_close' => $event->application_deadline->translatedFormat('j M, H:i'),
+            // Sprint 5 (U5): the card's date block and its time range.
+            'date' => [
+                'day' => $event->event_starts_at->format('j'),
+                'month' => $event->event_starts_at->localFormat('M'),
+                'weekday' => $event->event_starts_at->localFormat('D'),
+            ],
+            'time' => $event->event_starts_at->format('H:i').'–'.$event->event_ends_at->format('H:i'),
+            'applications_close' => $event->application_deadline->localFormat('j M, H:i'),
             'capacity' => $event->capacity,
             'places_left' => max(0, $event->capacity - (int) $event->accepted_count),
             'application_type' => $event->application_type,

@@ -73,9 +73,36 @@ final class NeptunCodeFile
         return $rows;
     }
 
-    private static function tooManyRows(): ValidationException
+    /**
+     * Neptun codes pasted from an e-mail or a chat (Sprint 5, U18): one per line, or separated by commas,
+     * semicolons or spaces. Each code is a row; its line is its place in the list, so the check step
+     * reads the same as for a file.
+     *
+     * @return list<array{line: int, code: string}>
+     *
+     * @throws ValidationException
+     */
+    public static function fromText(string $text): array
     {
-        return ValidationException::withMessages(['file' => __('imports.neptun.too_many_rows', ['max' => number_format(self::MAX_ROWS)])]);
+        $codes = array_values(array_filter(
+            preg_split('/[\s,;]+/u', $text) ?: [],
+            fn (string $code) => $code !== '',
+        ));
+
+        if ($codes === []) {
+            throw ValidationException::withMessages(['codes' => __('imports.neptun.paste_at_least_one')]);
+        }
+
+        if (count($codes) > self::MAX_ROWS) {
+            throw self::tooManyRows('codes');
+        }
+
+        return array_map(fn (string $code, int $index) => ['line' => $index + 1, 'code' => Str::upper($code)], $codes, array_keys($codes));
+    }
+
+    private static function tooManyRows(string $field = 'file'): ValidationException
+    {
+        return ValidationException::withMessages([$field => __('imports.neptun.too_many_rows', ['max' => number_format(self::MAX_ROWS)])]);
     }
 
     private static function headingLine(UploadedFile $file): string

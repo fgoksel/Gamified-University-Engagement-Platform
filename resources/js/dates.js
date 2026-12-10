@@ -1,38 +1,29 @@
 // The one place dates and numbers are written out (Task #139). Pages call these and never
 // toLocaleString() or their own formatter, so one date reads the same on every screen.
 //
-// The language is the server's <html lang>, like i18n.js. Not imported from there: i18n.js
-// needs Vite, and this file is tested with plain Node.
+// The language is the server's <html lang>, like i18n.js, which hands dateLocale on from here.
+// This file does not import i18n.js: that needs Vite, and this one is tested with plain Node.
 
-// English and the made-up test language (qps, which Intl does not know) read as en-GB.
-const tagFor = (lang) =>
-    !lang || lang === "en" || lang === "qps" ? "en-GB" : lang.replace("_", "-");
+// British English writes "Thu 26 Nov 2026, 13:22" with a 24-hour clock, as the server does. Any
+// other language, the made-up test language (qps) included, reads as British English.
+const DATE_LOCALES = { en: "en-GB", hu: "hu-HU" };
 
-const parts = {
-    shortDate: { day: "numeric", month: "short", year: "numeric" },
-    dateWithWeekday: {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-    },
-    dateTime: {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-    },
-    time: { hour: "2-digit", minute: "2-digit" },
-};
+export const dateLocaleFor = (lang) =>
+    DATE_LOCALES[(lang || "").split(/[-_]/)[0]] ?? "en-GB";
+
+export const dateLocale = dateLocaleFor(
+    typeof document === "undefined" ? "" : document.documentElement.lang,
+);
+
+const SHORT_DATE = { day: "numeric", month: "short", year: "numeric" };
+const TIME = { hour: "2-digit", minute: "2-digit" };
 
 /**
- * The formatters of one language. Each takes an ISO string or a timestamp and gives "" for
- * an empty or invalid one.
+ * The formatters of one date locale. Each takes an ISO string or a timestamp and gives "" for an
+ * empty or invalid one.
  */
-export function datesFor(lang) {
-    const tag = tagFor(lang);
-    const make = (options) => {
+export function datesFor(tag) {
+    const make = (options, pick = (text) => text) => {
         const formatter = new Intl.DateTimeFormat(tag, options);
 
         return (value) => {
@@ -41,26 +32,36 @@ export function datesFor(lang) {
             }
             const date = new Date(value);
 
-            return Number.isNaN(date.getTime()) ? "" : formatter.format(date);
+            return Number.isNaN(date.getTime())
+                ? ""
+                : pick(formatter.format(date));
         };
     };
+    const month = make({ month: "short" });
+    const day = make({ day: "numeric" });
+    const weekday = make({ weekday: "short" });
     const number = new Intl.NumberFormat(tag);
 
     return {
-        shortDate: make(parts.shortDate),
-        dateWithWeekday: make(parts.dateWithWeekday),
-        dateTime: make(parts.dateTime),
-        time: make(parts.time),
+        shortDate: make(SHORT_DATE),
+        dateWithWeekday: make({ weekday: "short", ...SHORT_DATE }),
+        dateTime: make({ ...SHORT_DATE, ...TIME }),
+        time: make(TIME),
+        // The block of a card: "Dec", "6", "Sun".
+        dayTile: (value) => ({
+            month: month(value),
+            day: day(value),
+            weekday: weekday(value),
+        }),
         number: (value) => number.format(value),
     };
 }
 
-const app = datesFor(
-    typeof document === "undefined" ? "" : document.documentElement.lang,
-);
+const app = datesFor(dateLocale);
 
 export const shortDate = app.shortDate;
 export const dateWithWeekday = app.dateWithWeekday;
 export const dateTime = app.dateTime;
 export const time = app.time;
+export const dayTile = app.dayTile;
 export const formatNumber = app.number;

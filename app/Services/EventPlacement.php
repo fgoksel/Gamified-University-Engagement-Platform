@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\RoleAssignment;
 use App\Models\RoleDefinition;
 use App\Models\Topic;
@@ -58,8 +57,12 @@ class EventPlacement
 
     public function mayOwn(User $user, Topic $topic): bool
     {
-        return ! $this->access->isHidden($topic)
-            && $this->access->can($user, self::CREATE_CAPABILITY, $topic);
+        // The system admin creates events only through a role of their own (Task #171).
+        $may = $this->access->isSystemAdmin($user)
+            ? $this->access->holdsThroughRole($user, self::CREATE_CAPABILITY, $topic)
+            : $this->access->can($user, self::CREATE_CAPABILITY, $topic);
+
+        return ! $this->access->isHidden($topic) && $may;
     }
 
     /**
@@ -161,7 +164,7 @@ class EventPlacement
             ->active()
             ->whereIn('topic_id', $topicIds)
             ->whereIn('role_definition_id', $roles)
-            ->whereHas('user', fn ($q) => $q->where('status', 'active')->role(UserRole::Student->value))
+            ->whereHas('user', fn ($q) => $q->where('status', 'active')->earningPoints())
             ->selectRaw('topic_id, count(distinct user_id) as students')
             ->groupBy('topic_id')
             ->pluck('students', 'topic_id')

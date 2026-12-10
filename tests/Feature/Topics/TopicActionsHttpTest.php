@@ -30,15 +30,14 @@ class TopicActionsHttpTest extends TopicTestCase
 
     // Topics -------------------------------------------------------------
 
-    public function test_admin_creates_a_root_and_is_taken_to_it(): void
+    public function test_admin_cannot_add_a_second_root_because_the_tree_has_one_top_area(): void
     {
+        // This tree already starts at "Root" (Task #167, N3). Adding the first one: OneTopAreaTest.
         $this->actingAs($this->admin)
             ->post('/topics', ['title' => 'Programming', 'code' => 'PRG', 'description' => 'All about code'])
-            ->assertRedirect();
+            ->assertSessionHasErrors('title');
 
-        $topic = Topic::where('title', 'Programming')->first();
-        $this->assertNull($topic->parent_id);
-        $this->assertSame('PRG', $topic->code);
+        $this->assertDatabaseMissing('topics', ['title' => 'Programming']);
     }
 
     public function test_a_non_admin_cannot_create_a_root_through_a_direct_request(): void

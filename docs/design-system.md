@@ -19,9 +19,9 @@ Use them as Tailwind classes, e.g. `bg-surface`, `text-fg-muted`, `border-line`.
 | `primary` / `primary-hover` | Main buttons and the active tab underline (with `on-primary` text) |
 | `link` | Links and active/current text (active tab, current menu item) |
 | `ring` | Focus outline |
-| `success-fg` on `success-soft` | Done or positive: Accepted, Credited, Approved |
-| `warning-fg` on `warning-soft` | Waiting or paused: Under Review, On hold |
-| `danger-fg` on `danger-soft` | Errors and Cancelled |
+| `success-fg` on `success-soft` | Done or positive, green with a check: Accepted, Credited, Approved |
+| `warning-fg` on `warning-soft` | Waiting or paused, amber with a clock: Under Review, On hold |
+| `danger-fg` on `danger-soft` | Stopped, red with a cross: errors and Cancelled |
 | `info-fg` on `info-soft` | Neutral facts worth noticing: Published, Waitlisted, Surprise event |
 
 Measured contrast (WCAG 2.2 AA needs 4.5:1 for normal text). All pairs pass in both themes:
@@ -35,12 +35,20 @@ Measured contrast (WCAG 2.2 AA needs 4.5:1 for normal text). All pairs pass in b
 | `link` on `canvas` | 5.42 | 8.41 |
 | `on-primary` on `primary` | 4.65 | 4.65 |
 | `on-primary` on `primary-hover` | 5.77 | 5.77 |
-| `success-fg` on `success-soft` | 5.05 | 8.35 |
-| `warning-fg` on `warning-soft` | 6.68 | 7.90 |
-| `danger-fg` on `danger-soft` | 8.45 | 7.34 |
+| `success-fg` on `success-soft` | 6.49 | 10.47 |
+| `success-fg` on `surface` | 7.13 | 12.40 |
+| `warning-fg` on `warning-soft` | 6.37 | 9.62 |
+| `warning-fg` on `surface` | 7.09 | 12.07 |
+| `danger-fg` on `danger-soft` | 5.30 | 8.64 |
+| `danger-fg` on `surface` | 6.47 | 9.17 |
+| white on `success` / `danger` (solid) | 5.02 / 6.47 | 5.02 / 6.47 |
 | `info-fg` on `info-soft` | 4.93 | 6.61 |
 
-The status colours are deliberately calm: "danger" is a deep navy, not red. Category colours
+The status colours mean something at a glance (Sprint 5, U20): green for done, amber for waiting,
+red for stopped. They replace the calm all-blue set of 26 October, where "Accepted", "Waiting" and
+"Cancelled" looked alike; the professor's yes is still asked for (P1), and the change is one commit
+that can be reverted. `StatusChip` adds the tone's own icon (check, clock, cross, info), so colour is
+never the only signal. Category colours
 are only for category dots and chips, never for status. Categories are a list the admin edits
 (Task #116, [categories.md](categories.md)), and each one picks one of eight colours: `cat-violet`,
 `cat-green`, `cat-orange`, `cat-pink`, `cat-blue`, `cat-teal`, `cat-amber` and `cat-slate`, each

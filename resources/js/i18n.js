@@ -18,6 +18,9 @@ export const locale = (document.documentElement.lang || FALLBACK).replace(
     "_",
 );
 
+// The date locale of the page's language (Sprint 5, U9 and U10) is worked out in dates.js.
+export { dateLocale } from "./dates.js";
+
 let madeUp = null;
 
 function dictionary(code) {

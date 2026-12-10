@@ -2,7 +2,9 @@
 
 namespace App\Filament\Widgets;
 
-use App\Enums\UserRole;
+use App\Filament\Pages\EventModeration;
+use App\Filament\Pages\People;
+use App\Filament\Pages\Semesters;
 use App\Models\Event;
 use App\Models\Semester;
 use App\Models\Topic;
@@ -10,10 +12,13 @@ use App\Models\User;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Read-only statistics on the admin Dashboard (Task #17, UC-3.0):
  * organizers, students, the days left in the current semester and the active events (Task #123).
+ * Each figure opens the page it counts (Sprint 5, roles PDF step 7): People filtered to what the
+ * people do, Semesters and Event moderation.
  */
 class SystemOverview extends StatsOverviewWidget
 {
@@ -33,8 +38,9 @@ class SystemOverview extends StatsOverviewWidget
     protected function getStats(): array
     {
         return [
-            $this->accountsStat(__('admin.overview.organizers'), UserRole::Teacher, Heroicon::OutlinedUserGroup),
-            $this->accountsStat(__('admin.overview.students'), UserRole::Student, Heroicon::OutlinedAcademicCap),
+            // People who run events and people who earn points (Task #171), not account types.
+            $this->accountsStat(__('admin.overview.organizers'), User::query()->organising(), Heroicon::OutlinedUserGroup, 'organises'),
+            $this->accountsStat(__('admin.overview.students'), User::query()->earningPoints(), Heroicon::OutlinedAcademicCap, 'earns_points'),
             $this->semesterStat(),
             $this->eventsStat(),
         ];
@@ -64,15 +70,18 @@ class SystemOverview extends StatsOverviewWidget
 
         return Stat::make(__('admin.overview.active_events'), (string) $total)
             ->description(__('admin.overview.running_and_upcoming', ['running' => $running, 'upcoming' => $total - $running]))
-            ->icon(Heroicon::OutlinedCalendar);
+            ->icon(Heroicon::OutlinedCalendar)
+            ->url(EventModeration::getUrl());
     }
 
     /**
-     * Total accounts with this role, with the active / invited split.
+     * How many people do this, with the active / invited split; opens People filtered to them.
+     *
+     * @param  Builder<User>  $people
      */
-    private function accountsStat(string $label, UserRole $role, Heroicon $icon): Stat
+    private function accountsStat(string $label, Builder $people, Heroicon $icon, string $does): Stat
     {
-        $counts = User::role($role)
+        $counts = $people
             ->toBase()
             ->selectRaw('status, count(*) as total')
             ->groupBy('status')
@@ -80,7 +89,8 @@ class SystemOverview extends StatsOverviewWidget
 
         return Stat::make($label, (string) $counts->sum())
             ->description(__('admin.overview.active_and_invited', ['active' => $counts['active'] ?? 0, 'invited' => $counts['invited'] ?? 0]))
-            ->icon($icon);
+            ->icon($icon)
+            ->url(People::getUrl(['tableFilters' => ['does' => ['value' => $does]]]));
     }
 
     /**
@@ -94,13 +104,15 @@ class SystemOverview extends StatsOverviewWidget
             return Stat::make(__('admin.overview.current_semester'), __('admin.overview.none'))
                 ->description(__('admin.overview.no_active_semester'))
                 ->color('warning')
-                ->icon(Heroicon::OutlinedCalendarDays);
+                ->icon(Heroicon::OutlinedCalendarDays)
+                ->url(Semesters::getUrl());
         }
 
         $daysLeft = max(0, (int) today()->diffInDays($semester->ends_at, false));
 
         return Stat::make($semester->name, trans_choice('admin.overview.days_left', $daysLeft))
             ->description(__('admin.overview.ends_on', ['date' => $semester->ends_at->format('Y. m. d.')]))
-            ->icon(Heroicon::OutlinedCalendarDays);
+            ->icon(Heroicon::OutlinedCalendarDays)
+            ->url(Semesters::getUrl());
     }
 }

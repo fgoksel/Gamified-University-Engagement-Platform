@@ -13,6 +13,7 @@ use App\Services\AssignmentService;
 use App\Services\EventCatalog;
 use App\Services\LiveAttendanceQr;
 use App\Services\PointLedger;
+use App\Services\Powers;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\Sprint2DemoSeeder;
 use Database\Seeders\Sprint3DemoSeeder;
@@ -258,13 +259,23 @@ class Sprint3DemoSeederTest extends TestCase
             $this->actingAs($this->person('greta'))->get($page)->assertOk();
         }
 
+        // Nóra waits for Gréta's import in the walkthrough: without a role she is no student yet,
+        // and the pages of people who take part refuse her until then (Task #171).
         foreach (array_keys(Sprint3DemoSeeder::PEOPLE) as $key) {
             if ($key === 'greta') {
                 continue;
             }
 
-            foreach (['/', '/events', '/my-events', '/passport', '/scan'] as $page) {
+            $earns = $key !== 'nora';
+            $this->assertSame($earns, app(Powers::class)->earnsPoints($this->person($key)), $key);
+
+            foreach (['/', '/events'] as $page) {
                 $this->actingAs($this->person($key))->get($page)->assertOk();
+            }
+            foreach (['/my-events', '/passport', '/scan'] as $page) {
+                $earns
+                    ? $this->actingAs($this->person($key))->get($page)->assertOk()
+                    : $this->actingAs($this->person($key))->get($page)->assertRedirect('/');
             }
         }
     }

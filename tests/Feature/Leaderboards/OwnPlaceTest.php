@@ -3,7 +3,6 @@
 namespace Tests\Feature\Leaderboards;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Leaderboard;
 use App\Models\PointTransaction;
 use App\Models\Topic;
@@ -164,7 +163,7 @@ class OwnPlaceTest extends EventTestCase
 
     public function test_nobody_else_can_change_it(): void
     {
-        $viewer = $this->makeUser(UserRole::Teacher, 'Vera Viewer');
+        $viewer = $this->makeUser('Vera Viewer');
         $this->assign($viewer, $this->viewer(), $this->faculty);
         $eventManager = $this->staff([Capability::EventsManage, Capability::PointsCredit], $this->faculty, 'Erik Events');
         $below = $this->organiser($this->course, 'Below');
