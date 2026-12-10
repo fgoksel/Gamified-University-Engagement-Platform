@@ -20,8 +20,10 @@ class ReviewFixesTest extends TestCase
     {
         $dialog = $this->source('Components/Topics/GeneralAreaDialog.vue');
 
-        $this->assertStringContainsString('if (turningOff.value) return;', $dialog);
+        // Turning it off goes through the form (Task #145), so the buttons are disabled while it is on its way.
+        $this->assertStringContainsString('form.transform(() => ({ role_definition_id: null })).put(', $dialog);
         $this->assertStringContainsString(':loading="turningOff"', $dialog);
+        $this->assertStringContainsString(':disabled="form.processing"', $dialog);
     }
 
     public function test_the_role_picker_error_is_announced_and_linked_to_the_fieldset(): void

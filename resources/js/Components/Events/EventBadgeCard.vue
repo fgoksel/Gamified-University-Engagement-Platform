@@ -100,7 +100,7 @@ function remove() {
                     <label
                         v-for="key in icons"
                         :key="key"
-                        class="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm text-fg has-[:checked]:border-primary has-[:checked]:bg-info-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
+                        class="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm text-fg hover:bg-surface-muted has-[:checked]:border-primary has-[:checked]:bg-info-soft has-[:checked]:hover:bg-info-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
                         :data-test="`badge-icon-${key}`"
                     >
                         <input
