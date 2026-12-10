@@ -54,6 +54,18 @@ createInertiaApp({
             themeStore.sync(event.detail.page.props.auth?.user),
         );
 
+        // After a failed save, focus goes to the first field with an error (WCAG 3.3.1), inside the
+        // open dialog when there is one.
+        router.on("error", () =>
+            setTimeout(() =>
+                (
+                    document.querySelector(
+                        '[aria-modal="true"] [aria-invalid="true"]',
+                    ) ?? document.querySelector('[aria-invalid="true"]')
+                )?.focus(),
+            ),
+        );
+
         createApp({ render: () => h(App, props) })
             .use(plugin)
             .use(pinia)

@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { badgeIcon } from "../../badgeIcons.js";
 import { t } from "../../i18n.js";
 
@@ -22,16 +22,25 @@ const spoken = computed(() =>
         names: props.badges.map((badge) => badge.name).join(", "),
     }),
 );
+// Touch has no hover, so a tap shows the names beside the icons. The hall screen is only watched.
+const open = ref(false);
+const names = computed(() =>
+    props.badges.map((badge) => badge.name).join(", "),
+);
 const iconClass = computed(() =>
     props.size === "hall" ? "size-[0.9em]" : "size-4",
 );
 </script>
 
 <template>
-    <span
+    <component
+        :is="size === 'hall' ? 'span' : 'button'"
         v-if="badges.length"
-        class="inline-flex items-center gap-1 align-middle text-medal-gold-fg"
+        :type="size === 'hall' ? undefined : 'button'"
+        :aria-expanded="size === 'hall' ? undefined : open"
+        class="inline-flex flex-wrap items-center gap-1 align-middle text-medal-gold-fg"
         data-test="badge-icons"
+        @click="open = !open"
     >
         <span class="sr-only">{{ spoken }}</span>
         <span
@@ -59,5 +68,11 @@ const iconClass = computed(() =>
             aria-hidden="true"
             >{{ $t("badges.more", { count: more }) }}</span
         >
-    </span>
+        <span
+            v-if="open"
+            class="text-sm font-normal text-fg"
+            aria-hidden="true"
+            >{{ names }}</span
+        >
+    </component>
 </template>
