@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\RoleDefinition;
@@ -47,14 +46,14 @@ class EventDateWindowsTest extends TopicTestCase
         ]);
 
         $this->tag = TopicTag::create(['name' => 'SQL', 'category' => 'scientific', 'is_active' => true]);
-        $this->organiser = $this->makeUser(UserRole::Teacher, 'Organiser');
+        $this->organiser = $this->makeUser('Organiser');
         $this->assign($this->organiser, $this->role('Organiser', [Capability::View, Capability::EventsView, Capability::EventsCreate, Capability::EventsManage, Capability::PointsCredit]), $this->course);
-        $this->studentRole = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $this->studentRole = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
     }
 
     private function student(string $neptun): User
     {
-        $student = $this->makeUser(UserRole::Student);
+        $student = $this->makeUser();
         $student->forceFill(['neptun_code' => $neptun])->save();
         $this->assign($student, $this->studentRole, $this->course);
 

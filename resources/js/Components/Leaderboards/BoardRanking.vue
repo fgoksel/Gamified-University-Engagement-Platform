@@ -1,4 +1,5 @@
 <script setup>
+import Movement from "./Movement.vue";
 import { computed, onMounted, ref } from "vue";
 import { Globe, Medal } from "@lucide/vue";
 import AlertMessage from "../AlertMessage.vue";
@@ -297,6 +298,11 @@ const name = (row) => studentLabel(row, props.board.columns);
                                         >{{ row.rank }}</span
                                     >
                                     <template v-else>{{ row.rank }}</template>
+                                    <Movement
+                                        v-if="'movement' in row"
+                                        :movement="row.movement"
+                                        class="ml-1"
+                                    />
                                 </td>
                                 <td
                                     v-for="(column, index) in columns"

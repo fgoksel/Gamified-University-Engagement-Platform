@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\Semester;
@@ -35,8 +34,8 @@ class OrganizedEventsTest extends TopicTestCase
         $this->otherCourse = $this->topic('Programming', $faculty);
 
         $role = $this->role('Teacher', [Capability::View, Capability::EventsView, Capability::EventsCreate, Capability::EventsManage, Capability::ApplicationsManage]);
-        $this->teacher = $this->makeUser(UserRole::Teacher, 'Teacher One');
-        $this->coTeacher = $this->makeUser(UserRole::Teacher, 'Teacher Two');
+        $this->teacher = $this->makeUser('Teacher One');
+        $this->coTeacher = $this->makeUser('Teacher Two');
         $this->assign($this->teacher, $role, $this->course);
         $this->assign($this->coTeacher, $role, $this->course);
 
@@ -68,7 +67,7 @@ class OrganizedEventsTest extends TopicTestCase
 
     private function apply(Event $event, string $status = EventApplication::ACCEPTED): void
     {
-        $student = $this->makeUser(UserRole::Student);
+        $student = $this->makeUser();
 
         EventApplication::create(['event_id' => $event->id, 'student_id' => $student->id, 'status' => $status]);
     }
@@ -147,7 +146,7 @@ class OrganizedEventsTest extends TopicTestCase
                 ->where('events.0.can_review', true));
 
         // Someone who may only create drafts here sees the event but cannot run it.
-        $drafter = $this->makeUser(UserRole::Teacher, 'Drafter');
+        $drafter = $this->makeUser('Drafter');
         $this->assign($drafter, $this->role('Event drafter', [Capability::View, Capability::EventsView, Capability::EventsCreate]), $this->course);
 
         $this->actingAs($drafter)->get('/my-events')
@@ -157,7 +156,7 @@ class OrganizedEventsTest extends TopicTestCase
                 ->where('events.0.can_review', false)
                 ->where('events.0.can_credit', false));
 
-        $crediter = $this->makeUser(UserRole::Teacher, 'Crediter');
+        $crediter = $this->makeUser('Crediter');
         $this->assign($crediter, $this->role('Event crediter', [Capability::View, Capability::EventsView, Capability::PointsCredit]), $this->course);
 
         $this->actingAs($crediter)->get('/my-events')
@@ -377,7 +376,7 @@ class OrganizedEventsTest extends TopicTestCase
     public function test_students_cannot_use_the_actions(): void
     {
         $event = $this->event();
-        $student = $this->makeUser(UserRole::Student);
+        $student = $this->makeUser();
 
         $this->actingAs($student)->post("/events/{$event->id}/hold")->assertRedirect('/');
         $this->assertSame('published', $event->fresh()->status);

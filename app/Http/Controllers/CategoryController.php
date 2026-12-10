@@ -6,8 +6,10 @@ use App\Enums\CategoryColor;
 use App\Models\Category;
 use App\Models\Event;
 use App\Models\TopicTag;
+use App\Models\TopicTagRequest;
 use App\Services\CategoryEditor;
 use App\Services\CategoryList;
+use App\Services\TagEditor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -45,6 +47,26 @@ class CategoryController extends Controller
                 ->values()
                 ->all(),
             'nameMax' => CategoryEditor::NAME_MAX,
+            // Tags and the requests for new ones live next to the categories (Task #175).
+            'tags' => TopicTag::query()->withCount('events')->orderBy('name')->get()
+                ->map(fn (TopicTag $tag) => [
+                    'id' => $tag->id,
+                    'name' => $tag->name,
+                    'category' => $tag->category,
+                    'description' => $tag->description,
+                    'active' => (bool) $tag->is_active,
+                    'events' => $tag->events_count,
+                ])->all(),
+            'tagRequests' => TopicTagRequest::query()->where('status', 'pending')->with('requestedBy:id,name')->oldest()->get()
+                ->map(fn (TopicTagRequest $request) => [
+                    'id' => $request->id,
+                    'name' => $request->proposed_name,
+                    'category' => $request->category,
+                    'justification' => $request->justification,
+                    'by' => $request->requestedBy?->name,
+                    'when' => $request->created_at?->localFormat('j M Y'),
+                ])->all(),
+            'tagNameMax' => TagEditor::NAME_MAX,
         ]);
     }
 

@@ -109,7 +109,7 @@ class LocaleSwitchTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin')
             ->assertOk()
-            ->assertSee(PseudoLocale::convert('Faculties'), false)
+            ->assertSee(PseudoLocale::convert('Event moderation'), false)
             ->assertSee(PseudoLocale::convert('Area roles'), false);
 
         Livewire::test(SystemOverview::class)

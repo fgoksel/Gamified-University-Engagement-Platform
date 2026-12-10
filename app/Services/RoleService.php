@@ -78,7 +78,9 @@ class RoleService
             $role = RoleDefinition::query()->whereKey($role->id)->lockForUpdate()->firstOrFail();
             $this->access->flush();
 
-            $changesPower = $fields['capabilities'] !== $role->capabilityList() || $fields['delegable'] !== $role->delegableList();
+            // Unticking "takes part in its own events" changes who earns points, like a power does (Task #172).
+            $changesPower = $fields['capabilities'] !== $role->capabilityList() || $fields['delegable'] !== $role->delegableList()
+                || $fields['takes_part_in_own_events'] !== $role->takes_part_in_own_events;
 
             Gate::forUser($actor)->authorize('update', [$role, $fields['capabilities'], $fields['delegable'], $changesPower]);
 
@@ -141,6 +143,8 @@ class RoleService
             'description' => is_string($data['description'] ?? null) ? trim($data['description']) : ($data['description'] ?? null),
             'capabilities' => $data['capabilities'] ?? [],
             'delegable' => $data['delegable'] ?? [],
+            // Ticked unless the form says otherwise (Task #172).
+            'takes_part_in_own_events' => $data['takes_part_in_own_events'] ?? true,
         ], [
             'name' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:1000'],
@@ -148,6 +152,7 @@ class RoleService
             'capabilities.*' => ['string', 'in:'.implode(',', Capability::values())],
             'delegable' => ['array'],
             'delegable.*' => ['string', 'in:'.implode(',', Capability::values())],
+            'takes_part_in_own_events' => ['boolean'],
         ], [
             'name.required' => __('areas.role_service.give_the_role_a_name'),
             'capabilities.required' => __('areas.role_service.choose_at_least_one_thing'),
@@ -181,6 +186,7 @@ class RoleService
             'description' => ($clean['description'] ?? '') === '' ? null : $clean['description'],
             'capabilities' => $capabilities,
             'delegable' => $delegable,
+            'takes_part_in_own_events' => filter_var($clean['takes_part_in_own_events'], FILTER_VALIDATE_BOOLEAN),
         ];
     }
 
@@ -195,6 +201,7 @@ class RoleService
             'topic_id' => $role->topic_id,
             'capabilities' => $role->capabilityList(),
             'delegable' => $role->delegableList(),
+            'takes_part_in_own_events' => $role->takes_part_in_own_events,
             'archived' => $role->isArchived(),
         ];
     }

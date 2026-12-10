@@ -17,6 +17,8 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RolePermissionSeeder::class,
             AdminUserSeeder::class,
+            // The usual area roles (Task #166), so nobody builds them by hand.
+            ReadyMadeRolesSeeder::class,
             FacultySeeder::class,
             SemesterSeeder::class,
             SubjectAreaSeeder::class,

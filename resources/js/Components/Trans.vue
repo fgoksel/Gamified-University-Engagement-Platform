@@ -1,13 +1,13 @@
 <script>
 import { t } from "../i18n.js";
 
-// A text with other markup inside it, like "Filtering by <strong>Maths</strong>" (Task #95).
-// The sentence stays one entry of the dictionary, "Filtering by :title", so a translator
+// A text with other markup inside it, like "Open to <strong>Databases</strong>" (Task #95).
+// The sentence stays one entry of the dictionary, "Open to :area", so a translator
 // can put the parts in the order their language needs. The markup for a :placeholder is
 // given as a slot of the same name:
 //
-//   <Trans k="subject_areas.filtering_by">
-//       <template #title><strong>{{ area.title }}</strong></template>
+//   <Trans k="events.show.open_to">
+//       <template #area><strong>{{ area.title }}</strong></template>
 //   </Trans>
 //
 // A :placeholder without a slot is filled from `params`, as in t().

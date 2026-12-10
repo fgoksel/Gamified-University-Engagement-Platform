@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\PointTransaction;
@@ -13,6 +12,7 @@ use App\Models\TopicTag;
 use App\Models\User;
 use App\Services\EventCreditService;
 use App\Services\QrPassport;
+use Illuminate\Auth\Access\AuthorizationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Topics\TopicTestCase;
 
@@ -55,12 +55,12 @@ class QrPassportScannerTest extends TopicTestCase
         $this->otherCourse = $this->topic('Programming', $this->faculty);
 
         // Teacher holds Capability::PointsCredit on $this->course
-        $this->teacher = $this->makeUser(UserRole::Teacher, 'Teacher One');
+        $this->teacher = $this->makeUser('Teacher One');
         $creditRole = $this->role('Organizer', [Capability::View, Capability::EventsView, Capability::PointsCredit]);
         $this->assign($this->teacher, $creditRole, $this->course);
 
         // Other teacher only has access on $this->otherCourse
-        $this->otherTeacher = $this->makeUser(UserRole::Teacher, 'Teacher Two');
+        $this->otherTeacher = $this->makeUser('Teacher Two');
         $this->assign($this->otherTeacher, $creditRole, $this->otherCourse);
 
         $this->semester = Semester::create([
@@ -99,7 +99,7 @@ class QrPassportScannerTest extends TopicTestCase
 
     private function makeStudent(string $neptun = 'STU001', string $name = 'Student One'): User
     {
-        $student = $this->makeUser(UserRole::Student, $name);
+        $student = $this->makeUser($name);
         $student->update(['neptun_code' => $neptun]);
         $this->assign($student, $this->viewer(), $this->course);
 
@@ -184,7 +184,7 @@ class QrPassportScannerTest extends TopicTestCase
         $this->makeAcceptedApplication($event, $student);
 
         // Faculty lead assigned PointsCredit at ancestor topic ($this->faculty)
-        $facultyLead = $this->makeUser(UserRole::Teacher, 'Faculty Lead');
+        $facultyLead = $this->makeUser('Faculty Lead');
         $creditRole = $this->role('Faculty Organizer', [Capability::View, Capability::EventsView, Capability::PointsCredit]);
         $this->assign($facultyLead, $creditRole, $this->faculty);
 
@@ -207,12 +207,22 @@ class QrPassportScannerTest extends TopicTestCase
             ]);
     }
 
-    public function test_system_admin_is_authorized_at_service_level(): void
+    public function test_the_system_admin_gives_points_only_through_a_role(): void
     {
         $event = $this->makeEvent();
         $student = $this->makeStudent('ADMSTU', 'Admin Student');
         $this->makeAcceptedApplication($event, $student);
 
+        // Task #171: the flag gives sight of every event, not the event work.
+        try {
+            app(EventCreditService::class)->credit($this->admin, $event, $this->passportOf($student));
+            $this->fail('The system admin gave points without a role.');
+        } catch (AuthorizationException) {
+            $this->assertSame(0, PointTransaction::query()->count());
+        }
+
+        $this->assign($this->admin, $this->role('Door', [Capability::View, Capability::EventsView, Capability::PointsCredit]), $event->owningTopic);
+        app()->forgetScopedInstances();
         $result = app(EventCreditService::class)->credit($this->admin, $event, $this->passportOf($student));
 
         $this->assertSame('credited', $result['status']);

@@ -17,20 +17,15 @@ use Spatie\Permission\PermissionRegistrar;
 class RolePermissionSeeder extends Seeder
 {
     /**
-     * Every permission in the system, with the use case it comes from.
+     * Every account-wide permission, with the use case it comes from. Only the system admin holds
+     * account-wide permissions since Task #171; what everyone else may do comes from their roles on
+     * areas (App\Enums\Capability).
      *
      * @var array<string, string>
      */
     public const PERMISSIONS = [
         'leaderboard.view' => 'UC-1.2, UC-2.2, UC-4.1',
         'events.view' => 'UC-1.5, UC-2.3, UC-3.5',
-        'events.manage_own' => 'UC-1.3',
-        'applications.manage' => 'UC-1.6',
-        'points.credit' => 'UC-1.7',
-        'qr_codes.manage' => 'UC-1.8',
-        'topic_tags.request' => 'UC-1.9',
-        'events.apply' => 'UC-2.3',
-        'qr_codes.redeem' => 'UC-2.3',
         'organizers.manage' => 'UC-3.1',
         'students.manage' => 'UC-3.2',
         'semesters.manage' => 'UC-3.3',
@@ -59,24 +54,8 @@ class RolePermissionSeeder extends Seeder
                 'events.moderate',
                 'points.reverse',
             ],
-            UserRole::Teacher->value => [
-                'leaderboard.view',
-                'events.view',
-                'events.manage_own',
-                'applications.manage',
-                'points.credit',
-                'qr_codes.manage',
-                'topic_tags.request',
-            ],
-            UserRole::Student->value => [
-                'leaderboard.view',
-                'events.view',
-                'events.apply',
-                'qr_codes.redeem',
-            ],
-            UserRole::Observer->value => [
-                'leaderboard.view',
-            ],
+            // No teacher and student accounts (Task #171): area roles say what people do. No
+            // observer account (Task #168): the hall screen needs no login (N12).
         ];
     }
 

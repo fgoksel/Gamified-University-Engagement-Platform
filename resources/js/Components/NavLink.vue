@@ -17,8 +17,9 @@ defineProps({
     <component
         :is="external ? 'a' : Link"
         :href="href"
+        v-bind="external ? {} : { prefetch: true }"
         :aria-current="active ? 'page' : undefined"
-        class="flex items-center gap-3 rounded-control px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring"
+        class="flex min-h-11 items-center gap-3 rounded-control px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring"
         :class="[
             active
                 ? 'bg-surface-muted font-medium text-fg'

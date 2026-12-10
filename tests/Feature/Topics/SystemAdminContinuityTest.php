@@ -84,7 +84,7 @@ class SystemAdminContinuityTest extends TopicTestCase
 
     public function test_replacing_an_admin_hands_over_in_one_step_and_needs_a_reason(): void
     {
-        $second = $this->makeUser(UserRole::Admin);
+        $second = $this->makeAdmin();
         $incoming = $this->makeUser();
 
         try {
@@ -102,7 +102,7 @@ class SystemAdminContinuityTest extends TopicTestCase
 
     public function test_an_invalid_incoming_admin_leaves_the_outgoing_admin_in_place(): void
     {
-        $second = $this->makeUser(UserRole::Admin);
+        $second = $this->makeAdmin();
 
         try {
             $this->service()->replace($second, $this->admin, $this->makeUser(status: 'inactive'), 'Retired');
@@ -117,7 +117,7 @@ class SystemAdminContinuityTest extends TopicTestCase
     public function test_the_last_active_admin_cannot_be_taken_by_an_inactive_admin_acting(): void
     {
         // A second admin exists but is inactive: they are not an active actor.
-        $inactiveAdmin = $this->makeUser(UserRole::Admin, status: 'inactive');
+        $inactiveAdmin = $this->makeAdmin(status: 'inactive');
 
         $this->expectException(AuthorizationException::class);
         $this->service()->remove($inactiveAdmin, $this->admin, 'Coup');
@@ -125,7 +125,7 @@ class SystemAdminContinuityTest extends TopicTestCase
 
     public function test_deactivating_another_admin_is_allowed_while_one_stays_active(): void
     {
-        $second = $this->makeUser(UserRole::Admin);
+        $second = $this->makeAdmin();
 
         $this->service()->deactivate($this->admin, $second);
 
@@ -135,7 +135,7 @@ class SystemAdminContinuityTest extends TopicTestCase
 
     public function test_a_second_admin_removed_leaves_the_first_but_not_vice_versa_when_alone(): void
     {
-        $second = $this->makeUser(UserRole::Admin);
+        $second = $this->makeAdmin();
         $this->service()->deactivate($this->admin, $second);
 
         // Only the first admin is left: nobody else can act, and they cannot deactivate themselves.

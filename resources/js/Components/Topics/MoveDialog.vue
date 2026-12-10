@@ -5,29 +5,24 @@ import Modal from "./Modal.vue";
 import Btn from "./Btn.vue";
 import Trans from "../Trans.vue";
 import { api, debounce } from "../../topicsApi.js";
-import { t } from "../../i18n.js";
 
 // Move a topic, with everything below it, to another place. Shows what the
 // move changes before anything happens.
+// The tree has one top area (N3, Task #167), so a move always goes inside it.
 const props = defineProps({
     topic: { type: Object, required: true },
-    isAdmin: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(["close"]);
 
 const term = ref("");
 const results = ref([]);
-const destination = ref(undefined); // undefined = nothing chosen, null = top level
+const destination = ref(undefined); // undefined = nothing chosen
 const preview = ref(null);
 const busy = ref(false);
 const error = ref("");
 
-const destinationTitle = computed(() =>
-    destination.value === null
-        ? t("areas.move.the_top_level")
-        : destination.value?.title,
-);
+const destinationTitle = computed(() => destination.value?.title);
 
 const search = debounce(async () => {
     try {
@@ -133,14 +128,6 @@ function submit() {
                         </button>
                     </li>
                 </ul>
-                <button
-                    v-if="isAdmin && topic.depth > 0"
-                    type="button"
-                    class="mt-2 text-sm text-link underline"
-                    @click="choose(null)"
-                >
-                    {{ $t("areas.move.make_it_a_top_level") }}
-                </button>
             </div>
 
             <div v-else class="space-y-3">

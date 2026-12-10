@@ -32,7 +32,7 @@ class TopicImportController extends Controller
     {
         $user = $request->user();
         abort_unless($this->access->canView($user, $topic), 404);
-        abort_unless($this->access->can($user, Capability::AccessImport, $topic), 403);
+        abort_unless($this->access->can($user, Capability::InvitePeople, $topic), 403);
 
         $data = $request->validate([
             // 10 MB, like the other imports (Technical Specification 7.3.1).

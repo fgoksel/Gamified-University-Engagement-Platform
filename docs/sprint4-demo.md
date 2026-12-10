@@ -48,7 +48,9 @@ Every demo account uses the password `password`. The new accounts of Sprint 4:
 
 From earlier sprints: Ivan and Sara organise the two faculties, Gréta the fair; the students are in
 `docs/sprint2-demo.md` and `docs/sprint3-demo.md`. All three use the role *Area admin* (every right on
-the area and below it), given by the system admin to Olga and by Olga to Rita and Tamás.
+the area and below it except earning points there, Task #171), given by the system admin to Olga and by
+Olga to Rita and Tamás. Since #171 no account has a type: the students earn points through the *Event
+student* role, the organisers run events through their roles.
 
 ```text
 Demo University                   Olga: Area admin

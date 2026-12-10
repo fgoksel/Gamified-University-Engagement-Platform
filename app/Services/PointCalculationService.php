@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
-use App\Enums\UserRole;
 use App\Models\PointReset;
 use App\Models\PointTransaction;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Cache;
@@ -83,6 +83,23 @@ class PointCalculationService
     }
 
     /**
+     * Each student's rank in an area as it was at a moment (Sprint 5, U14): last week's places, so a
+     * board can say "up 2 since last week". Kept for an hour under the area's tag, so a credit clears it.
+     *
+     * @return array<int, int> student id => rank
+     */
+    public function ranksAsOf(int $topicId, CarbonInterface $asOf): array
+    {
+        $day = $asOf->copy()->startOfHour();
+
+        return $this->remember(
+            "leaderboard:area:{$topicId}:asof:".$day->format('YmdH'),
+            [self::ALL_AREAS, $this->areaTag($topicId)],
+            fn () => collect($this->calculateArea($topicId, null, null, $day))->mapWithKeys(fn (array $row) => [$row['student_id'] => $row['rank']])->all(),
+        );
+    }
+
+    /**
      * A student's points in total and per category, over everything or for one semester:
      * "total" and one entry per category slug.
      *
@@ -137,7 +154,7 @@ class PointCalculationService
     /**
      * @return list<array<string, int|string|null>>
      */
-    private function calculateArea(int $topicId, ?string $category = null, ?int $tagId = null): array
+    private function calculateArea(int $topicId, ?string $category = null, ?int $tagId = null, ?CarbonInterface $asOf = null): array
     {
         // One sum per category of the list. The slugs are bound, and the columns get plain names
         // (c0, c1, ...), so nothing an admin types ever becomes part of the query.
@@ -151,11 +168,13 @@ class PointCalculationService
             ->join('topic_closure', 'topic_closure.descendant_id', '=', 'events.owning_topic_id')
             ->join('users', 'users.id', '=', 'ledger.student_id')
             ->where('topic_closure.ancestor_id', $topicId)
-            ->whereIn('ledger.student_id', User::role(UserRole::Student)->select('users.id'))
+            ->whereIn('ledger.student_id', User::query()->earningPoints()->select('users.id'))
             // A deactivated account stays out of the lists.
             ->where('users.status', '!=', 'inactive')
             ->when($category, fn ($query) => $query->where('ledger.category', $category))
             ->when($tagId, fn ($query) => $query->where('events.topic_tag_id', $tagId))
+            // Sprint 5 (U14): the standings as they were at a moment, for the movement since then.
+            ->when($asOf, fn ($query) => $query->where('ledger.created_at', '<=', $asOf))
             ->tap(fn ($query) => PointReset::onlyCounting($query, 'ledger'))
             ->groupBy('ledger.student_id', 'users.name', 'users.neptun_code')
             ->havingRaw('sum(ledger.points) > 0')

@@ -105,23 +105,70 @@ running) and open the screens. **A text without brackets and accents is typed in
 which is a bug to fix. Set `APP_LOCALE=en` to come back. No file belongs to this language, so there
 is nothing to keep up to date.
 
-## Adding a language (Hungarian, later)
+## Hungarian (Sprint 5, U10)
 
-1. Copy `lang/en.json` to `lang/hu.json` and translate the values. Keep the keys, the
-   `:placeholders` and the numbers of the plural forms as they are.
-2. Set `APP_LOCALE=hu`. The page carries `<html lang="hu">`, which is what Vue reads.
-3. `TranslationsTest` fails if `hu.json` lacks a text, has an extra one, or loses a placeholder.
+`lang/hu.json` has every text of `lang/en.json`. It is a **machine draft**: a native speaker reads
+it before it goes in front of students, and corrects it in place (the keys stay). How it is written:
 
-Not part of the dictionary, and to look at when Hungarian is added:
+- **Informal "te"** throughout, as the app talks to students ("Jelentkeztél", "A pontjaid"); the
+  reviewer decides whether the admin panel should say "Ön" instead.
+- **The same words every time**: terület (area), esemény (event), ranglista (leaderboard), pont,
+  jelvény (badge), szerepkör (role), szervező (organiser), hallgató (student), rendszergazda (system
+  admin), beléptetés (check-in), QR-útlevél (QR passport), szelvény (printed slip), aulakijelző
+  (hall screen), azonosítókulcs (passkey), Pontgyűjtés (the Earn points power).
+- **Column names of import files stay English** where the importer reads them: the area import
+  wants `Neptun Code`, `Full Name`, `Email` and `Course Code`; the points import also takes
+  `Neptun kód`, the heading of a Hungarian Neptun export, so its Hungarian texts name that one.
+- **Placeholders and plural forms** are kept exactly; Hungarian keeps the noun singular after a
+  number ("3 esemény"), so both forms of a plural text often read the same.
 
-- the messages of Laravel itself (validation, passwords) come from the framework's language files;
-  add a `lang/hu/` set for them (the `laravel-lang` package has one),
-- the admin panel ships a Hungarian language pack of its own,
-- the names of days and months: PHP writes them with `translatedFormat()`, and Laravel sets the
-  locale of Carbon with the language, so `hu` gives Hungarian names and "5 perce" for relative
-  times with no change. The browser writes the dates it formats itself (`toLocaleString()`) in the
-  language of the browser,
-- the headings of the CSV files stay as they are: they are the file format the importers read,
-- the Vue bundle holds every `lang/*.json` file. With one language that is nothing to think about;
-  when `hu.json` is added, load only the language of the page (`import.meta.glob` without
-  `eager`).
+How a person gets it: they choose Magyar on Log in or in Profile (`users.locale`); a guest's choice
+is kept in a cookie. The page carries `<html lang="hu">`, which is what Vue reads, and e-mails go in
+the language of the person they are for.
+
+Around the dictionary:
+
+- **Dates.** PHP writes its dates with English patterns through `$date->localFormat('D j M Y, H:i')`
+  (a Carbon macro, `AppServiceProvider`). `config/dates.php` gives each pattern its Hungarian order,
+  so "Wed 9 Dec 2026, 14:05" becomes "2026. dec. 9. (sze) 14:05"; Carbon gives the names. A new
+  pattern needs its line there. The browser formats its own dates with `hu-HU` (`i18n.js`).
+- **Laravel's own messages** (validation, password reset, paging) are in `lang/hu/*.php`, for the
+  rules the app checks without a message of its own; a missing line falls back to English.
+- **The admin panel** brings its own Hungarian for its buttons and tables; its page texts are ours.
+- **The Vue bundle** holds both dictionaries (about 35 kB more, gzipped). Loading only the page's
+  language would need top-level `await` and a newer build target; not worth it for two languages.
+
+To add a third language: copy `lang/en.json` to `lang/<code>.json` and translate the values, add the
+code to `config('app.locales')`, add its date order to `config/dates.php` and its date locale to
+`DATE_LOCALES` in `i18n.js`. `TranslationsTest` fails if the file lacks a text, has an extra one, or
+loses a placeholder or a plural form.
+
+## Words we use (Sprint 5, U9)
+
+One word for each thing, the student's and the teacher's word, never the data model's. The same
+word in every screen, e-mail and help text:
+
+| Say | Not | Meaning |
+|---|---|---|
+| area | topic, node, subject area | A place in the tree: a faculty, a course, a club |
+| role, power | capability, permission | What someone may do in an area; a role is a set of powers |
+| system admin, area admin, top area admin | admin, super admin, topic admin | The three admins ("Accounts, roles and admins", Names; #131) |
+| organiser | event manager | Someone who runs events |
+| tag | topic tag | What an event is about; it brings its category |
+| run by, who can join | managed from, audience | The area that runs an event, and whose students may apply |
+| part of | path in the tree | The areas above an event or area |
+| place | acceptance | "You have a place" when an application is accepted |
+| check in | redeem, verify attendance | Confirming you came, with a QR code |
+| pin | star, highlight | Keeping a leaderboard at the top of your list |
+| invite, import a file | create account, bulk upload | Bringing people into an area |
+
+Style:
+
+- **Sentence case** for every label, button and heading: "Browse events", not "Browse Events".
+  Names keep their capitals: Campus Engage, Neptun, Where am I?, All events, My events, the
+  Notifications page. A CSV heading stays as the file has it ("Neptun Code"). The texts Laravel asks
+  for itself keep their English words as they are (`TranslationsTest::FROM_LARAVEL`).
+- **A button names its object**: "Undo my application", "Save template", "Send the request", never
+  a bare "Undo" or "Submit" when the object is not obvious from the place.
+- **Dates** are written by one helper that follows the app's language (PR #130); a range on one day
+  says the day once ("Thursday 26 November 2026, 13:22–15:22").

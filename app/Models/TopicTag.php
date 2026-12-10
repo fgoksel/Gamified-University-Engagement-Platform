@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\CategoryList;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A tag sits under one category of the category list (Task #116). A deactivated tag, or a tag
@@ -40,6 +41,14 @@ class TopicTag extends Model
     {
         $query->where('is_active', true)
             ->whereIn('category', Category::query()->inUse()->select('slug'));
+    }
+
+    /**
+     * The events that carry this tag (Task #175: the Categories and tags page counts them).
+     */
+    public function events(): HasMany
+    {
+        return $this->hasMany(Event::class, 'topic_tag_id');
     }
 
     public function isPickable(): bool

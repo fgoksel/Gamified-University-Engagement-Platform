@@ -50,7 +50,7 @@ function submit() {
 
 <template>
     <Modal
-        :title="$t('areas.import_students.import_students')"
+        :title="$t('areas.import_students.title')"
         wide
         :busy="form.processing"
         @close="emit('close')"
@@ -92,6 +92,7 @@ function submit() {
                         </template>
                     </Trans>
                     {{ $t("areas.import_students.new_accounts_hint") }}
+                    {{ $t("areas.import_students.course_code_hint") }}
                 </p>
                 <p
                     v-if="form.errors.file"

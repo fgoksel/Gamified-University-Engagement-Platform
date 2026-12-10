@@ -28,7 +28,7 @@ Use two browsers (or a private window) to be signed in as two people at once; th
 
 Structure
 - [ ] Fresh install (no demo data): Topics is empty and there are no roles; the admin sees "No topics yet".
-- [ ] Admin creates two unrelated top-level topics and nests several levels; no faculty/course/dean is asked for.
+- [ ] Admin creates the top-level area and nests several levels below it; no faculty/course/dean is asked for. A second top-level area is refused (Task #167).
 - [ ] Moving a topic into itself or into something below it is refused (Move dialog shows the reason).
 - [ ] Expanding a chevron does not change the selection; clicking or Enter selects. The URL changes on select; reload, back, forward and a copied link land on the same topic with the tree open.
 
@@ -60,7 +60,7 @@ Archive and delete
 - [ ] Delete on an empty, never-used topic shows a first "are you sure", then a red final warning where you must type the name; cancelling anywhere deletes nothing.
 
 Other
-- [ ] The existing enrolment import still runs and reports, row by row category, anything it cannot place.
+- [ ] The area import places each row of a file with a Course Code column in the area below with that code, and lists the rows it cannot place (Task #173).
 - [ ] Phone width: "Browse topics" opens the tree as a drawer; Escape closes it; no sideways page scroll.
 
 ## Questions to compare with the supervisor's intent

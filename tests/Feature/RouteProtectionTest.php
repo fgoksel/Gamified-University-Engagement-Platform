@@ -34,6 +34,10 @@ class RouteProtectionTest extends TestCase
         'leaderboard/public' => 'Observer leaderboard without login (UC-4.1, Technical Specification 7.2)',
         'hall' => 'The hall screen on a public display, without login (UC-6.1, Task #56)',
         'hall/leaderboards' => 'Published leaderboards for the hall screen, without login (UC-4.1, UC-6.1, Task #89)',
+        'locale' => 'English or Hungarian, chosen on the login page before signing in too (Sprint 5, U10)',
+        'calendar/{token}.ics' => 'A person\'s calendar feed for their calendar app; the secret link is the key (Sprint 5, U17)',
+        'passkeys/login/options' => 'Log in with a passkey: the challenge the browser signs, before signing in (Sprint 5, U28, laravel/passkeys)',
+        'passkeys/login' => 'Log in with a passkey: the signed answer is the proof of who it is (Sprint 5, U28, laravel/passkeys)',
     ];
 
     /**

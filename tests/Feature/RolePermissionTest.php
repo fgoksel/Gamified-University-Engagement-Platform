@@ -35,21 +35,20 @@ class RolePermissionTest extends TestCase
         }
     }
 
-    public function test_seeder_creates_the_four_roles_from_the_spec(): void
+    /**
+     * The specification's observer is gone (Task #168): guests watch the hall screen without a login
+     * (N12). The teacher and student account types are gone too (Task #171): only the system admin
+     * flag is an account-wide role.
+     */
+    public function test_seeder_creates_only_the_system_admin_role(): void
     {
-        $this->assertEqualsCanonicalizing(
-            ['admin', 'teacher', 'student', 'observer'],
-            Role::pluck('name')->all(),
-        );
+        $this->assertSame(['admin'], Role::pluck('name')->all());
     }
 
     public function test_seeder_creates_the_topic_tag_permissions_from_the_spec(): void
     {
         $this->assertTrue(Role::findByName('admin')->hasPermissionTo('topic_tags.manage'));
-        $this->assertTrue(Role::findByName('teacher')->hasPermissionTo('topic_tags.request'));
-
-        $this->assertFalse(Role::findByName('teacher')->hasPermissionTo('topic_tags.manage'));
-        $this->assertFalse(Role::findByName('student')->hasPermissionTo('topic_tags.request'));
+        $this->assertFalse(Permission::query()->where('name', 'topic_tags.request')->exists());
     }
 
     public function test_each_role_gets_exactly_its_listed_permissions(): void
@@ -73,24 +72,20 @@ class RolePermissionTest extends TestCase
         );
     }
 
-    public function test_students_and_observers_cannot_do_teacher_or_admin_work(): void
+    public function test_people_without_the_admin_flag_hold_no_account_wide_permission(): void
     {
-        $student = User::factory()->create()->assignRole(UserRole::Student);
-        $observer = User::factory()->create()->assignRole(UserRole::Observer);
+        // What they may do comes from their roles on areas (Task #171).
+        $student = $this->earnPoints(User::factory()->create());
 
-        $this->assertTrue($student->can('events.apply'));
-        $this->assertFalse($student->can('points.credit'));
+        $this->assertFalse($student->can('events.moderate'));
         $this->assertFalse($student->can('students.manage'));
-
-        $this->assertTrue($observer->can('leaderboard.view'));
-        $this->assertFalse($observer->can('events.view'));
     }
 
     public function test_seeder_can_run_again_without_duplicates(): void
     {
         $this->seed(RolePermissionSeeder::class);
 
-        $this->assertSame(4, Role::count());
+        $this->assertSame(1, Role::count());
         $this->assertSame(count(RolePermissionSeeder::PERMISSIONS), Permission::count());
     }
 
@@ -101,8 +96,8 @@ class RolePermissionTest extends TestCase
         $admin = User::factory()->create()->assignRole(UserRole::Admin);
         $invitedAdmin = User::factory()->invited()->create()->assignRole(UserRole::Admin);
         $inactiveAdmin = User::factory()->create(['status' => 'inactive'])->assignRole(UserRole::Admin);
-        $teacher = User::factory()->create()->assignRole(UserRole::Teacher);
-        $student = User::factory()->create()->assignRole(UserRole::Student);
+        $teacher = User::factory()->create();
+        $student = User::factory()->create();
         $noRole = User::factory()->create();
 
         $this->assertTrue($admin->canAccessPanel($panel));
@@ -122,7 +117,7 @@ class RolePermissionTest extends TestCase
 
     public function test_student_is_refused_from_the_admin_dashboard(): void
     {
-        $student = User::factory()->create()->assignRole(UserRole::Student);
+        $student = User::factory()->create();
 
         $this->actingAs($student)->get('/admin')->assertRedirect('/');
     }
@@ -137,20 +132,23 @@ class RolePermissionTest extends TestCase
         Route::middleware(['web', 'auth', 'role:admin'])->get('/_test/admin-only', fn () => 'ok');
 
         $admin = User::factory()->create()->assignRole(UserRole::Admin);
-        $teacher = User::factory()->create()->assignRole(UserRole::Teacher);
+        $teacher = User::factory()->create();
 
         $this->actingAs($admin)->get('/_test/admin-only')->assertOk();
         $this->actingAs($teacher)->get('/_test/admin-only')->assertRedirect('/');
         $this->actingAs($teacher)->getJson('/_test/admin-only')->assertForbidden();
     }
 
-    public function test_frontend_receives_the_logged_in_users_role(): void
+    public function test_frontend_receives_the_signed_in_person_and_their_powers(): void
     {
-        $teacher = User::factory()->create(['name' => 'Dr. Kiss Anna'])->assignRole(UserRole::Teacher);
+        $teacher = $this->runEvents(User::factory()->create(['name' => 'Dr. Kiss Anna']));
 
+        // No account type since Task #171: the screens get what the person does.
         $this->actingAs($teacher)->get('/')->assertInertia(fn (Assert $page) => $page
             ->where('auth.user.name', 'Dr. Kiss Anna')
-            ->where('auth.user.role', 'teacher')
+            ->where('auth.user.powers.organises', true)
+            ->where('auth.user.powers.earnsPoints', false)
+            ->missing('auth.user.role')
             ->missing('auth.user.password'));
     }
 

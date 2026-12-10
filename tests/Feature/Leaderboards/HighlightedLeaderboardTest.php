@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Leaderboards;
 
-use App\Enums\UserRole;
 use App\Models\Leaderboard;
 use App\Models\Topic;
 use App\Models\User;
@@ -115,7 +114,7 @@ class HighlightedLeaderboardTest extends EventTestCase
 
     public function test_the_start_page_of_a_teacher_lists_the_highlighted_ones_first_too(): void
     {
-        $teacher = $this->makeUser(UserRole::Teacher);
+        $teacher = $this->runEvents($this->makeUser());
         $this->assign($teacher, $this->viewer(), $this->faculty);
         $this->board($this->faculty, 'A board');
         $second = $this->board($this->course, 'B board');
@@ -124,7 +123,7 @@ class HighlightedLeaderboardTest extends EventTestCase
 
         $this->actingAs($teacher)->get('/')
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Leaderboard/Index')
+                ->component('Teacher/Today')
                 ->where('leaderboards.0.name', 'B board')
                 ->where('leaderboards.0.highlighted', true)
                 ->where('leaderboards.1.name', 'A board'));
@@ -176,7 +175,7 @@ class HighlightedLeaderboardTest extends EventTestCase
         $sixth = $boards->last();
         $this->actingAs($anna)->post("/leaderboards/{$sixth->id}/highlight")
             ->assertRedirect()
-            ->assertSessionHasErrors(['highlight' => 'You can highlight up to 5 leaderboards. Remove a highlight first.']);
+            ->assertSessionHasErrors(['highlight' => 'You can pin up to 5 leaderboards. Unpin one first.']);
         $this->assertSame(5, $this->highlightCount($anna));
 
         // Highlighting one that is already highlighted is no sixth, so it is not refused

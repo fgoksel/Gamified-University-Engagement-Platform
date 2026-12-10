@@ -193,7 +193,7 @@ class EventStatusController extends Controller
      */
     private function when(Event $event): string
     {
-        return $event->event_starts_at->translatedFormat('D j M Y, H:i').'–'.$event->event_ends_at->format('H:i');
+        return $event->event_starts_at->localFormat('D j M Y, H:i').'–'.$event->event_ends_at->format('H:i');
     }
 
     public function cancel(Request $request, Event $event): RedirectResponse

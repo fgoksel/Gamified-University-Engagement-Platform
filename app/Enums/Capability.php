@@ -28,14 +28,22 @@ enum Capability: string
 
     case AccessEnd = 'access.end';
 
-    // Task #72: give a role to a whole list of people at once (S3: passed on like the others).
-    case AccessImport = 'access.import';
+    // "Invite people" (Task #176, accounts and roles of 11 November): bring people into the area and the
+    // areas below, one person or a whole file, with a role the inviter may pass on. Started as the
+    // import of Task #72 (S3: passed on like the others), so the stored value stays access.import.
+    case InvitePeople = 'access.import';
 
     case DefineRoles = 'role.define';
 
     case EventsView = 'events.view';
 
     case EventsApply = 'events.apply';
+
+    // "Earn points" (Task #171, accounts and roles of 11 November): the holder earns points and
+    // appears on leaderboards; it replaces the student account type. Whoever may pass on Apply to
+    // events may pass this on too without holding it (TopicAccess::delegable), so an area admin
+    // makes people students without becoming one.
+    case EarnPoints = 'points.earn';
 
     case EventsCreate = 'events.create';
 
@@ -65,10 +73,11 @@ enum Capability: string
             self::AccessView => __('capabilities.see_who_has_access'),
             self::AccessAssign => __('capabilities.give_people_roles'),
             self::AccessEnd => __('capabilities.end_and_replace_roles'),
-            self::AccessImport => __('capabilities.import_students'),
+            self::InvitePeople => __('capabilities.invite_people'),
             self::DefineRoles => __('capabilities.define_roles'),
             self::EventsView => __('capabilities.view_events'),
             self::EventsApply => __('capabilities.apply_to_events'),
+            self::EarnPoints => __('capabilities.earn_points'),
             self::EventsCreate => __('capabilities.create_draft_events'),
             self::EventsManage => __('capabilities.manage_events'),
             self::ApplicationsManage => __('capabilities.manage_applicants'),
@@ -90,10 +99,11 @@ enum Capability: string
             self::AccessView => __('capabilities.see_the_people_and_roles'),
             self::AccessAssign => __('capabilities.give_an_existing_role'),
             self::AccessEnd => __('capabilities.end_or_hand_over'),
-            self::AccessImport => __('capabilities.give_a_role'),
+            self::InvitePeople => __('capabilities.invite_people_help'),
             self::DefineRoles => __('capabilities.create_and_edit_reusable_roles'),
             self::EventsView => __('capabilities.browse_the_published_visible_events'),
             self::EventsApply => __('capabilities.apply_for_the_published_events'),
+            self::EarnPoints => __('capabilities.earn_points_help'),
             self::EventsCreate => __('capabilities.create_events_and_edit_their'),
             self::EventsManage => __('capabilities.edit_publish_put_on_hold'),
             self::ApplicationsManage => __('capabilities.review_accept_waitlist_or_reject'),
@@ -114,8 +124,8 @@ enum Capability: string
         return match ($this) {
             self::View => [],
             self::AccessView => [self::View],
-            self::AccessAssign, self::AccessEnd, self::AccessImport => [self::View, self::AccessView],
-            self::EventsApply, self::EventsCreate => [self::View, self::EventsView],
+            self::AccessAssign, self::AccessEnd, self::InvitePeople => [self::View, self::AccessView],
+            self::EventsApply, self::EventsCreate, self::EarnPoints => [self::View, self::EventsView],
             self::EventsManage => [self::View, self::EventsView, self::EventsCreate],
             self::ApplicationsManage, self::PointsCredit => [self::View, self::EventsView],
             self::QrCodesManage => [self::View, self::EventsView, self::PointsCredit],

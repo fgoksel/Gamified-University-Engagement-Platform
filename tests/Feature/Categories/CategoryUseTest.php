@@ -3,12 +3,10 @@
 namespace Tests\Feature\Categories;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\Event;
 use App\Models\PointTransaction;
 use App\Models\Semester;
-use App\Models\SubjectArea;
 use App\Models\TopicTag;
 use App\Models\TopicTagRequest;
 use App\Models\User;
@@ -351,17 +349,5 @@ class CategoryUseTest extends EventTestCase
 
         $this->assertSame('pending', $request->refresh()->status);
         $this->assertDatabaseMissing('topic_tags', ['name' => 'Choir']);
-    }
-
-    public function test_a_new_category_shows_with_its_name_in_the_sidebar_of_teachers(): void
-    {
-        $this->actingAs($this->admin)->post('/categories', ['name' => 'Robotics', 'color' => 'teal'])->assertSessionHasNoErrors();
-        SubjectArea::create(['title' => 'Mechatronics', 'code' => 'MECH', 'category' => 'robotics', 'is_active' => true]);
-
-        $teacher = $this->makeUser(UserRole::Teacher);
-        $this->actingAs($teacher)->get('/')
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('subjectAreaTree.groups.0.areas.0.category', 'robotics')
-                ->where('subjectAreaTree.groups.0.areas.0.categoryLabel', 'Robotics'));
     }
 }

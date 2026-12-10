@@ -88,7 +88,7 @@ class RoleAssignmentPolicy
             return Response::deny(__('policies.assignment.your_account_is_not_active'));
         }
 
-        if (! $this->access->can($user, Capability::AccessImport, $topic)) {
+        if (! $this->access->can($user, Capability::InvitePeople, $topic)) {
             return Response::deny(__('policies.assignment.you_cannot_import_students_here'));
         }
 

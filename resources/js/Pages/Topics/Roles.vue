@@ -20,6 +20,8 @@ defineProps({
 });
 
 const editing = ref(null); // role | "new"
+// Ready-made roles are full (Task #166): for less, start a new role from a copy of one.
+const copying = ref(null);
 const archiving = ref(null);
 const busy = ref(false);
 
@@ -103,19 +105,35 @@ function setArchived(role, archived) {
                                 })
                             }}
                         </p>
+                        <p
+                            v-if="role.takes_part_in_own_events === false"
+                            class="mt-1 text-xs text-fg-muted"
+                            data-test="does-not-take-part"
+                        >
+                            {{ $t("areas.roles.does_not_take_part") }}
+                        </p>
                     </div>
-                    <div v-if="role.editable" class="flex gap-2">
-                        <Btn small @click="editing = role">{{
-                            $t("common.edit")
-                        }}</Btn>
+                    <div class="flex flex-wrap gap-2">
                         <Btn
                             v-if="!role.archived"
+                            small
+                            @click="copying = role"
+                            >{{ $t("areas.roles.make_a_copy") }}</Btn
+                        >
+                        <Btn
+                            v-if="role.editable"
+                            small
+                            @click="editing = role"
+                            >{{ $t("common.edit") }}</Btn
+                        >
+                        <Btn
+                            v-if="role.editable && !role.archived"
                             small
                             @click="archiving = role"
                             >{{ $t("areas.roles.archive") }}</Btn
                         >
                         <Btn
-                            v-else
+                            v-else-if="role.editable"
                             small
                             :loading="busy"
                             @click="setArchived(role, false)"
@@ -138,6 +156,14 @@ function setArchived(role, archived) {
             :scopes="scopes"
             :is-admin="isAdmin"
             @close="editing = null"
+        />
+        <RoleFormDialog
+            v-if="copying"
+            :copy-of="copying"
+            :registry="registry"
+            :scopes="scopes"
+            :is-admin="isAdmin"
+            @close="copying = null"
         />
 
         <Modal
