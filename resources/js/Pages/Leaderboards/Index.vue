@@ -1,12 +1,13 @@
 <script setup>
 import ChallengesPanel from "../../Components/Leaderboards/ChallengesPanel.vue";
 import { computed, ref } from "vue";
-import { Link, router } from "@inertiajs/vue3";
+import { router } from "@inertiajs/vue3";
 import BoardBoxes from "../../Components/Leaderboards/BoardBoxes.vue";
 import BoardRanking from "../../Components/Leaderboards/BoardRanking.vue";
 import WhereAmI from "../../Components/Leaderboards/WhereAmI.vue";
 import { leaderboardQuery } from "../../leaderboardQuery.js";
 import { t, tc } from "../../i18n.js";
+import Btn from "../../Components/Topics/Btn.vue";
 
 // The Leaderboards page (Task #54, redesign of 9 November): one place to see rankings. Boxes at
 // the top, and the selected board's ranking right below, for students and staff alike.
@@ -140,10 +141,10 @@ function showAll() {
                           })
                 }}
             </p>
-            <Link
+            <Btn
+                variant="primary"
                 :href="`/events/${selected.suggestion.id}`"
-                class="inline-flex min-h-11 items-center rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >{{ $t("leaderboards.gap.see_event") }}</Link
+                >{{ $t("leaderboards.gap.see_event") }}</Btn
             >
         </div>
 

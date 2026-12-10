@@ -2,6 +2,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, useId } from "vue";
 import { Link } from "@inertiajs/vue3";
 import { MoreHorizontal } from "@lucide/vue";
+import Btn from "./Topics/Btn.vue";
 
 // "More" (Sprint 5, U3): the less used actions of a card in a menu, so the card shows one main
 // action instead of a row of equal buttons. Keyboard: Enter or Space opens it, the arrow keys
@@ -78,10 +79,9 @@ const itemClass =
 
 <template>
     <div ref="root" class="relative">
-        <button
+        <Btn
             ref="button"
-            type="button"
-            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            small
             aria-haspopup="menu"
             :aria-expanded="open"
             :aria-controls="id"
@@ -90,7 +90,7 @@ const itemClass =
         >
             <MoreHorizontal class="size-5" aria-hidden="true" />
             {{ label }}
-        </button>
+        </Btn>
         <div
             v-show="open"
             :id="id"

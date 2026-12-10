@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { Link, router } from "@inertiajs/vue3";
 import { Download, Share2 } from "@lucide/vue";
 import { t, tc } from "../../i18n.js";
+import Btn from "../../Components/Topics/Btn.vue";
 
 // The semester recap (Sprint 5, U24, P4): a short story of the semester, saved as an image to share.
 // It says Campus Engage and lists only what the ledger verified, so it never looks like a transcript.
@@ -164,26 +165,19 @@ function choose(event) {
         </section>
 
         <div class="flex flex-wrap gap-2">
-            <button
-                type="button"
+            <Btn
+                variant="primary"
                 :disabled="busy"
-                class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover"
                 data-test="save-image"
                 @click="save"
             >
                 <Download class="size-4" aria-hidden="true" />
                 {{ $t("recap.save_image") }}
-            </button>
-            <button
-                v-if="canShare"
-                type="button"
-                :disabled="busy"
-                class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted"
-                @click="share"
-            >
+            </Btn>
+            <Btn v-if="canShare" :disabled="busy" @click="share">
                 <Share2 class="size-4" aria-hidden="true" />
                 {{ $t("recap.share") }}
-            </button>
+            </Btn>
         </div>
         <p class="text-sm text-fg-muted">{{ $t("recap.not_a_transcript") }}</p>
     </div>

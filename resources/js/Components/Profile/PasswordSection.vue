@@ -1,6 +1,6 @@
 <script setup>
 import { useForm } from "@inertiajs/vue3";
-import PrimaryButton from "../PrimaryButton.vue";
+import Btn from "../Topics/Btn.vue";
 import TextField from "../TextField.vue";
 import SettingsSection from "./SettingsSection.vue";
 
@@ -50,9 +50,15 @@ function submit() {
                 autocomplete="new-password"
             />
 
-            <PrimaryButton :loading="form.processing" class="sm:w-auto">
+            <Btn
+                type="submit"
+                variant="primary"
+                block
+                :loading="form.processing"
+                class="sm:w-auto"
+            >
                 {{ $t("profile.password.submit") }}
-            </PrimaryButton>
+            </Btn>
         </form>
     </SettingsSection>
 </template>

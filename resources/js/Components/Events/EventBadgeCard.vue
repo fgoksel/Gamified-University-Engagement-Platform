@@ -1,13 +1,15 @@
 <script setup>
-import { computed } from "vue";
-import { router, useForm } from "@inertiajs/vue3";
+import { computed, ref } from "vue";
+import { useForm } from "@inertiajs/vue3";
+import Btn from "../Topics/Btn.vue";
+import ConfirmDialog from "../ConfirmDialog.vue";
 import TextField from "../TextField.vue";
+import { useSend } from "../../composables/useSend.js";
 import {
     DEFAULT_BADGE_ICON,
     badgeIcon,
     badgeIconName,
 } from "../../badgeIcons.js";
-import { t } from "../../i18n.js";
 
 // The badge of an event (Task #103, N10): everyone who gets the event's points gets it, once. It is
 // made, changed and removed here, apart from the event form, so a badge can be added to an event that
@@ -34,10 +36,15 @@ function save() {
     form.put(url.value, { preserveScroll: true });
 }
 
-function remove() {
-    if (!window.confirm(t("events.badge.remove_confirm"))) return;
+// Removing asks first, in the app's own dialog (Task #145)
+const confirming = ref(false);
+const { sending: removing, send } = useSend();
 
-    router.delete(url.value, { preserveScroll: true });
+function remove() {
+    send("delete", url.value, {
+        preserveScroll: true,
+        onFinish: () => (confirming.value = false),
+    });
 }
 </script>
 
@@ -136,26 +143,36 @@ function remove() {
             </p>
 
             <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <button
+                <Btn
                     v-if="badge"
-                    type="button"
                     data-test="badge-remove"
-                    class="inline-flex items-center justify-center rounded-control border border-line bg-surface px-4 py-2.5 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    @click="remove"
+                    @click="confirming = true"
                 >
                     {{ $t("events.badge.remove") }}
-                </button>
-                <button
+                </Btn>
+                <Btn
+                    variant="primary"
                     type="submit"
-                    :disabled="form.processing"
+                    :loading="form.processing"
                     data-test="badge-save"
-                    class="inline-flex items-center justify-center rounded-control bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
                 >
                     {{
                         badge ? $t("events.badge.save") : $t("events.badge.add")
                     }}
-                </button>
+                </Btn>
             </div>
         </form>
+
+        <ConfirmDialog
+            v-if="confirming"
+            variant="destructive"
+            :title="$t('events.badge.remove')"
+            :confirm-label="$t('events.badge.remove')"
+            :busy="removing"
+            @confirm="remove"
+            @close="confirming = false"
+        >
+            {{ $t("events.badge.remove_confirm") }}
+        </ConfirmDialog>
     </section>
 </template>

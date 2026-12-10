@@ -1,9 +1,10 @@
 <script setup>
 import { computed, ref } from "vue";
 import { router, useForm, usePage } from "@inertiajs/vue3";
-import { ImageUp, LoaderCircle, Trash2 } from "@lucide/vue";
+import { ImageUp, Trash2 } from "@lucide/vue";
 import { t } from "../../i18n.js";
 import SettingsSection from "./SettingsSection.vue";
+import Btn from "../Topics/Btn.vue";
 
 const props = defineProps({
     profile: { type: Object, required: true },
@@ -109,34 +110,33 @@ function removePhoto() {
                     aria-hidden="true"
                     @change="upload"
                 />
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-2 rounded-control border border-line px-3 py-2 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-70"
-                    :disabled="form.processing"
-                    @click="chooseFile"
-                >
-                    <LoaderCircle
-                        v-if="form.processing"
-                        class="size-4 animate-spin"
-                        :stroke-width="2"
+                <Btn small :loading="form.processing" @click="chooseFile">
+                    <ImageUp
+                        v-if="!form.processing"
+                        class="size-4"
+                        :stroke-width="1.75"
                     />
-                    <ImageUp v-else class="size-4" :stroke-width="1.75" />
                     {{
                         avatar
                             ? $t("profile.data.change_photo")
                             : $t("profile.data.upload_photo")
                     }}
-                </button>
-                <button
+                </Btn>
+                <Btn
                     v-if="avatar"
-                    type="button"
-                    class="inline-flex items-center gap-2 rounded-control px-3 py-2 text-sm font-medium text-fg-muted hover:bg-surface-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-70"
-                    :disabled="removing"
+                    variant="ghost"
+                    small
+                    :loading="removing"
+                    :disabled="form.processing"
                     @click="removePhoto"
                 >
-                    <Trash2 class="size-4" :stroke-width="1.75" />
+                    <Trash2
+                        v-if="!removing"
+                        class="size-4"
+                        :stroke-width="1.75"
+                    />
                     {{ $t("profile.data.remove_photo") }}
-                </button>
+                </Btn>
             </div>
         </div>
         <p

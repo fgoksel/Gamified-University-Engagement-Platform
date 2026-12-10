@@ -1,6 +1,6 @@
 <script setup>
 import { Link, useForm } from "@inertiajs/vue3";
-import PrimaryButton from "../../Components/PrimaryButton.vue";
+import Btn from "../../Components/Topics/Btn.vue";
 import TextField from "../../Components/TextField.vue";
 import { t } from "../../i18n.js";
 
@@ -33,9 +33,13 @@ function submit() {
                 :error="form.errors.password"
             />
 
-            <PrimaryButton :loading="form.processing">{{
-                $t("auth.confirm.submit")
-            }}</PrimaryButton>
+            <Btn
+                type="submit"
+                variant="primary"
+                block
+                :loading="form.processing"
+                >{{ $t("auth.confirm.submit") }}</Btn
+            >
         </form>
 
         <Link

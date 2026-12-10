@@ -2,6 +2,7 @@
 import { useForm } from "@inertiajs/vue3";
 import SettingsSection from "./SettingsSection.vue";
 import { t } from "../../i18n.js";
+import Btn from "../Topics/Btn.vue";
 
 // One e-mail switch per kind of message (Sprint 5, U16). Everything still reaches the
 // Notifications page; a switch only says whether it also comes by e-mail.
@@ -52,13 +53,14 @@ function save() {
                     {{ kind.label }}
                 </label>
             </fieldset>
-            <button
+            <Btn
+                variant="primary"
                 type="submit"
-                :disabled="form.processing || !form.isDirty"
-                class="inline-flex min-h-11 items-center rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60"
+                :loading="form.processing"
+                :disabled="!form.isDirty"
             >
                 {{ $t("common.save") }}
-            </button>
+            </Btn>
         </form>
     </SettingsSection>
 </template>

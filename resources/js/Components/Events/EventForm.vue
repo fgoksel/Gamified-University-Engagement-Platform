@@ -10,6 +10,8 @@ import {
     categoryOptions,
 } from "../../categoryColors.js";
 import { dateLocale, t, tc } from "../../i18n.js";
+import Btn from "../Topics/Btn.vue";
+import ConfirmDialog from "../ConfirmDialog.vue";
 
 // The Event Form (Task #38). Used by Events/Create and by the edit page (Task #68):
 // pass "event" to fill it, and "url" / "method" to say where it saves. When editing,
@@ -333,6 +335,7 @@ const LEAVE_MESSAGE = editing.value
     : t("events.form.this_new_event_has_not");
 let stopListening = () => {};
 
+// Closing the tab or reloading still asks through the browser: only it may ask there.
 function warnBeforeUnload(event) {
     if (form.isDirty) {
         event.preventDefault();
@@ -340,17 +343,27 @@ function warnBeforeUnload(event) {
     }
 }
 
+// Leaving through a link or the menu asks in the app's own dialog (Task #145): the visit is
+// stopped, and goes ahead when the person chooses "Leave page".
+const leavingTo = ref(null);
+let leaveConfirmed = false;
+
+function leave() {
+    const url = leavingTo.value;
+    leavingTo.value = null;
+    leaveConfirmed = true;
+    router.visit(url, { onFinish: () => (leaveConfirmed = false) });
+}
+
 onMounted(() => {
     window.addEventListener("beforeunload", warnBeforeUnload);
-    stopListening = router.on("before", (visit) => {
-        const isLeaving = visit.detail.visit.method === "get";
+    stopListening = router.on("before", (event) => {
+        // A prefetch (the pointer rests on a menu link) and a background reload are not leaving.
+        const { method, prefetch, async, url } = event.detail.visit;
+        const isLeaving = method === "get" && !prefetch && !async;
 
-        if (
-            isLeaving &&
-            !saving &&
-            form.isDirty &&
-            !window.confirm(LEAVE_MESSAGE)
-        ) {
+        if (isLeaving && !saving && !leaveConfirmed && form.isDirty) {
+            leavingTo.value = url.href;
             return false;
         }
     });
@@ -986,21 +999,12 @@ const selectClass = (field) => [
                         @keydown.enter.prevent="saveTemplate"
                     />
                 </div>
-                <button
-                    type="button"
-                    :disabled="savingTemplate"
-                    class="inline-flex min-h-11 items-center justify-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted"
-                    @click="saveTemplate"
-                >
+                <Btn :loading="savingTemplate" @click="saveTemplate">
                     {{ $t("events.templates.save") }}
-                </button>
-                <button
-                    type="button"
-                    class="inline-flex min-h-11 items-center justify-center px-3 text-sm text-fg-muted hover:text-fg"
-                    @click="naming = false"
-                >
+                </Btn>
+                <Btn variant="ghost" @click="naming = false">
                     {{ $t("common.cancel") }}
-                </button>
+                </Btn>
                 <p
                     v-if="templateError"
                     class="w-full text-sm text-danger-fg"
@@ -1013,14 +1017,9 @@ const selectClass = (field) => [
                 <p class="min-w-0 flex-1 text-sm text-fg-muted">
                     {{ $t("events.templates.help") }}
                 </p>
-                <button
-                    type="button"
-                    class="inline-flex min-h-11 items-center justify-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted"
-                    data-test="save-as-template"
-                    @click="startTemplate"
-                >
+                <Btn data-test="save-as-template" @click="startTemplate">
                     {{ $t("events.templates.save_as_template") }}
-                </button>
+                </Btn>
             </div>
         </div>
 
@@ -1046,14 +1045,15 @@ const selectClass = (field) => [
                 >
                     {{ $t("events.form.no_changes_to_save") }}
                 </p>
-                <button
+                <Btn
+                    variant="primary"
                     type="submit"
-                    :disabled="!form.isDirty || form.processing"
+                    :loading="form.processing"
+                    :disabled="!form.isDirty"
                     data-test="save"
-                    class="inline-flex items-center justify-center rounded-control bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
                 >
                     {{ $t("events.form.save_changes") }}
-                </button>
+                </Btn>
             </div>
         </template>
 
@@ -1062,23 +1062,34 @@ const selectClass = (field) => [
                 {{ $t("events.form.you_can_save_this_event") }}
             </p>
             <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <button
-                    type="button"
+                <Btn
+                    :loading="form.processing && form.action === 'draft'"
                     :disabled="form.processing"
-                    class="inline-flex items-center justify-center rounded-control border border-line bg-surface px-4 py-2.5 text-sm font-medium text-fg hover:bg-surface-muted disabled:opacity-70"
                     @click="submit('draft')"
                 >
                     {{ $t("events.form.save_as_draft") }}
-                </button>
-                <button
+                </Btn>
+                <Btn
                     v-if="canPublish"
+                    variant="primary"
                     type="submit"
+                    :loading="form.processing && form.action !== 'draft'"
                     :disabled="form.processing"
-                    class="inline-flex items-center justify-center rounded-control bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-70"
                 >
                     {{ $t("events.form.publish_event") }}
-                </button>
+                </Btn>
             </div>
         </template>
+
+        <ConfirmDialog
+            v-if="leavingTo"
+            :title="$t('events.form.unsaved_title')"
+            :confirm-label="$t('events.form.leave_page')"
+            :cancel-label="$t('events.form.keep_editing')"
+            @confirm="leave"
+            @close="leavingTo = null"
+        >
+            {{ LEAVE_MESSAGE }}
+        </ConfirmDialog>
     </form>
 </template>

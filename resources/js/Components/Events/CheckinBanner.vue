@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { Link } from "@inertiajs/vue3";
 import { QrCode } from "@lucide/vue";
+import Btn from "../Topics/Btn.vue";
 
 // "Check-in is open" (Task #82): shown on the event page of an accepted student for as long
 // as the organiser is showing the attendance code. It asks the server again every few
@@ -102,14 +102,15 @@ onBeforeUnmount(() => {
                     </p>
                 </div>
             </div>
-            <Link
+            <Btn
+                variant="primary"
+                class="shrink-0"
                 href="/scan"
-                class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-control bg-primary px-4 text-sm font-medium text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 data-test="checkin-scan"
             >
                 <QrCode class="size-4" />
                 {{ $t("events.checkin.scan") }}
-            </Link>
+            </Btn>
         </section>
     </div>
 </template>

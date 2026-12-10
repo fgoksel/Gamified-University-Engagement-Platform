@@ -1,6 +1,5 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { Link } from "@inertiajs/vue3";
 import {
     AlertCircle,
     CheckCircle2,
@@ -247,12 +246,9 @@ onUnmounted(stopCamera);
                     <RotateCw class="size-4" />
                     {{ $t("scan.scan_another_code") }}
                 </Btn>
-                <Link
-                    href="/my-events"
-                    class="inline-flex items-center justify-center rounded-control border border-line bg-surface px-3 py-2 text-sm font-medium text-fg hover:bg-surface-muted"
-                >
+                <Btn small href="/my-events">
                     {{ $t("scan.my_events") }}
-                </Link>
+                </Btn>
             </div>
         </section>
 

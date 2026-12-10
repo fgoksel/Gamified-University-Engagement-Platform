@@ -2,7 +2,6 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { router, usePage } from "@inertiajs/vue3";
 import { statusAfterApplying, withEvent } from "../../optimistic.js";
-import { LoaderCircle } from "@lucide/vue";
 import Modal from "../Topics/Modal.vue";
 import Btn from "../Topics/Btn.vue";
 import {
@@ -226,17 +225,15 @@ function leave() {
                 {{ actionWords.leave }}
             </Btn>
 
-            <button
+            <Btn
                 v-if="event.can_apply"
                 ref="applyButton"
-                type="button"
-                :disabled="busy"
-                class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-70"
+                variant="primary"
+                :loading="busy"
                 @click="apply"
             >
-                <LoaderCircle v-if="busy" class="size-4 animate-spin" />
                 {{ applyLabel(event) }}
-            </button>
+            </Btn>
         </div>
 
         <p v-if="showStarted" class="text-right text-sm text-fg-muted">

@@ -4,9 +4,9 @@ import { Link, useForm, usePage } from "@inertiajs/vue3";
 import { KeyRound } from "@lucide/vue";
 import { Passkeys, ServerError, UserCancelledError } from "@laravel/passkeys";
 import AlertMessage from "../../Components/AlertMessage.vue";
-import PrimaryButton from "../../Components/PrimaryButton.vue";
 import TextField from "../../Components/TextField.vue";
 import { t } from "../../i18n.js";
+import Btn from "../../Components/Topics/Btn.vue";
 
 // The login page is also the front door (Sprint 5, U23): the layout shows what students get
 // beside the form.
@@ -131,9 +131,13 @@ onBeforeUnmount(() => Passkeys.cancel());
                 </span>
             </label>
 
-            <PrimaryButton :loading="form.processing">{{
-                $t("auth.login.submit")
-            }}</PrimaryButton>
+            <Btn
+                type="submit"
+                variant="primary"
+                block
+                :loading="form.processing"
+                >{{ $t("auth.login.submit") }}</Btn
+            >
         </form>
 
         <template v-if="passkeySupported">
@@ -142,16 +146,15 @@ onBeforeUnmount(() => Passkeys.cancel());
             >
                 {{ $t("auth.passkey.or") }}
             </p>
-            <button
-                type="button"
+            <Btn
+                block
                 :disabled="passkeyBusy"
-                class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 text-sm font-semibold text-fg hover:bg-surface-muted disabled:opacity-60"
                 data-test="passkey-sign-in"
                 @click="signInWithPasskey"
             >
                 <KeyRound class="size-4" aria-hidden="true" />
                 {{ $t("auth.passkey.button") }}
-            </button>
+            </Btn>
             <p v-if="passkeyError" role="alert" class="text-sm text-danger-fg">
                 {{ passkeyError }}
             </p>

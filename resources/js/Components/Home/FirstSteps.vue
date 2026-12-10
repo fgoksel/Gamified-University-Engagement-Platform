@@ -1,8 +1,10 @@
 <script setup>
 import { computed } from "vue";
-import { Link, router } from "@inertiajs/vue3";
+import { Link } from "@inertiajs/vue3";
 import { CheckCircle2, Circle, X } from "@lucide/vue";
 import { t } from "../../i18n.js";
+import Btn from "../Topics/Btn.vue";
+import { useSend } from "../../composables/useSend.js";
 
 // First steps for a new student (Sprint 5, U23). The server says which are done; the list goes
 // away when all are done, or for good when the student closes it.
@@ -25,12 +27,13 @@ const share = computed(() =>
     Math.round((props.steps.done / props.steps.total) * 100),
 );
 
+const { sending, send } = useSend();
+
 function dismiss() {
-    router.post(
-        "/home/first-steps/dismiss",
-        {},
-        { preserveScroll: true, preserveState: true },
-    );
+    send("post", "/home/first-steps/dismiss", {
+        preserveScroll: true,
+        preserveState: true,
+    });
 }
 </script>
 
@@ -57,15 +60,16 @@ function dismiss() {
                     }}
                 </p>
             </div>
-            <button
-                type="button"
-                class="inline-flex size-11 shrink-0 items-center justify-center rounded-control text-fg-muted hover:bg-surface-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
+            <Btn
+                variant="ghost"
+                icon
+                :loading="sending"
                 :aria-label="$t('home.first_steps.hide')"
                 data-test="first-steps-hide"
                 @click="dismiss"
             >
                 <X class="size-5" aria-hidden="true" />
-            </button>
+            </Btn>
         </div>
         <span
             class="mt-3 block h-2 overflow-hidden rounded-full bg-surface-muted"
