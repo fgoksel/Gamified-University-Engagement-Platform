@@ -22,14 +22,25 @@ No technical text ever shows: no exception name, no file, no query. With `APP_DE
 still shows its debug page for a failure (500) so developers see the cause; the 404, 403 and 503
 pages are the same everywhere.
 
-## A session that ran out (419)
+## A session that ran out
 
 A form sent after the session ended is not an error page. The person lands on **Log in** with the
 message "Your session ended, so we closed it to keep your account safe", and after signing in they
-are back on the page they came from. Someone still signed in by "Keep me signed in" goes back to the
-page with "The page was open for too long. Please try again."
+are back on the page they came from. Two rules in `bootstrap/app.php` give that:
 
-Requests that expect JSON (the QR scanner) keep the 419 and get JSON.
+- **The sign-in check.** In a browser the form's token still passes (the form comes from this site),
+  so what stops the form is `auth`. A form, that is any request but GET, that `auth` turns away gets
+  the message. A page visit keeps the plain redirect to Log in: there the person just was not signed in.
+- **The token check (419).** A form whose token does not fit (an old page, or a form on another site)
+  gets the same message. Someone still signed in by "Keep me signed in" goes back to the page with
+  "The page was open for too long. Please try again."
+
+Only an address of this application is remembered as the place to come back to. The address a form
+came from is the `Referer`, and a form on another site sets it too, so it is ignored unless it is
+ours (the host must match exactly, `https://our-host.evil.example/` does not): the person then lands
+on Home after signing in. The admin panel keeps its own redirect to its own Log in page.
+
+Requests that expect JSON (the QR scanner) keep the 419 and the 401 and get JSON.
 
 ## Where it lives
 
@@ -70,5 +81,6 @@ throw on purpose in a scratch file and set `APP_DEBUG=false`.
 ## Tests
 
 `tests/Feature/ErrorPagesTest.php`: each page and its words, no details of a failure, the language and
-the way home of a signed-in person, light and dark, JSON left alone, the 419 rule both ways, and the
-answer to a visit made by Inertia.
+the way home of a signed-in person, light and dark, JSON left alone, the 419 rule both ways, the
+sign-in check with its message (also for a form sent the way the browser sends it), that no address of
+another site is ever remembered, and the answer to a visit made by Inertia.

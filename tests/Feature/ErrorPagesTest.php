@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia as Assert;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -167,6 +168,133 @@ class ErrorPagesTest extends TestCase
             ->post('/_expired')
             ->assertRedirect(url('/profile'))
             ->assertSessionHas('error', __('errors.page_expired_try_again'));
+    }
+
+    public function test_a_form_from_another_site_does_not_send_the_person_there_after_signing_in(): void
+    {
+        // The Referer of a form on another site is the address that would be remembered for after
+        // signing in. Only an address of this application may be.
+        Route::middleware('web')->post('/_expired', fn () => throw new TokenMismatchException('CSRF token mismatch.'));
+        User::factory()->create(['email' => 'anna@example.test']);
+
+        $this->from('https://evil.example/')->post('/_expired')
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('error', __('errors.session_expired'));
+
+        $this->post('/login', ['email' => 'anna@example.test', 'password' => 'password'])
+            ->assertRedirect(route('home'));
+    }
+
+    public function test_the_same_goes_for_a_header_that_says_another_site_and_for_a_host_that_only_looks_like_ours(): void
+    {
+        Route::middleware('web')->post('/_expired', fn () => throw new TokenMismatchException('CSRF token mismatch.'));
+        User::factory()->create(['email' => 'anna@example.test']);
+
+        foreach (['https://evil.example/events', url('/').'.evil.example/events', str_replace('://', '://x@', url('/')).'/events'] as $referer) {
+            $this->flushSession();
+
+            $this->withHeaders(['Referer' => $referer])->post('/_expired')->assertRedirect(route('login'));
+
+            $this->post('/login', ['email' => 'anna@example.test', 'password' => 'password'])
+                ->assertRedirect(route('home'));
+
+            $this->post('/logout');
+        }
+    }
+
+    public function test_someone_still_signed_in_is_not_sent_to_another_site_either(): void
+    {
+        Route::middleware('web')->post('/_expired', fn () => throw new TokenMismatchException('CSRF token mismatch.'));
+
+        $this->actingAs(User::factory()->create())
+            ->from('https://evil.example/')
+            ->post('/_expired')
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('error', __('errors.page_expired_try_again'));
+    }
+
+    public function test_a_form_the_sign_in_check_turns_away_lands_on_log_in_with_the_message(): void
+    {
+        // In a browser a form sent after the session ended passes the token check (it comes from this
+        // site) and meets "auth", not a 419. The message has to come from that redirect.
+        Route::middleware(['web', 'auth'])->post('/_signed_in_only', fn () => 'saved');
+        $user = User::factory()->create(['email' => 'anna@example.test']);
+
+        $this->from('/events')->post('/_signed_in_only')
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('error', __('errors.session_expired'));
+
+        $this->post('/login', ['email' => 'anna@example.test', 'password' => 'password'])
+            ->assertRedirect(url('/events'));
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_a_form_sent_the_way_the_browser_sends_it_shows_the_message_on_the_log_in_page(): void
+    {
+        // The browser sends a form of the app as an Inertia visit from this site (Sec-Fetch-Site:
+        // same-origin), with the page it comes from as the Referer. After the session ended it meets "auth".
+        Route::middleware(['web', 'auth'])->post('/_signed_in_only', fn () => 'saved');
+        $user = User::factory()->create(['email' => 'anna@example.test']);
+
+        $this->withHeaders([
+            'X-Inertia' => 'true',
+            'X-Requested-With' => 'XMLHttpRequest',
+            'Accept' => 'text/html, application/xhtml+xml',
+            'Referer' => url('/notifications'),
+            'Sec-Fetch-Site' => 'same-origin',
+        ])->post('/_signed_in_only')
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('error', __('errors.session_expired'));
+
+        // Headers set with withHeaders stay on the next requests, so they are cleared.
+        $this->flushHeaders();
+
+        // The Log in page it lands on carries the message ...
+        $this->get('/login')->assertInertia(fn (Assert $page) => $page
+            ->component('Auth/Login')
+            ->where('flash.error', __('errors.session_expired')));
+
+        // ... and after signing in the person is back on the page the form was sent from.
+        $this->post('/login', ['email' => 'anna@example.test', 'password' => 'password'])
+            ->assertRedirect(url('/notifications'));
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_a_form_the_sign_in_check_turns_away_does_not_send_the_person_to_another_site(): void
+    {
+        Route::middleware(['web', 'auth'])->post('/_signed_in_only', fn () => 'saved');
+        User::factory()->create(['email' => 'anna@example.test']);
+
+        $this->from('https://evil.example/')->post('/_signed_in_only')
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('error', __('errors.session_expired'));
+
+        $this->post('/login', ['email' => 'anna@example.test', 'password' => 'password'])
+            ->assertRedirect(route('home'));
+    }
+
+    public function test_a_page_visit_by_someone_not_signed_in_gets_the_plain_redirect_without_the_message(): void
+    {
+        Route::middleware(['web', 'auth'])->get('/_signed_in_only', fn () => 'page');
+
+        $this->get('/_signed_in_only')
+            ->assertRedirect(route('login'))
+            ->assertSessionMissing('error');
+
+        // ... and after signing in the person is on that page.
+        User::factory()->create(['email' => 'anna@example.test']);
+
+        $this->post('/login', ['email' => 'anna@example.test', 'password' => 'password'])
+            ->assertRedirect(url('/_signed_in_only'));
+    }
+
+    public function test_a_json_request_to_a_signed_in_only_address_keeps_its_401(): void
+    {
+        Route::middleware(['web', 'auth'])->post('/_signed_in_only', fn () => 'saved');
+
+        $this->postJson('/_signed_in_only')->assertUnauthorized();
     }
 
     public function test_a_page_visit_of_the_app_is_reloaded_as_a_whole_page(): void
