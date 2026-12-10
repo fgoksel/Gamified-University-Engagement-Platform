@@ -7,7 +7,8 @@ import Modal from "../../Components/Topics/Modal.vue";
 import Btn from "../../Components/Topics/Btn.vue";
 import Trans from "../../Components/Trans.vue";
 import { categoryDot, categoryLabel } from "../../categoryColors.js";
-import { dateLocale, t } from "../../i18n.js";
+import { t } from "../../i18n.js";
+import { dateTime } from "../../dates.js";
 
 // Organizer: applicants of one event (UC-1.6, Task #41)
 defineOptions({ layout: { title: t("events.applicants.applied_students") } });
@@ -140,16 +141,6 @@ const statusLabel = {
 // as the server sends them next to "total" (Task #116).
 const categoriesOf = (applicant) =>
     Object.keys(applicant.points ?? {}).filter((key) => key !== "total");
-
-function formatDateTime(iso) {
-    if (!iso) return "";
-    return new Date(iso).toLocaleString(dateLocale, {
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-    });
-}
 </script>
 
 <template>
@@ -378,7 +369,7 @@ function formatDateTime(iso) {
                             </div>
                         </td>
                         <td class="px-3 py-2 text-fg-muted">
-                            {{ formatDateTime(a.applied_at) }}
+                            {{ dateTime(a.applied_at) }}
                         </td>
                         <td class="px-3 py-2">
                             {{
@@ -474,7 +465,7 @@ function formatDateTime(iso) {
                         <p class="font-medium text-fg">{{ a.student.name }}</p>
                         <p class="text-xs text-fg-muted">
                             {{ a.student.neptun_code }} ·
-                            {{ formatDateTime(a.applied_at) }}
+                            {{ dateTime(a.applied_at) }}
                         </p>
                         <p
                             class="mt-2 flex flex-wrap items-center gap-2 text-sm"
