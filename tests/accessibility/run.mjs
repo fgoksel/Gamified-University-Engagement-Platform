@@ -234,7 +234,7 @@ async function logIn(page, email) {
     await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await Promise.all([
         page.waitForURL((url) => !url.pathname.startsWith("/login")),
-        page.getByRole("button", { name: "Log in" }).click(),
+        page.getByRole("button", { name: "Log in", exact: true }).click(),
     ]);
     await setAppearance(page);
 }
