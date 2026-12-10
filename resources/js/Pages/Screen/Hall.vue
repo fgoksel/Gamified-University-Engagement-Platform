@@ -3,6 +3,9 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { Pause, Play } from "@lucide/vue";
 import Btn from "../../Components/Topics/Btn.vue";
 import BadgeIcons from "../../Components/Badges/BadgeIcons.vue";
+import Movement from "../../Components/Leaderboards/Movement.vue";
+import { badgeIcon } from "../../badgeIcons.js";
+import { medal } from "../../medals.js";
 import { hallWords } from "../../leaderboardWords.js";
 import { leaderboardColumnLabels } from "../../topicsLabels.js";
 
@@ -22,6 +25,29 @@ const loaded = ref(false);
 const paused = ref(false);
 
 const board = computed(() => boards.value[index.value] ?? null);
+// Sprint 5 (U15): the next events open to everyone, with a code that opens each one.
+const events = ref([]);
+
+// Places 1-3 stand on a podium; the rest follow in the table (Sprint 5, U15).
+const podium = computed(() => {
+    const rows = board.value?.rows ?? [];
+    const [first, second, third] = rows;
+    return [second, first, third].filter(Boolean);
+});
+const rest = computed(() => (board.value?.rows ?? []).slice(3));
+const podiumHeight = { 1: "h-[16dvh]", 2: "h-[11dvh]", 3: "h-[8dvh]" };
+
+// How long this board stays: a bar that fills, stopped while paused (off under reduced motion).
+const progressStyle = computed(() =>
+    paused.value || !board.value
+        ? {}
+        : {
+              animationName: "hall-progress",
+              animationDuration: String(board.value.seconds) + "s",
+              animationTimingFunction: "linear",
+              animationFillMode: "forwards",
+          },
+);
 
 let timer = null;
 let lastAsked = 0;
@@ -44,6 +70,9 @@ async function load() {
             if (Array.isArray(data.leaderboards)) {
                 boards.value = data.leaderboards;
                 loaded.value = true;
+            }
+            if (Array.isArray(data.events)) {
+                events.value = data.events;
             }
         }
     } catch {
@@ -113,7 +142,12 @@ async function keepAwake() {
     }
 }
 
+// A projector reads best in the dark theme, whatever this browser chose before (Sprint 5, U15).
+let wasDark = false;
+
 onMounted(async () => {
+    wasDark = document.documentElement.classList.contains("dark");
+    document.documentElement.classList.add("dark");
     document.title = hallWords.title;
     document.addEventListener("visibilitychange", keepAwake);
     keepAwake();
@@ -122,6 +156,7 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+    document.documentElement.classList.toggle("dark", wasDark);
     unmounted = true;
     clearTimeout(timer);
     document.removeEventListener("visibilitychange", keepAwake);
@@ -131,9 +166,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <!-- Sized from the window, so it fits from a phone to 1920×1080 without scrolling -->
+    <!-- Sized from the window, so it fits from a phone to 1920×1080 without scrolling; read from 3 m -->
     <main
-        class="flex h-dvh flex-col overflow-hidden px-[4vw] py-[3dvh] text-[min(3.6dvh,4.5vw)] leading-tight"
+        class="flex h-dvh flex-col overflow-hidden bg-canvas px-[4vw] py-[3dvh] text-[min(3.6dvh,4.5vw)] leading-tight text-fg"
     >
         <h1 v-if="!board" class="sr-only">{{ hallWords.title }}</h1>
 
@@ -145,101 +180,231 @@ onBeforeUnmount(() => {
             {{ loaded ? hallWords.empty : hallWords.waiting }}
         </p>
 
-        <Transition
-            enter-active-class="motion-safe:transition-opacity motion-safe:duration-500"
-            leave-active-class="motion-safe:transition-opacity motion-safe:duration-500"
-            enter-from-class="opacity-0"
-            leave-to-class="opacity-0"
-            mode="out-in"
-        >
-            <section
-                v-if="board"
-                :key="board.id"
-                class="flex min-h-0 flex-1 flex-col"
-                data-test="hall-board"
+        <div v-if="board" class="flex min-h-0 flex-1 gap-[3vw]">
+            <Transition
+                enter-active-class="motion-safe:transition-opacity motion-safe:duration-500"
+                leave-active-class="motion-safe:transition-opacity motion-safe:duration-500"
+                enter-from-class="opacity-0"
+                leave-to-class="opacity-0"
+                mode="out-in"
             >
-                <header class="mb-[2dvh]">
-                    <h1 class="truncate text-[1.7em] font-semibold">
-                        {{ board.name }}
-                    </h1>
-                    <p class="truncate text-fg-muted">{{ board.topic }}</p>
-                </header>
+                <section
+                    :key="board.id"
+                    class="flex min-h-0 flex-1 flex-col"
+                    data-test="hall-board"
+                >
+                    <header class="mb-[2dvh]">
+                        <h1 class="truncate text-[1.7em] font-semibold">
+                            {{ board.name }}
+                        </h1>
+                        <p class="truncate text-fg-muted">{{ board.topic }}</p>
+                    </header>
 
-                <table class="w-full table-fixed">
-                    <thead class="text-left text-[0.8em] text-fg-muted">
-                        <tr class="h-[5dvh] border-b-2 border-line">
-                            <th scope="col" class="w-[14%] font-medium">
-                                {{ hallWords.rank }}
-                            </th>
-                            <th
-                                v-for="column in board.columns"
-                                :key="column"
-                                scope="col"
-                                class="pr-[1vw] font-medium"
-                            >
-                                {{ leaderboardColumnLabels[column] }}
-                            </th>
-                            <th
-                                scope="col"
-                                class="w-[18%] text-right font-medium"
-                            >
-                                {{ hallWords.points }}
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr
-                            v-for="row in board.rows"
+                    <!-- The podium: places 1-3 with their medals and badges -->
+                    <ol
+                        v-if="podium.length"
+                        class="mb-[2dvh] grid grid-cols-3 items-end gap-[2vw]"
+                        data-test="hall-podium"
+                    >
+                        <li
+                            v-for="row in podium"
                             :key="row.position"
-                            class="h-[6.2dvh] border-b border-line"
+                            class="flex flex-col items-center text-center"
                         >
-                            <td class="font-semibold tabular-nums">
-                                {{ row.rank }}
-                            </td>
-                            <td
-                                v-for="(column, index) in board.columns"
-                                :key="column"
-                                class="truncate pr-[1vw]"
+                            <span class="truncate text-[0.9em] font-semibold">
+                                {{
+                                    row[board.columns[board.columns.length - 1]]
+                                }}
+                            </span>
+                            <BadgeIcons
+                                :badges="row.badges"
+                                size="hall"
+                                class="mt-[0.3em]"
+                            />
+                            <span
+                                class="mt-[0.4em] flex w-full flex-col items-center justify-start rounded-t-card pt-[1dvh] font-bold"
+                                :class="[
+                                    podiumHeight[row.rank] ?? 'h-[8dvh]',
+                                    medal(row.rank)?.soft ??
+                                        'bg-surface-muted text-fg',
+                                ]"
                             >
-                                {{ row[column] }}
-                                <!-- Badges from this board's events (Task #125), also with names off -->
-                                <BadgeIcons
-                                    v-if="index === board.columns.length - 1"
-                                    :badges="row.badges"
-                                    size="hall"
-                                    class="ml-[0.4em]"
+                                <span class="text-[1.4em] tabular-nums">{{
+                                    row.rank
+                                }}</span>
+                                <span class="text-[0.8em] tabular-nums">{{
+                                    hallWords.pointsShort(row.points)
+                                }}</span>
+                                <Movement
+                                    v-if="'movement' in row"
+                                    :movement="row.movement"
                                 />
-                            </td>
-                            <td class="text-right font-semibold tabular-nums">
-                                {{ row.points }}
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                            </span>
+                        </li>
+                    </ol>
 
-                <p v-if="!board.rows.length" class="mt-[3dvh] text-fg-muted">
-                    {{ hallWords.noPoints }}
-                </p>
-            </section>
-        </Transition>
+                    <table v-if="rest.length" class="w-full table-fixed">
+                        <thead class="text-left text-[0.8em] text-fg-muted">
+                            <tr class="h-[5dvh] border-b-2 border-line">
+                                <th scope="col" class="w-[14%] font-medium">
+                                    {{ hallWords.rank }}
+                                </th>
+                                <th
+                                    v-for="column in board.columns"
+                                    :key="column"
+                                    scope="col"
+                                    class="pr-[1vw] font-medium"
+                                >
+                                    {{ leaderboardColumnLabels[column] }}
+                                </th>
+                                <th
+                                    scope="col"
+                                    class="w-[18%] text-right font-medium"
+                                >
+                                    {{ hallWords.points }}
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr
+                                v-for="row in rest"
+                                :key="row.position"
+                                class="h-[6.2dvh] border-b border-line"
+                            >
+                                <td class="font-semibold tabular-nums">
+                                    {{ row.rank }}
+                                    <Movement
+                                        v-if="'movement' in row"
+                                        :movement="row.movement"
+                                        class="ml-[0.3em]"
+                                    />
+                                </td>
+                                <td
+                                    v-for="(
+                                        column, columnIndex
+                                    ) in board.columns"
+                                    :key="column"
+                                    class="truncate pr-[1vw]"
+                                >
+                                    {{ row[column] }}
+                                    <!-- Badges from this board's events (Task #125), also with names off -->
+                                    <BadgeIcons
+                                        v-if="
+                                            columnIndex ===
+                                            board.columns.length - 1
+                                        "
+                                        :badges="row.badges"
+                                        size="hall"
+                                        class="ml-[0.4em]"
+                                    />
+                                </td>
+                                <td
+                                    class="text-right font-semibold tabular-nums"
+                                >
+                                    {{ row.points }}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <p
+                        v-if="!board.rows.length"
+                        class="mt-[3dvh] text-fg-muted"
+                    >
+                        {{ hallWords.noPoints }}
+                    </p>
+
+                    <!-- The week's new badges, by Neptun code (Sprint 5, U15, P3) -->
+                    <ul
+                        v-if="board.badge_strip?.length"
+                        class="mt-auto flex flex-wrap gap-x-[2vw] gap-y-[0.6dvh] border-t border-line pt-[1.5dvh] text-[0.75em]"
+                        data-test="hall-badge-strip"
+                    >
+                        <li
+                            v-for="(award, awardIndex) in board.badge_strip"
+                            :key="awardIndex"
+                            class="inline-flex items-center gap-[0.3em]"
+                        >
+                            <component
+                                :is="badgeIcon(award.icon)"
+                                class="size-[1.1em] text-medal-gold-fg"
+                                aria-hidden="true"
+                            />
+                            {{
+                                hallWords.earnedBadge(award.neptun, award.badge)
+                            }}
+                        </li>
+                    </ul>
+                </section>
+            </Transition>
+
+            <!-- Coming up: events open to everyone, a code opens each (Sprint 5, U15) -->
+            <aside
+                v-if="events.length"
+                class="hidden w-[24vw] shrink-0 flex-col gap-[2dvh] lg:flex"
+                data-test="hall-events"
+            >
+                <h2 class="text-[1em] font-semibold">
+                    {{ hallWords.comingUp }}
+                </h2>
+                <div
+                    v-for="item in events"
+                    :key="item.id"
+                    class="flex items-center gap-[1vw] rounded-card border border-line bg-surface p-[1dvh]"
+                >
+                    <img
+                        :src="item.qr"
+                        :alt="hallWords.scanToOpen(item.title)"
+                        class="size-[11dvh] shrink-0 rounded bg-white p-1"
+                    />
+                    <span class="min-w-0 text-[0.75em]">
+                        <span class="block truncate font-semibold">{{
+                            item.title
+                        }}</span>
+                        <span class="block text-fg-muted">{{
+                            item.starts
+                        }}</span>
+                        <span
+                            v-if="item.location"
+                            class="block truncate text-fg-muted"
+                            >{{ item.location }}</span
+                        >
+                    </span>
+                </div>
+            </aside>
+        </div>
 
         <footer
             v-if="board"
-            class="mt-auto flex items-center justify-between gap-4 pt-[1.5dvh] text-[0.8em] text-fg-muted"
+            class="mt-[1.5dvh] flex flex-col gap-[1dvh] text-[0.8em] text-fg-muted"
         >
-            <span data-test="hall-total">{{
-                hallWords.students(board.total)
-            }}</span>
-            <span class="flex shrink-0 items-center gap-4">
-                <span class="tabular-nums" data-test="hall-indicator">
-                    {{ hallWords.position(index + 1, boards.length) }}
+            <!-- How long this board stays (Sprint 5, U15); decoration only -->
+            <div
+                class="h-[0.6dvh] w-full overflow-hidden rounded-full bg-surface-muted motion-reduce:hidden"
+                aria-hidden="true"
+            >
+                <div
+                    :key="`${board.id}-${index}`"
+                    class="h-full origin-left scale-x-0 bg-primary"
+                    :style="progressStyle"
+                    data-test="hall-progress"
+                />
+            </div>
+            <div class="flex items-center justify-between gap-4">
+                <span data-test="hall-total">{{
+                    hallWords.students(board.total)
+                }}</span>
+                <span class="flex shrink-0 items-center gap-4">
+                    <span class="tabular-nums" data-test="hall-indicator">
+                        {{ hallWords.position(index + 1, boards.length) }}
+                    </span>
+                    <Btn data-test="hall-pause" @click="togglePause">
+                        <Play v-if="paused" class="size-4" aria-hidden="true" />
+                        <Pause v-else class="size-4" aria-hidden="true" />
+                        {{ paused ? hallWords.resume : hallWords.pause }}
+                    </Btn>
                 </span>
-                <Btn data-test="hall-pause" @click="togglePause">
-                    <Play v-if="paused" class="size-4" aria-hidden="true" />
-                    <Pause v-else class="size-4" aria-hidden="true" />
-                    {{ paused ? hallWords.resume : hallWords.pause }}
-                </Btn>
-            </span>
+            </div>
         </footer>
     </main>
 </template>

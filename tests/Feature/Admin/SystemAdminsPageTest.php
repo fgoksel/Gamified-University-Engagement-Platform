@@ -35,7 +35,7 @@ class SystemAdminsPageTest extends TestCase
 
     public function test_only_system_admins_open_the_page(): void
     {
-        $teacher = User::factory()->create()->assignRole(UserRole::Teacher);
+        $teacher = User::factory()->create();
 
         $this->actingAs($teacher)->get('/admin/system-admins')->assertRedirect('/');
         $this->actingAs($this->admin)->get('/admin/system-admins')->assertOk();
@@ -43,7 +43,7 @@ class SystemAdminsPageTest extends TestCase
 
     public function test_the_only_admin_appoints_a_second_admin_and_cannot_touch_themselves(): void
     {
-        $second = User::factory()->create(['name' => 'Second Admin'])->assignRole(UserRole::Teacher);
+        $second = User::factory()->create(['name' => 'Second Admin']);
 
         $this->page()
             ->assertCanSeeTableRecords([$this->admin])
@@ -77,7 +77,7 @@ class SystemAdminsPageTest extends TestCase
     public function test_replacing_an_admin_takes_two_steps(): void
     {
         $second = User::factory()->create()->assignRole(UserRole::Admin);
-        $incoming = User::factory()->create(['name' => 'New Admin'])->assignRole(UserRole::Teacher);
+        $incoming = User::factory()->create(['name' => 'New Admin']);
 
         $this->page()
             ->callTableAction('replace', $second, ['incoming' => $incoming->id, 'reason' => 'Handover'])

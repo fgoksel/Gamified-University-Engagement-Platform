@@ -5,9 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Enums\UserRole;
 use App\Filament\Pages\EventModeration;
 use App\Filament\Pages\HallScreen;
-use App\Filament\Pages\OrganizerManagement;
-use App\Filament\Pages\StudentManagement;
-use App\Filament\Pages\TopicTagRequests;
+use App\Filament\Pages\People;
 use App\Filament\Widgets\NeedsAttention;
 use App\Models\Event;
 use App\Models\Leaderboard;
@@ -18,6 +16,7 @@ use App\Services\TopicService;
 use Database\Seeders\RolePermissionSeeder;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 use Livewire\Livewire;
 use ReflectionMethod;
 use Tests\TestCase;
@@ -58,7 +57,7 @@ class NeedsAttentionTest extends TestCase
             'category' => 'academic',
             'justification' => 'Because.',
             'status' => $status,
-            'requested_by_id' => User::factory()->create()->assignRole(UserRole::Teacher)->id,
+            'requested_by_id' => User::factory()->create()->id,
         ]);
     }
 
@@ -69,7 +68,7 @@ class NeedsAttentionTest extends TestCase
 
     public function test_with_nothing_waiting_every_box_says_so(): void
     {
-        foreach (['Tag requests waiting', 'Events on hold', 'Invited organizers', 'Invited students'] as $label) {
+        foreach (['Tag requests waiting', 'Events on hold', 'Invited accounts'] as $label) {
             $stat = $this->stat($label);
 
             $this->assertSame('0', (string) $stat->getValue(), $label);
@@ -90,9 +89,11 @@ class NeedsAttentionTest extends TestCase
 
         $this->assertSame('2', (string) $stat->getValue());
         $this->assertSame('Waiting for a decision', (string) $stat->getDescription());
-        $this->assertSame(TopicTagRequests::getUrl(['filters' => ['status' => ['value' => 'pending']]]), $stat->getUrl());
+        $this->assertSame(route('categories.index'), $stat->getUrl());
 
-        Livewire::test(TopicTagRequests::class)->filterTable('status', 'pending')->assertCountTableRecords(2);
+        // The page it opens lists the same pending requests.
+        $this->get('/categories')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('tagRequests', 2));
     }
 
     public function test_events_on_hold_match_the_list_and_ignore_other_statuses(): void
@@ -110,53 +111,41 @@ class NeedsAttentionTest extends TestCase
         $stat = $this->stat('Events on hold');
 
         $this->assertSame('2', (string) $stat->getValue());
-        $this->assertSame(EventModeration::getUrl(['filters' => ['status' => ['value' => Event::STATUS_ON_HOLD]]]), $stat->getUrl());
+        $this->assertSame(EventModeration::getUrl(['tableFilters' => ['status' => ['value' => Event::STATUS_ON_HOLD]]]), $stat->getUrl());
 
         Livewire::test(EventModeration::class)->filterTable('status', Event::STATUS_ON_HOLD)->assertCountTableRecords(2);
     }
 
-    public function test_invited_accounts_are_counted_per_page_and_match_each_list(): void
+    public function test_invited_accounts_are_counted_and_match_the_people_list(): void
     {
-        User::factory()->count(2)->invited()->create()->each->assignRole(UserRole::Teacher);
-        User::factory()->create()->assignRole(UserRole::Teacher);
-        User::factory()->count(3)->invited()->create()->each->assignRole(UserRole::Student);
-        User::factory()->create()->assignRole(UserRole::Student);
+        User::factory()->count(3)->invited()->create();
+        User::factory()->count(2)->create();
 
-        $organizers = $this->stat('Invited organizers');
-        $students = $this->stat('Invited students');
+        $stat = $this->stat('Invited accounts');
 
-        $this->assertSame('2', (string) $organizers->getValue());
-        $this->assertSame('3', (string) $students->getValue());
-        $this->assertSame('Invited, not active yet', (string) $organizers->getDescription());
-        $this->assertSame(OrganizerManagement::getUrl(['filters' => ['status' => ['value' => 'invited']]]), $organizers->getUrl());
-        $this->assertSame(StudentManagement::getUrl(['filters' => ['status' => ['value' => 'invited']]]), $students->getUrl());
+        $this->assertSame('3', (string) $stat->getValue());
+        $this->assertSame('Invited, not active yet', (string) $stat->getDescription());
+        $this->assertSame(People::getUrl(['tableFilters' => ['status' => ['value' => 'invited']]]), $stat->getUrl());
 
-        Livewire::test(OrganizerManagement::class)->filterTable('status', 'invited')->assertCountTableRecords(2);
-        Livewire::test(StudentManagement::class)->filterTable('status', 'invited')->assertCountTableRecords(3);
+        Livewire::test(People::class)->filterTable('status', 'invited')->assertCountTableRecords(3);
     }
 
     public function test_each_link_opens_its_list_already_filtered(): void
     {
-        $this->tagRequest('pending');
-        $this->tagRequest('approved');
-        User::factory()->invited()->create()->assignRole(UserRole::Teacher);
-        User::factory()->create()->assignRole(UserRole::Teacher);
-        User::factory()->invited()->create()->assignRole(UserRole::Student);
-        User::factory()->create()->assignRole(UserRole::Student);
+        User::factory()->invited()->create();
+        User::factory()->create();
         $university = app(TopicService::class)->create($this->admin, null, ['title' => 'University']);
         Event::factory()->onHold()->create(['owning_topic_id' => $university->id, 'audience_topic_id' => $university->id]);
         Event::factory()->draft()->create(['owning_topic_id' => $university->id, 'audience_topic_id' => $university->id]);
 
         // The address the box links to, as the page receives it: the filter is already on, with no click.
         foreach ([
-            [TopicTagRequests::class, 'pending'],
-            [EventModeration::class, Event::STATUS_ON_HOLD],
-            [OrganizerManagement::class, 'invited'],
-            [StudentManagement::class, 'invited'],
-        ] as [$page, $status]) {
-            Livewire::withQueryParams(['filters' => ['status' => ['value' => $status]]])
+            [EventModeration::class, Event::STATUS_ON_HOLD, 1],
+            [People::class, 'invited', 1],
+        ] as [$page, $status, $count]) {
+            Livewire::withQueryParams(['tableFilters' => ['status' => ['value' => $status]]])
                 ->test($page)
-                ->assertCountTableRecords(1);
+                ->assertCountTableRecords($count);
         }
     }
 

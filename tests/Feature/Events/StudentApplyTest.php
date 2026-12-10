@@ -3,7 +3,6 @@
 namespace Tests\Feature\Events;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\RoleDefinition;
@@ -43,12 +42,12 @@ class StudentApplyTest extends TopicTestCase
             'status' => 'active',
         ]);
 
-        $this->studentRole = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]);
+        $this->studentRole = $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]);
     }
 
     private function student(Topic $at, string $neptun): User
     {
-        $student = $this->makeUser(UserRole::Student);
+        $student = $this->makeUser();
         $student->forceFill(['neptun_code' => $neptun])->save();
         $this->assign($student, $this->studentRole, $at);
 
@@ -224,7 +223,7 @@ class StudentApplyTest extends TopicTestCase
     public function test_without_the_apply_permission_there_is_no_button_and_no_application(): void
     {
         $event = $this->event();
-        $viewer = $this->makeUser(UserRole::Student);
+        $viewer = $this->makeUser();
         $viewer->forceFill(['neptun_code' => 'VIE001'])->save();
         $this->assign($viewer, $this->role('Viewer', [Capability::View, Capability::EventsView]), $this->faculty);
 

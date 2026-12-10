@@ -109,10 +109,10 @@ class Sprint4JourneyTest extends TestCase
         Livewire::actingAs($this->admin())->test(SystemOverview::class)
             ->assertSee('4 running now · 5 upcoming');
 
-        // Organiser and area admins: the leaderboards of their areas.
+        // Organiser and area admins: Today, with the leaderboards of their areas below (Sprint 5, U2).
         foreach (['ivan', 'olga', 'rita', 'tamas'] as $key) {
             $this->actingAs($this->person($key))->get('/')->assertOk()
-                ->assertInertia(fn (Assert $page) => $page->component('Leaderboard/Index'));
+                ->assertInertia(fn (Assert $page) => $page->component('Teacher/Today'));
         }
 
         // Students: Home, with their points and a leaderboard.

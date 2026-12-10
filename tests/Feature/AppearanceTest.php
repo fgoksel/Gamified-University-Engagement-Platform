@@ -8,7 +8,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
- * The light / dark theme is saved in users.appearance and loaded at login.
+ * The theme (light, dark or the device's setting) is saved in users.appearance and loaded at login.
  */
 class AppearanceTest extends TestCase
 {
@@ -26,7 +26,18 @@ class AppearanceTest extends TestCase
         $this->assertSame('dark', $user->refresh()->appearance);
     }
 
-    public function test_only_light_or_dark_is_accepted(): void
+    public function test_the_device_setting_can_be_chosen(): void
+    {
+        $user = User::factory()->create(['must_change_password' => false]);
+
+        $this->actingAs($user)
+            ->put('/appearance', ['appearance' => 'system'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('system', $user->refresh()->appearance);
+    }
+
+    public function test_only_light_dark_or_the_device_setting_is_accepted(): void
     {
         $user = User::factory()->create(['must_change_password' => false]);
 

@@ -26,7 +26,43 @@ class TopicService
     public function __construct(private TopicAccess $access) {}
 
     /**
-     * Add a topic under $parent, or a new root when $parent is null.
+     * The top area: the tree starts from one root (N3, 9 November), the University with its own area
+     * admin. The oldest root if an older database still has several; null while the tree is empty.
+     */
+    public function topArea(): ?Topic
+    {
+        return Topic::query()->whereNull('parent_id')->orderBy('id')->first();
+    }
+
+    /**
+     * "New top area" in the explorer (Task #167): only while the tree has no top area yet. Every other
+     * area is added inside it. Archived areas count too, since restoring one brings it back.
+     *
+     * @param  array{title?: mixed, code?: mixed, description?: mixed}  $data
+     *
+     * @throws AuthorizationException|ValidationException
+     */
+    public function createTopArea(User $actor, array $data): Topic
+    {
+        Gate::forUser($actor)->authorize('create', [Topic::class, null]);
+
+        // The fields first, so every mistake in the form shows at once.
+        $this->validated($data);
+
+        $existing = $this->topArea();
+
+        if ($existing !== null) {
+            throw ValidationException::withMessages([
+                'title' => __('areas.service.one_top_area', ['title' => $existing->title]),
+            ]);
+        }
+
+        return $this->create($actor, null, $data);
+    }
+
+    /**
+     * Add a topic under $parent, or a new root when $parent is null. People add a root through
+     * createTopArea(), which keeps the tree to one top area; seeders and tests may build more.
      *
      * @param  array{title?: mixed, code?: mixed, description?: mixed}  $data
      *
@@ -483,6 +519,15 @@ class TopicService
 
         if (($destination?->id) === $topic->parent_id) {
             return [__('areas.service.the_area_is_already_there')];
+        }
+
+        // One top area (N3, Task #167): an area moves inside the tree, never next to its root.
+        if ($destination === null) {
+            $top = Topic::query()->whereNull('parent_id')->whereKeyNot($topic->id)->orderBy('id')->first();
+
+            if ($top !== null) {
+                return [__('areas.service.one_top_area_move', ['title' => $top->title])];
+            }
         }
 
         $problems = [];

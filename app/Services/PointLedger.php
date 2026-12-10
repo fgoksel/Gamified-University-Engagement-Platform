@@ -3,15 +3,16 @@
 namespace App\Services;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Exceptions\EventActionRefused;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\PointReset;
 use App\Models\PointTransaction;
 use App\Models\RoleAssignment;
+use App\Models\Semester;
 use App\Models\Topic;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -107,7 +108,7 @@ class PointLedger
      * Write the base credit of a student on a list the organiser imported (Task #85).
      * The organiser vouches that the student met the event's condition, so no application
      * is needed: a surprise event, which nobody applies to, is credited this way. The
-     * student must have a student account and belong to the event's area instead
+     * student must earn points (Task #171) and belong to the event's area instead
      * (importArea()).
      *
      * @throws EventActionRefused
@@ -115,7 +116,7 @@ class PointLedger
     public function creditImported(Event $event, User $student, User $creditedBy): PointTransaction
     {
         return $this->write($event, $student, $creditedBy, self::IMPORT, function () use ($event, $student) {
-            if (! $student->hasRole(UserRole::Student)) {
+            if (! app(Powers::class)->earnsPoints($student)) {
                 throw new EventActionRefused('not_a_student', __('ledger.not_a_student', ['name' => $student->name]), 403);
             }
 
@@ -183,6 +184,12 @@ class PointLedger
     {
         if ($student->is($creditedBy)) {
             throw new EventActionRefused('self_credit', __('ledger.points_cannot_be_credited'), 403);
+        }
+
+        // Rule 2 of 11 November (Task #172): a role that helps run the area's events and does not take
+        // part in them, such as a student tutor with the box unticked, earns its holder no points there.
+        if (! app(Powers::class)->takesPartIn($student, $event)) {
+            throw new EventActionRefused('helps_run', __('ledger.helps_run', ['name' => $student->name, 'area' => $event->owningTopic?->title ?? '']), 403);
         }
 
         if ($student->status !== 'active') {
@@ -301,6 +308,27 @@ class PointLedger
         } catch (UniqueConstraintViolationException) {
             throw new EventActionRefused('already_reversed', __('ledger.this_credit_has_already_been'), 409);
         }
+    }
+
+    /**
+     * The credits of an event that can still be taken back one by one (Task #170): not reversed yet and
+     * not from a closed semester, which reverse() refuses. Oldest first, with their students.
+     *
+     * @return Collection<int, PointTransaction>
+     */
+    public function reversibleCredits(Event $event): Collection
+    {
+        return PointTransaction::query()
+            ->where('event_id', $event->id)
+            ->where('type', PointTransaction::CREDIT)
+            ->whereNotExists(fn ($reversal) => $reversal
+                ->from('point_transactions as reversals')
+                ->whereColumn('reversals.reversal_of_id', 'point_transactions.id'))
+            ->whereNotIn('semester_id', Semester::query()->where('status', 'archived')->select('id'))
+            ->with('student:id,name,neptun_code')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
     }
 
     /**

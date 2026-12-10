@@ -1,0 +1,599 @@
+{
+    "earners": [
+        "sprint2.anna@example.test",
+        "sprint2.bence@example.test",
+        "sprint2.csilla@example.test",
+        "sprint2.dani@example.test",
+        "sprint2.erik@example.test",
+        "sprint2.eszter@example.test",
+        "sprint2.fanni@example.test",
+        "sprint3.hanna@example.test",
+        "sprint3.imre@example.test",
+        "sprint3.julia@example.test",
+        "sprint3.karoly@example.test",
+        "sprint3.lili@example.test",
+        "sprint3.marton@example.test",
+        "sprint3.nora@example.test",
+        "sprint4.otto@example.test"
+    ],
+    "totals": {
+        "sprint2.anna@example.test": {
+            "total": 10,
+            "academic": 10,
+            "scientific": 0,
+            "sports": 0,
+            "community": 0
+        },
+        "sprint2.bence@example.test": {
+            "total": 30,
+            "academic": 30,
+            "scientific": 0,
+            "sports": 0,
+            "community": 0
+        },
+        "sprint2.csilla@example.test": {
+            "total": 10,
+            "academic": 10,
+            "scientific": 0,
+            "sports": 0,
+            "community": 0
+        },
+        "sprint2.dani@example.test": {
+            "total": 0,
+            "academic": 0,
+            "scientific": 0,
+            "sports": 0,
+            "community": 0
+        },
+        "sprint2.erik@example.test": {
+            "total": 25,
+            "academic": 0,
+            "scientific": 0,
+            "sports": 25,
+            "community": 0
+        },
+        "sprint2.eszter@example.test": {
+            "total": 10,
+            "academic": 10,
+            "scientific": 0,
+            "sports": 0,
+            "community": 0
+        },
+        "sprint2.fanni@example.test": {
+            "total": 0,
+            "academic": 0,
+            "scientific": 0,
+            "sports": 0,
+            "community": 0
+        },
+        "sprint3.hanna@example.test": {
+            "total": 0,
+            "academic": 0,
+            "scientific": 0,
+            "sports": 0,
+            "community": 0
+        },
+        "sprint3.imre@example.test": {
+            "total": 15,
+            "academic": 0,
+            "scientific": 15,
+            "sports": 0,
+            "community": 0
+        },
+        "sprint3.julia@example.test": {
+            "total": 0,
+            "academic": 0,
+            "scientific": 0,
+            "sports": 0,
+            "community": 0
+        },
+        "sprint3.karoly@example.test": {
+            "total": 10,
+            "academic": 10,
+            "scientific": 0,
+            "sports": 0,
+            "community": 0
+        },
+        "sprint3.lili@example.test": {
+            "total": 0,
+            "academic": 0,
+            "scientific": 0,
+            "sports": 0,
+            "community": 0
+        },
+        "sprint3.marton@example.test": {
+            "total": 0,
+            "academic": 0,
+            "scientific": 0,
+            "sports": 0,
+            "community": 0
+        },
+        "sprint3.nora@example.test": {
+            "total": 10,
+            "academic": 10,
+            "scientific": 0,
+            "sports": 0,
+            "community": 0
+        },
+        "sprint4.otto@example.test": {
+            "total": 10,
+            "academic": 10,
+            "scientific": 0,
+            "sports": 0,
+            "community": 0
+        }
+    },
+    "boards": {
+        "Athletics Club ranking": [
+            [
+                "sprint2.erik@example.test",
+                25,
+                1
+            ]
+        ],
+        "Databases course": [
+            [
+                "sprint2.bence@example.test",
+                30,
+                1
+            ],
+            [
+                "sprint2.anna@example.test",
+                10,
+                2
+            ],
+            [
+                "sprint2.csilla@example.test",
+                10,
+                2
+            ],
+            [
+                "sprint2.eszter@example.test",
+                10,
+                2
+            ]
+        ],
+        "Fair ranking": [
+            [
+                "sprint3.imre@example.test",
+                15,
+                1
+            ],
+            [
+                "sprint3.karoly@example.test",
+                10,
+                2
+            ]
+        ],
+        "Informatics total": [
+            [
+                "sprint2.bence@example.test",
+                30,
+                1
+            ],
+            [
+                "sprint2.anna@example.test",
+                10,
+                2
+            ],
+            [
+                "sprint2.csilla@example.test",
+                10,
+                2
+            ],
+            [
+                "sprint2.eszter@example.test",
+                10,
+                2
+            ],
+            [
+                "sprint3.nora@example.test",
+                10,
+                2
+            ],
+            [
+                "sprint4.otto@example.test",
+                10,
+                2
+            ]
+        ],
+        "Sport total": [
+            [
+                "sprint2.erik@example.test",
+                25,
+                1
+            ]
+        ],
+        "University total": [
+            [
+                "sprint2.bence@example.test",
+                30,
+                1
+            ],
+            [
+                "sprint2.erik@example.test",
+                25,
+                2
+            ],
+            [
+                "sprint3.imre@example.test",
+                15,
+                3
+            ],
+            [
+                "sprint2.anna@example.test",
+                10,
+                4
+            ],
+            [
+                "sprint2.csilla@example.test",
+                10,
+                4
+            ],
+            [
+                "sprint2.eszter@example.test",
+                10,
+                4
+            ],
+            [
+                "sprint3.karoly@example.test",
+                10,
+                4
+            ],
+            [
+                "sprint3.nora@example.test",
+                10,
+                4
+            ],
+            [
+                "sprint4.otto@example.test",
+                10,
+                4
+            ]
+        ],
+        "Web Development course": [
+            [
+                "sprint3.nora@example.test",
+                10,
+                1
+            ],
+            [
+                "sprint4.otto@example.test",
+                10,
+                1
+            ]
+        ]
+    },
+    "home": {
+        "sprint2.anna@example.test": {
+            "total": 10,
+            "categories": [
+                {
+                    "slug": "academic",
+                    "points": 10
+                },
+                {
+                    "slug": "scientific",
+                    "points": 0
+                },
+                {
+                    "slug": "sports",
+                    "points": 0
+                },
+                {
+                    "slug": "community",
+                    "points": 0
+                }
+            ],
+            "uncategorised": 0
+        },
+        "sprint2.bence@example.test": {
+            "total": 30,
+            "categories": [
+                {
+                    "slug": "academic",
+                    "points": 30
+                },
+                {
+                    "slug": "scientific",
+                    "points": 0
+                },
+                {
+                    "slug": "sports",
+                    "points": 0
+                },
+                {
+                    "slug": "community",
+                    "points": 0
+                }
+            ],
+            "uncategorised": 0
+        },
+        "sprint2.csilla@example.test": {
+            "total": 10,
+            "categories": [
+                {
+                    "slug": "academic",
+                    "points": 10
+                },
+                {
+                    "slug": "scientific",
+                    "points": 0
+                },
+                {
+                    "slug": "sports",
+                    "points": 0
+                },
+                {
+                    "slug": "community",
+                    "points": 0
+                }
+            ],
+            "uncategorised": 0
+        },
+        "sprint2.dani@example.test": {
+            "total": 0,
+            "categories": [
+                {
+                    "slug": "academic",
+                    "points": 0
+                },
+                {
+                    "slug": "scientific",
+                    "points": 0
+                },
+                {
+                    "slug": "sports",
+                    "points": 0
+                },
+                {
+                    "slug": "community",
+                    "points": 0
+                }
+            ],
+            "uncategorised": 0
+        },
+        "sprint2.erik@example.test": {
+            "total": 25,
+            "categories": [
+                {
+                    "slug": "academic",
+                    "points": 0
+                },
+                {
+                    "slug": "scientific",
+                    "points": 0
+                },
+                {
+                    "slug": "sports",
+                    "points": 25
+                },
+                {
+                    "slug": "community",
+                    "points": 0
+                }
+            ],
+            "uncategorised": 0
+        },
+        "sprint2.eszter@example.test": {
+            "total": 10,
+            "categories": [
+                {
+                    "slug": "academic",
+                    "points": 10
+                },
+                {
+                    "slug": "scientific",
+                    "points": 0
+                },
+                {
+                    "slug": "sports",
+                    "points": 0
+                },
+                {
+                    "slug": "community",
+                    "points": 0
+                }
+            ],
+            "uncategorised": 0
+        },
+        "sprint2.fanni@example.test": {
+            "total": 0,
+            "categories": [
+                {
+                    "slug": "academic",
+                    "points": 0
+                },
+                {
+                    "slug": "scientific",
+                    "points": 0
+                },
+                {
+                    "slug": "sports",
+                    "points": 0
+                },
+                {
+                    "slug": "community",
+                    "points": 0
+                }
+            ],
+            "uncategorised": 0
+        },
+        "sprint3.hanna@example.test": {
+            "total": 0,
+            "categories": [
+                {
+                    "slug": "academic",
+                    "points": 0
+                },
+                {
+                    "slug": "scientific",
+                    "points": 0
+                },
+                {
+                    "slug": "sports",
+                    "points": 0
+                },
+                {
+                    "slug": "community",
+                    "points": 0
+                }
+            ],
+            "uncategorised": 0
+        },
+        "sprint3.imre@example.test": {
+            "total": 15,
+            "categories": [
+                {
+                    "slug": "academic",
+                    "points": 0
+                },
+                {
+                    "slug": "scientific",
+                    "points": 15
+                },
+                {
+                    "slug": "sports",
+                    "points": 0
+                },
+                {
+                    "slug": "community",
+                    "points": 0
+                }
+            ],
+            "uncategorised": 0
+        },
+        "sprint3.julia@example.test": {
+            "total": 0,
+            "categories": [
+                {
+                    "slug": "academic",
+                    "points": 0
+                },
+                {
+                    "slug": "scientific",
+                    "points": 0
+                },
+                {
+                    "slug": "sports",
+                    "points": 0
+                },
+                {
+                    "slug": "community",
+                    "points": 0
+                }
+            ],
+            "uncategorised": 0
+        },
+        "sprint3.karoly@example.test": {
+            "total": 10,
+            "categories": [
+                {
+                    "slug": "academic",
+                    "points": 10
+                },
+                {
+                    "slug": "scientific",
+                    "points": 0
+                },
+                {
+                    "slug": "sports",
+                    "points": 0
+                },
+                {
+                    "slug": "community",
+                    "points": 0
+                }
+            ],
+            "uncategorised": 0
+        },
+        "sprint3.lili@example.test": {
+            "total": 0,
+            "categories": [
+                {
+                    "slug": "academic",
+                    "points": 0
+                },
+                {
+                    "slug": "scientific",
+                    "points": 0
+                },
+                {
+                    "slug": "sports",
+                    "points": 0
+                },
+                {
+                    "slug": "community",
+                    "points": 0
+                }
+            ],
+            "uncategorised": 0
+        },
+        "sprint3.marton@example.test": {
+            "total": 0,
+            "categories": [
+                {
+                    "slug": "academic",
+                    "points": 0
+                },
+                {
+                    "slug": "scientific",
+                    "points": 0
+                },
+                {
+                    "slug": "sports",
+                    "points": 0
+                },
+                {
+                    "slug": "community",
+                    "points": 0
+                }
+            ],
+            "uncategorised": 0
+        },
+        "sprint3.nora@example.test": {
+            "total": 10,
+            "categories": [
+                {
+                    "slug": "academic",
+                    "points": 10
+                },
+                {
+                    "slug": "scientific",
+                    "points": 0
+                },
+                {
+                    "slug": "sports",
+                    "points": 0
+                },
+                {
+                    "slug": "community",
+                    "points": 0
+                }
+            ],
+            "uncategorised": 0
+        },
+        "sprint4.otto@example.test": {
+            "total": 10,
+            "categories": [
+                {
+                    "slug": "academic",
+                    "points": 10
+                },
+                {
+                    "slug": "scientific",
+                    "points": 0
+                },
+                {
+                    "slug": "sports",
+                    "points": 0
+                },
+                {
+                    "slug": "community",
+                    "points": 0
+                }
+            ],
+            "uncategorised": 0
+        }
+    }
+}

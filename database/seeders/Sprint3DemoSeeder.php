@@ -46,19 +46,19 @@ class Sprint3DemoSeeder extends Seeder
     public const CODING_EVENT = 'Code golf challenge';
 
     /**
-     * Demo accounts: key => [name, email, account type, Neptun code].
+     * Demo accounts: key => [name, email, what they do in the demo (Task #171: their roles decide), Neptun code].
      *
-     * @var array<string, array{0: string, 1: string, 2: UserRole, 3: ?string}>
+     * @var array<string, array{0: string, 1: string, 2: 'organiser'|'student', 3: ?string}>
      */
     public const PEOPLE = [
-        'greta' => ['Gréta Fehér', 'sprint3.greta@example.test', UserRole::Teacher, null],
-        'hanna' => ['Hanna Lakatos', 'sprint3.hanna@example.test', UserRole::Student, 'HANN01'],
-        'imre' => ['Imre Szabó', 'sprint3.imre@example.test', UserRole::Student, 'IMRE02'],
-        'julia' => ['Júlia Kocsis', 'sprint3.julia@example.test', UserRole::Student, 'JULI03'],
-        'karoly' => ['Károly Pintér', 'sprint3.karoly@example.test', UserRole::Student, 'KARO04'],
-        'lili' => ['Lili Papp', 'sprint3.lili@example.test', UserRole::Student, 'LILI05'],
-        'marton' => ['Márton Farkas', 'sprint3.marton@example.test', UserRole::Student, 'MART06'],
-        'nora' => ['Nóra Balla', 'sprint3.nora@example.test', UserRole::Student, 'NORA07'],
+        'greta' => ['Gréta Fehér', 'sprint3.greta@example.test', 'organiser', null],
+        'hanna' => ['Hanna Lakatos', 'sprint3.hanna@example.test', 'student', 'HANN01'],
+        'imre' => ['Imre Szabó', 'sprint3.imre@example.test', 'student', 'IMRE02'],
+        'julia' => ['Júlia Kocsis', 'sprint3.julia@example.test', 'student', 'JULI03'],
+        'karoly' => ['Károly Pintér', 'sprint3.karoly@example.test', 'student', 'KARO04'],
+        'lili' => ['Lili Papp', 'sprint3.lili@example.test', 'student', 'LILI05'],
+        'marton' => ['Márton Farkas', 'sprint3.marton@example.test', 'student', 'MART06'],
+        'nora' => ['Nóra Balla', 'sprint3.nora@example.test', 'student', 'NORA07'],
     ];
 
     /** @var array<string, User> */
@@ -84,7 +84,7 @@ class Sprint3DemoSeeder extends Seeder
         $admin = User::role(UserRole::Admin)->where('status', 'active')->orderBy('id')->firstOrFail();
 
         foreach (self::PEOPLE as $key => [$name, $email, $type, $neptun]) {
-            $this->people[$key] = $this->person($name, $email, $type, $neptun);
+            $this->people[$key] = $this->person($name, $email, $neptun);
         }
 
         // A sub-area per booth, under the fair (26 October, recording 28:25).
@@ -180,7 +180,7 @@ class Sprint3DemoSeeder extends Seeder
         ]);
     }
 
-    private function person(string $name, string $email, UserRole $type, ?string $neptun): User
+    private function person(string $name, string $email, ?string $neptun): User
     {
         $user = User::firstOrCreate(
             ['email' => $email],
@@ -193,7 +193,6 @@ class Sprint3DemoSeeder extends Seeder
             ],
         );
         $user->forceFill(['neptun_code' => $neptun])->save();
-        $user->assignRole($type);
 
         return $user;
     }
@@ -204,7 +203,7 @@ class Sprint3DemoSeeder extends Seeder
 
         foreach (self::PEOPLE as [$name, $email, $type, $neptun]) {
             // mb_str_pad: accented names (Gréta, Júlia) would push the columns out of line.
-            $this->command?->line('  '.str_pad($email, 30).mb_str_pad($name, 16).str_pad($type->value, 9).($neptun ?? ''));
+            $this->command?->line('  '.str_pad($email, 30).mb_str_pad($name, 16).str_pad($type, 10).($neptun ?? ''));
         }
 
         $this->command?->line('University Fair: Gréta organises; Márton belongs to the fair but to no booth; Nóra has no role here.');

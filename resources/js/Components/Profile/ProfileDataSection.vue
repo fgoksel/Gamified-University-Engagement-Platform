@@ -21,19 +21,17 @@ const initials = computed(() =>
         .join(""),
 );
 
-const roleLabels = {
-    teacher: t("profile.data.role_teacher"),
-    student: t("profile.data.role_student"),
-};
-
 // Read-only details from the Neptun import; empty ones are hidden
 const details = computed(() =>
     [
         { label: t("profile.data.name"), value: props.profile.name },
         { label: t("profile.data.email"), value: props.profile.email },
+        // What the person is where (Task #171): "Student in Databases", ...
         {
-            label: t("profile.data.role"),
-            value: roleLabels[props.profile.role] ?? props.profile.role,
+            label: t("profile.data.roles"),
+            value: props.profile.roles?.length
+                ? props.profile.roles.join(", ")
+                : t("profile.data.no_role"),
         },
         { label: t("profile.data.faculty"), value: props.profile.faculty },
         {

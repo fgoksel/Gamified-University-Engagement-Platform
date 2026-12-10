@@ -2,6 +2,7 @@
 import { nextTick, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import { Star } from "@lucide/vue";
+import { withPin } from "../../optimistic.js";
 
 // The star of a leaderboard (D6, 7 November). A person highlights a few leaderboards and they are
 // listed first. The server keeps the limit and says so when it is reached; the message goes up
@@ -24,8 +25,11 @@ function toggle() {
 
     const id = props.board.id;
     const url = `/leaderboards/${id}/highlight`;
+    const pinned = !props.board.highlighted;
     const options = {
         preserveScroll: true,
+        // Sprint 5 (U11): the pin changes at once; the limit's refusal puts it back.
+        optimistic: (pageProps) => withPin(pageProps, id, pinned),
         onError: (errors) => emit("error", Object.values(errors)[0] ?? ""),
         onFinish: () => {
             busy.value = false;

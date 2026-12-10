@@ -2,10 +2,10 @@
 
 namespace App\Observers;
 
-use App\Enums\UserRole;
 use App\Models\Topic;
 use App\Models\User;
 use App\Services\AssignmentService;
+use App\Services\Powers;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -37,8 +37,8 @@ class UserObserver
         DB::afterCommit(function () use ($user) {
             $student = User::query()->find($user->id);
 
-            // Only students: an organiser or admin account that becomes active joins nothing.
-            if ($student === null || $student->status !== 'active' || ! $student->hasRole(UserRole::Student)) {
+            // Only people who earn points (Task #171): someone who only organises joins nothing.
+            if ($student === null || $student->status !== 'active' || ! app(Powers::class)->earnsPoints($student)) {
                 return;
             }
 

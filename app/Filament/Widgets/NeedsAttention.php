@@ -2,12 +2,9 @@
 
 namespace App\Filament\Widgets;
 
-use App\Enums\UserRole;
 use App\Filament\Pages\EventModeration;
 use App\Filament\Pages\HallScreen;
-use App\Filament\Pages\OrganizerManagement;
-use App\Filament\Pages\StudentManagement;
-use App\Filament\Pages\TopicTagRequests;
+use App\Filament\Pages\People;
 use App\Models\Event;
 use App\Models\Leaderboard;
 use App\Models\TopicTagRequest;
@@ -33,7 +30,7 @@ class NeedsAttention extends StatsOverviewWidget
 
     protected function getColumns(): int
     {
-        return 3;
+        return 4;
     }
 
     /**
@@ -42,34 +39,28 @@ class NeedsAttention extends StatsOverviewWidget
     protected function getStats(): array
     {
         return [
+            // The tag requests are decided on the Categories page of the app.
             $this->waiting(
                 __('admin.needs_attention.tag_requests'),
                 TopicTagRequest::where('status', 'pending')->count(),
                 __('admin.needs_attention.tag_requests_help'),
                 Heroicon::OutlinedInboxArrowDown,
-                TopicTagRequests::getUrl(['filters' => ['status' => ['value' => 'pending']]]),
+                route('categories.index'),
             ),
             $this->waiting(
                 __('admin.needs_attention.events_on_hold'),
                 Event::where('status', Event::STATUS_ON_HOLD)->count(),
                 __('admin.needs_attention.events_on_hold_help'),
                 Heroicon::OutlinedPauseCircle,
-                EventModeration::getUrl(['filters' => ['status' => ['value' => Event::STATUS_ON_HOLD]]]),
+                EventModeration::getUrl(['tableFilters' => ['status' => ['value' => Event::STATUS_ON_HOLD]]]),
             ),
-            // One box per page: the two lists are still separate (the design merges them into People later).
+            // People lists every account, so the count is the people it shows with this filter.
             $this->waiting(
-                __('admin.needs_attention.invited_organizers'),
-                User::role(UserRole::Teacher)->where('status', 'invited')->count(),
+                __('admin.needs_attention.invited_people'),
+                User::where('status', 'invited')->count(),
                 __('admin.needs_attention.invited_help'),
                 Heroicon::OutlinedUserGroup,
-                OrganizerManagement::getUrl(['filters' => ['status' => ['value' => 'invited']]]),
-            ),
-            $this->waiting(
-                __('admin.needs_attention.invited_students'),
-                User::role(UserRole::Student)->where('status', 'invited')->count(),
-                __('admin.needs_attention.invited_help'),
-                Heroicon::OutlinedAcademicCap,
-                StudentManagement::getUrl(['filters' => ['status' => ['value' => 'invited']]]),
+                People::getUrl(['tableFilters' => ['status' => ['value' => 'invited']]]),
             ),
             $this->hallStat(),
         ];

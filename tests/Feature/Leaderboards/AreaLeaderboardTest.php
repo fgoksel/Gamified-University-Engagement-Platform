@@ -3,7 +3,6 @@
 namespace Tests\Feature\Leaderboards;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Leaderboard;
 use App\Models\PointTransaction;
 use App\Models\Topic;
@@ -40,7 +39,7 @@ class AreaLeaderboardTest extends EventTestCase
         $this->web = $this->topic('Web', $this->faculty);
         $this->sport = $this->topic('Sport', $this->university);
 
-        $this->areaAdmin = $this->makeUser(UserRole::Teacher, 'Area Admin');
+        $this->areaAdmin = $this->makeUser('Area Admin');
         $this->assign($this->areaAdmin, $this->role('Area admin', [Capability::View, Capability::LeaderboardsManage]), $this->faculty);
     }
 
@@ -106,16 +105,16 @@ class AreaLeaderboardTest extends EventTestCase
 
     public function test_only_people_with_the_right_at_the_area_or_above_can_create_or_edit(): void
     {
-        $universityAdmin = $this->makeUser(UserRole::Teacher, 'University Admin');
+        $universityAdmin = $this->makeUser('University Admin');
         $this->assign($universityAdmin, $this->role('University admin', [Capability::View, Capability::LeaderboardsManage]), $this->university);
 
-        $courseAdmin = $this->makeUser(UserRole::Teacher, 'Course Admin');
+        $courseAdmin = $this->makeUser('Course Admin');
         $this->assign($courseAdmin, $this->role('Course admin', [Capability::View, Capability::LeaderboardsManage]), $this->course);
 
-        $sportAdmin = $this->makeUser(UserRole::Teacher, 'Sport Admin');
+        $sportAdmin = $this->makeUser('Sport Admin');
         $this->assign($sportAdmin, $this->role('Sport admin', [Capability::View, Capability::LeaderboardsManage]), $this->sport);
 
-        $reader = $this->makeUser(UserRole::Student, 'Reader');
+        $reader = $this->makeUser('Reader');
         $this->assign($reader, $this->viewer(), $this->faculty);
 
         $url = "/topics/{$this->faculty->id}/leaderboards";
@@ -223,7 +222,7 @@ class AreaLeaderboardTest extends EventTestCase
 
         $banned = $this->student('Banned Student', 'BANN05');
 
-        $teacher = $this->makeUser(UserRole::Teacher, 'A Teacher');
+        $teacher = $this->makeUser('A Teacher');
         $teacher->forceFill(['neptun_code' => 'TEACH6'])->save();
 
         $this->credit($kept, $this->course, 10);
@@ -248,7 +247,7 @@ class AreaLeaderboardTest extends EventTestCase
 
         $board = $this->board($this->faculty, ['name' => 'Faculty total']);
 
-        $this->get('/hall/leaderboards')->assertOk()->assertExactJson(['leaderboards' => []]);
+        $this->get('/hall/leaderboards')->assertOk()->assertExactJson(['leaderboards' => [], 'events' => []]);
 
         app(AreaLeaderboards::class)->setPublished($this->admin, $board, true);
         $this->assertTrue($board->fresh()->isPublic());
@@ -262,12 +261,14 @@ class AreaLeaderboardTest extends EventTestCase
             'total' => 1,
             // The Neptun code alone: no name, no email, no account id (L6).
             'rows' => [['position' => 1, 'rank' => 1, 'points' => 20, 'neptun_code' => 'ANNA01', 'badges' => []]],
-        ]]]);
+            // Sprint 5 (U15): no badge strip while P3 is off, and no event open to everyone.
+            'badge_strip' => null,
+        ]], 'events' => []]);
 
         app(AreaLeaderboards::class)->setPublished($this->admin, $board, false);
         $this->assertFalse($board->fresh()->isPublic());
 
-        $this->get('/hall/leaderboards')->assertOk()->assertExactJson(['leaderboards' => []]);
+        $this->get('/hall/leaderboards')->assertOk()->assertExactJson(['leaderboards' => [], 'events' => []]);
     }
 
     public function test_the_hall_screen_gets_a_neptun_code_and_names_only_where_ticked_and_switched_on(): void
@@ -312,7 +313,7 @@ class AreaLeaderboardTest extends EventTestCase
 
         app(TopicService::class)->archive($this->admin, $this->faculty->fresh());
 
-        $this->get('/hall/leaderboards')->assertOk()->assertExactJson(['leaderboards' => []]);
+        $this->get('/hall/leaderboards')->assertOk()->assertExactJson(['leaderboards' => [], 'events' => []]);
 
         $this->actingAs($this->areaAdmin)->get("/leaderboards/{$board->id}")->assertNotFound();
         $this->actingAs($this->areaAdmin)->get('/leaderboards')
@@ -473,7 +474,7 @@ class AreaLeaderboardTest extends EventTestCase
         $this->board($this->faculty, ['name' => 'Faculty total']);
         $this->board($this->course, ['name' => 'Course total']);
 
-        $reader = $this->makeUser(UserRole::Student, 'Reader');
+        $reader = $this->makeUser('Reader');
         $this->assign($reader, $this->viewer(), $this->faculty);
 
         $this->actingAs($this->areaAdmin)->get("/topics/{$this->faculty->id}?tab=leaderboards")

@@ -3,10 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Services\CategoryList;
+use App\Services\Powers;
 use App\Services\TopicAccess;
-use App\Support\SubjectAreaTree;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Middleware;
@@ -43,20 +42,27 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            // The logged-in user and their role, used by the layouts to show the
-            // right menu (e.g. the Subject Area panel is for teachers only).
+            // The signed-in person; the layouts build the menu from their powers (Task #171).
             'auth' => [
                 'user' => fn () => $request->user() ? [
                     'id' => $request->user()->id,
                     'name' => $request->user()->name,
                     'email' => $request->user()->email,
-                    'role' => $request->user()->getRoleNames()->first(),
+                    // What the person does in the app: the menu and the screens ask this; there is no
+                    // account type to ask since Task #171.
+                    'powers' => app(Powers::class)->shared($request->user()),
                     'appearance' => $request->user()->appearance,
                     // Profile photo URL, or null to show initials
                     'avatar' => $request->user()->avatar
                         ? Storage::disk('public')->url($request->user()->avatar)
                         : null,
                 ] : null,
+            ],
+            // The language of the page and the ones a person may choose (Sprint 5, U10). Each name is
+            // written in its own language, so it is data rather than a text of the dictionary.
+            'locale' => fn () => [
+                'current' => app()->getLocale(),
+                'available' => config('app.locales', []),
             ],
             // Menu flags for Topics: shown only to people who can open a topic, and
             // "Roles" only to those who may define or give roles somewhere.
@@ -68,10 +74,6 @@ class HandleInertiaRequests extends Middleware
             // Unread in-app notifications, shown as a badge in the menu (Task #53)
             'notifications' => fn () => $request->user()
                 ? ['unread' => $request->user()->unreadNotifications()->count()]
-                : null,
-            // Subject Area panel in the sidebar: teachers only (UC-1.2)
-            'subjectAreaTree' => fn () => $request->user()?->hasRole(UserRole::Teacher)
-                ? SubjectAreaTree::for($request->user())
                 : null,
             // One-time messages set with redirect(...)->with('success' | 'error', '...'),
             // e.g. "Your password has been changed." or

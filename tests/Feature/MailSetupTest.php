@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\TestMail;
 use App\Models\User;
-use App\Notifications\OrganizerInvitationNotification;
+use App\Notifications\AccountInvitationNotification;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -53,14 +53,14 @@ class MailSetupTest extends TestCase
 
     public function test_invitation_emails_are_queued_not_sent_during_the_request(): void
     {
-        $this->assertContains(ShouldQueue::class, class_implements(OrganizerInvitationNotification::class));
+        $this->assertContains(ShouldQueue::class, class_implements(AccountInvitationNotification::class));
 
         Notification::fake();
 
         $user = User::factory()->make(['email' => 'teacher@pte.hu']);
-        $user->notify(new OrganizerInvitationNotification('token', 24));
+        $user->notify(new AccountInvitationNotification('token', 24));
 
-        Notification::assertSentTo($user, OrganizerInvitationNotification::class);
+        Notification::assertSentTo($user, AccountInvitationNotification::class);
     }
 
     public function test_emails_are_sent_from_the_configured_address(): void

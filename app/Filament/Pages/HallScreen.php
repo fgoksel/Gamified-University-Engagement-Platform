@@ -30,6 +30,16 @@ class HallScreen extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTv;
 
+    protected static ?int $navigationSort = 4;
+
+    /**
+     * The admin panel's menu groups (Sprint 5, U29): System, Moderation and In the app.
+     */
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.navigation.system');
+    }
+
     protected static ?string $slug = 'hall-screen';
 
     protected string $view = 'filament.pages.hall-screen';

@@ -3,7 +3,6 @@
 namespace Tests\Feature\Badges;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\Badge;
 use App\Models\BadgeAward;
 use App\Models\Event;
@@ -106,7 +105,7 @@ class BadgeDisplayTest extends EventTestCase
 
     public function test_only_students_have_a_badge_section_in_the_profile(): void
     {
-        $teacher = $this->makeUser(UserRole::Teacher, 'Tamas Teacher');
+        $teacher = $this->makeUser('Tamas Teacher');
 
         $this->profile($teacher)->assertInertia(fn (Assert $page) => $page->component('Profile/Edit')->where('badges', null));
     }

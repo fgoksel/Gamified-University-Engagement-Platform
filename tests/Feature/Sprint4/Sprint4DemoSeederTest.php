@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Sprint4;
 
-use App\Enums\UserRole;
 use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\Leaderboard;
@@ -62,7 +61,7 @@ class Sprint4DemoSeederTest extends TestCase
     {
         $cast = Sprint2DemoSeeder::PEOPLE + Sprint3DemoSeeder::PEOPLE + Sprint4DemoSeeder::PEOPLE;
 
-        return array_keys(array_filter($cast, fn (array $person) => $person[2] === UserRole::Student));
+        return array_keys(array_filter($cast, fn (array $person) => $person[2] === 'student'));
     }
 
     /**

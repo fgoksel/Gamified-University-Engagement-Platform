@@ -39,7 +39,7 @@ class EventPointsImportController extends Controller
                 'category' => $event->category,
                 'is_surprise' => (bool) $event->is_hidden,
                 'area' => $this->ledger->importArea($event)->title,
-                'points_until' => $event->completion_deadline->translatedFormat('D j M Y, H:i'),
+                'points_until' => $event->completion_deadline->localFormat('D j M Y, H:i'),
             ],
             // Why points cannot be given right now, or null
             'refusal' => $this->ledger->refusalFor($event)?->getMessage(),
@@ -95,6 +95,13 @@ class EventPointsImportController extends Controller
      */
     private function rows(Request $request): array
     {
+        // Codes pasted from an e-mail or a chat instead of a file (Sprint 5, U18).
+        if ($request->filled('codes')) {
+            $request->validate(['codes' => ['string', 'max:100000']]);
+
+            return NeptunCodeFile::fromText((string) $request->input('codes'));
+        }
+
         $request->validate([
             // 2 MB: the upload limit of PHP as set up here, and far more than a list of codes needs.
             'file' => ['required', 'file', 'max:2048'],

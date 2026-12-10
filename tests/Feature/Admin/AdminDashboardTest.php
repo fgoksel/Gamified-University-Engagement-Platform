@@ -57,9 +57,11 @@ class AdminDashboardTest extends TestCase
 
     public function test_overview_counts_organizers_and_students_by_status(): void
     {
-        User::factory()->count(2)->create()->each->assignRole(UserRole::Teacher);
-        User::factory()->invited()->create()->assignRole(UserRole::Teacher);
-        User::factory()->count(3)->create()->each->assignRole(UserRole::Student);
+        // People who run events (Task #171) are the organisers the overview counts.
+        User::factory()->count(2)->create()->each(fn (User $user) => $this->runEvents($user));
+        $this->runEvents(User::factory()->invited()->create());
+        // People who earn points (Task #171) are the students the overview counts.
+        User::factory()->count(3)->create()->each(fn (User $user) => $this->earnPoints($user));
 
         $this->actingAs($this->admin);
 
@@ -192,7 +194,7 @@ class AdminDashboardTest extends TestCase
         $this->actingAs($this->admin);
 
         $this->get('/admin')->assertRedirect('/admin/profile');
-        $this->get('/admin/organizers')->assertRedirect('/admin/profile');
+        $this->get('/admin/people')->assertRedirect('/admin/profile');
         $this->get('/admin/profile')->assertOk()->assertSee('You are using a temporary password');
     }
 

@@ -33,7 +33,7 @@ class ProfileSettingsTest extends TestCase
         return User::factory()->create([
             'password' => 'old-password',
             ...$attributes,
-        ])->assignRole(UserRole::Student);
+        ]);
     }
 
     public function test_the_page_shows_the_users_profile_data(): void
@@ -48,11 +48,13 @@ class ProfileSettingsTest extends TestCase
             'faculty_id' => $faculty->id,
         ]);
 
+        $this->earnPoints($student);
+
         $this->actingAs($student)->get('/profile')->assertInertia(fn (Assert $page) => $page
             ->component('Profile/Edit')
             ->where('profile.name', 'Kovács Anna')
             ->where('profile.email', 'anna@example.com')
-            ->where('profile.role', 'student')
+            ->where('profile.roles', ['Earns points in University'])
             ->where('profile.faculty', 'Faculty of Engineering and Information Technology')
             ->where('profile.neptunCode', 'ABC123')
             ->where('profile.major', 'Civil Engineering')
@@ -120,7 +122,7 @@ class ProfileSettingsTest extends TestCase
 
     public function test_the_password_can_be_changed_from_the_profile(): void
     {
-        $teacher = User::factory()->create(['password' => 'old-password'])->assignRole(UserRole::Teacher);
+        $teacher = User::factory()->create(['password' => 'old-password']);
 
         $this->actingAs($teacher)
             ->from('/profile')

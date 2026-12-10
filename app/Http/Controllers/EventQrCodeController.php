@@ -45,8 +45,8 @@ class EventQrCodeController extends Controller
                 'title' => $event->title,
                 'status' => $event->status,
                 'points' => $event->points_value,
-                'starts' => $event->event_starts_at->translatedFormat('D j M Y, H:i'),
-                'expires' => $event->completion_deadline->translatedFormat('j M Y, H:i'),
+                'starts' => $event->event_starts_at->localFormat('D j M Y, H:i'),
+                'expires' => $event->completion_deadline->localFormat('j M Y, H:i'),
             ],
             'refusal' => $this->refusalFor($event),
             'maxSlips' => QrTokenService::MAX_SLIPS,
@@ -54,7 +54,7 @@ class EventQrCodeController extends Controller
             'batches' => $slips->groupBy('batch')->reverse()->map(fn (Collection $rows, string $key) => [
                 'key' => $key,
                 'label' => $labels[$key],
-                'made' => $rows->first()['token']->created_at?->translatedFormat('j M Y, H:i'),
+                'made' => $rows->first()['token']->created_at?->localFormat('j M Y, H:i'),
                 'by' => $rows->first()['token']->issuer?->name,
                 'total' => $rows->count(),
                 'working' => $rows->where('state', 'working')->count(),
@@ -65,7 +65,7 @@ class EventQrCodeController extends Controller
                     'number' => $row['number'],
                     'state' => $row['state'],
                     'used_by' => $row['redemption']?->student?->name,
-                    'used_at' => $row['redemption']?->redeemed_at?->translatedFormat('j M, H:i'),
+                    'used_at' => $row['redemption']?->redeemed_at?->localFormat('j M, H:i'),
                 ])->values(),
             ])->values(),
             'log' => $this->log($event, $slips),
@@ -126,9 +126,9 @@ class EventQrCodeController extends Controller
                 'id' => $event->id,
                 'title' => $event->title,
                 'points' => $event->points_value,
-                'starts' => $event->event_starts_at->translatedFormat('D j M Y, H:i'),
+                'starts' => $event->event_starts_at->localFormat('D j M Y, H:i'),
                 'owning_topic' => $event->owningTopic?->title,
-                'expires' => $event->completion_deadline->translatedFormat('j M Y'),
+                'expires' => $event->completion_deadline->localFormat('j M Y'),
             ],
             'codes' => $rows->where('state', 'working')->map(fn (array $row) => [
                 'id' => $row['token']->id,
@@ -235,7 +235,7 @@ class EventQrCodeController extends Controller
             ->get()
             ->map(fn (QrRedemption $redemption) => [
                 'id' => $redemption->id,
-                'at' => $redemption->redeemed_at?->translatedFormat('j M Y, H:i'),
+                'at' => $redemption->redeemed_at?->localFormat('j M Y, H:i'),
                 'student' => $redemption->student?->name,
                 'neptun' => $redemption->student?->neptun_code,
                 'code' => match (true) {

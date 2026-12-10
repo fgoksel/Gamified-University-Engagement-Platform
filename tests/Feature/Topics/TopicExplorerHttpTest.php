@@ -3,7 +3,6 @@
 namespace Tests\Feature\Topics;
 
 use App\Enums\Capability;
-use App\Enums\UserRole;
 use App\Models\RoleAssignment;
 use App\Models\Topic;
 use App\Models\User;
@@ -333,7 +332,6 @@ class TopicExplorerHttpTest extends TopicTestCase
     public function test_a_user_who_must_change_their_password_is_sent_there_first(): void
     {
         $user = User::factory()->create(['must_change_password' => true]);
-        $user->assignRole(UserRole::Teacher);
 
         $this->actingAs($user)->get('/topics')->assertRedirect(route('password.change'));
         $this->assertSame(0, RoleAssignment::count());

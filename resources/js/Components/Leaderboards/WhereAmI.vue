@@ -75,6 +75,46 @@ const selectClass =
             {{ words.intro }}
         </p>
 
+        <!-- Sprint 5 (U14): your place in each of your areas at once; the form below narrows it -->
+        <ul
+            v-if="rankings.cards?.length"
+            class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            data-test="where-am-i-cards"
+        >
+            <li
+                v-for="card in rankings.cards"
+                :key="card.area.id"
+                class="rounded-control border border-line bg-surface-muted p-3"
+            >
+                <p class="text-sm font-medium text-fg">{{ card.area.title }}</p>
+                <p v-if="card.hidden" class="mt-1 text-sm text-fg-muted">
+                    {{ words.hidden }}
+                </p>
+                <template v-else-if="card.you">
+                    <p
+                        class="mt-1 text-base font-semibold text-fg tabular-nums"
+                    >
+                        {{
+                            words.you(
+                                card.you.rank,
+                                card.total,
+                                card.you.points,
+                            )
+                        }}
+                    </p>
+                    <p
+                        v-if="card.you.to_next !== null"
+                        class="text-xs text-fg-muted"
+                    >
+                        {{ words.toNext(card.you.to_next, card.you.next_rank) }}
+                    </p>
+                </template>
+                <p v-else class="mt-1 text-sm text-fg-muted">
+                    {{ words.noPoints }}
+                </p>
+            </li>
+        </ul>
+
         <div class="mt-3 grid gap-3 sm:grid-cols-3">
             <label class="block text-sm font-medium text-fg">
                 {{ words.area }}

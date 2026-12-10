@@ -40,21 +40,25 @@ class TopicTagRequestTest extends TestCase
             'email' => 'turing@pte.hu',
             'status' => 'active',
             'must_change_password' => false,
-        ])->assignRole(UserRole::Teacher);
+        ]);
 
         $this->otherTeacher = User::factory()->create([
             'name' => 'Prof. Grace Hopper',
             'email' => 'hopper@pte.hu',
             'status' => 'active',
             'must_change_password' => false,
-        ])->assignRole(UserRole::Teacher);
+        ]);
+
+        // Teachers run events (Task #171): the account type alone no longer says so.
+        $this->runEvents($this->teacher);
+        $this->runEvents($this->otherTeacher);
 
         $this->student = User::factory()->create([
             'name' => 'Jane Student',
             'email' => 'jane@pte.hu',
             'status' => 'active',
             'must_change_password' => false,
-        ])->assignRole(UserRole::Student);
+        ]);
 
         $this->admin = User::factory()->create([
             'name' => 'Admin User',

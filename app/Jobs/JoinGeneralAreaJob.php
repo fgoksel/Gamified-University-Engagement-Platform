@@ -2,7 +2,6 @@
 
 namespace App\Jobs;
 
-use App\Enums\UserRole;
 use App\Models\RoleAssignment;
 use App\Models\Topic;
 use App\Models\User;
@@ -35,7 +34,7 @@ class JoinGeneralAreaJob implements ShouldQueue
      */
     public static function missing(Topic $topic, int $roleId): Builder
     {
-        return User::role(UserRole::Student)
+        return User::query()->earningPoints()
             ->where('status', 'active')
             ->whereNotIn('id', RoleAssignment::query()->active()
                 ->where(['topic_id' => $topic->id, 'role_definition_id' => $roleId])

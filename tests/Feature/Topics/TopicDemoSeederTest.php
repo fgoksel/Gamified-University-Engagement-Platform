@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\TopicAccess;
 use App\Services\TopicBrowser;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\ReadyMadeRolesSeeder;
 use Database\Seeders\TopicDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -17,11 +18,19 @@ class TopicDemoSeederTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_normal_seeder_leaves_topics_and_roles_blank(): void
+    /**
+     * No areas and nobody holding a role; only the ready-made roles are there to give (Task #166).
+     */
+    public function test_the_normal_seeder_leaves_topics_and_assignments_blank_and_adds_only_the_ready_made_roles(): void
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertSame([0, 0, 0], [Topic::count(), RoleDefinition::count(), RoleAssignment::count()]);
+        $this->assertSame([0, 0], [Topic::count(), RoleAssignment::count()]);
+        $this->assertEqualsCanonicalizing(
+            array_keys(ReadyMadeRolesSeeder::roles()),
+            RoleDefinition::query()->whereNull('topic_id')->pluck('name')->all(),
+        );
+        $this->assertSame(4, RoleDefinition::count());
     }
 
     public function test_the_demo_seeder_builds_a_tree_roles_and_delegated_assignments_and_is_repeatable(): void

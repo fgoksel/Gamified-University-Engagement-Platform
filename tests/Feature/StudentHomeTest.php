@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Enums\Capability;
 use App\Enums\CategoryColor;
-use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\Event;
 use App\Models\EventApplication;
@@ -15,6 +14,7 @@ use App\Models\Topic;
 use App\Models\TopicTag;
 use App\Models\User;
 use App\Services\PointLedger;
+use App\Services\StudentHome;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Topics\TopicTestCase;
@@ -50,11 +50,11 @@ class StudentHomeTest extends TopicTestCase
             'status' => 'active',
         ]);
 
-        $this->student = $this->makeUser(UserRole::Student, 'Anna Nagy');
+        $this->student = $this->makeUser('Anna Nagy');
         $this->student->forceFill(['neptun_code' => 'ANNA01'])->save();
-        $this->assign($this->student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply]), $this->course);
+        $this->assign($this->student, $this->role('Student', [Capability::View, Capability::EventsView, Capability::EventsApply, Capability::EarnPoints]), $this->course);
 
-        $this->organiser = $this->makeUser(UserRole::Teacher, 'Ivan Organiser');
+        $this->organiser = $this->runEvents($this->makeUser('Ivan Organiser'));
     }
 
     /**
@@ -130,7 +130,7 @@ class StudentHomeTest extends TopicTestCase
             ->has('recent'));
 
         $this->actingAs($this->organiser)->get('/')
-            ->assertInertia(fn (Assert $page) => $page->component('Leaderboard/Index'));
+            ->assertInertia(fn (Assert $page) => $page->component('Teacher/Today'));
     }
 
     public function test_your_points_are_added_up_per_category(): void
@@ -264,7 +264,7 @@ class StudentHomeTest extends TopicTestCase
     public function test_open_events_are_the_ones_the_student_can_apply_to_now(): void
     {
         $open = $this->event(['title' => 'Open', 'capacity' => 3]);
-        $this->applyAs($this->makeUser(UserRole::Student), $open);
+        $this->applyAs($this->makeUser(), $open);
         $applied = $this->event(['title' => 'Already applied']);
         $this->applyAs($this->student, $applied, EventApplication::PENDING);
         $this->event(['title' => 'Closed', 'application_deadline' => now()->subHour()]);
@@ -340,7 +340,7 @@ class StudentHomeTest extends TopicTestCase
 
     public function test_students_never_see_another_students_points_or_places(): void
     {
-        $other = $this->makeUser(UserRole::Student);
+        $other = $this->earnPoints($this->makeUser());
         $event = $this->event();
         $this->applyAs($other, $event);
         $other->forceFill(['neptun_code' => 'OTHR99'])->save();
@@ -371,15 +371,19 @@ class StudentHomeTest extends TopicTestCase
             return count(DB::getQueryLog());
         };
 
-        foreach (range(1, 3) as $day) {
+        // Sprint 5 (U1): Home checks a pool of up to StudentHome::SUGGEST_POOL open events for the
+        // Now card, so the count is fixed once that many exist, however many more there are.
+        $pool = StudentHome::SUGGEST_POOL;
+
+        foreach (range(1, $pool) as $day) {
             $this->event(['event_starts_at' => now()->addDays($day + 1), 'event_ends_at' => now()->addDays($day + 1)->addHour()]);
         }
-        $three = $queries();
+        $full = $queries();
 
-        foreach (range(4, 15) as $day) {
+        foreach (range($pool + 1, $pool + 12) as $day) {
             $this->event(['event_starts_at' => now()->addDays($day + 1), 'event_ends_at' => now()->addDays($day + 1)->addHour()]);
         }
 
-        $this->assertSame($three, $queries());
+        $this->assertSame($full, $queries());
     }
 }

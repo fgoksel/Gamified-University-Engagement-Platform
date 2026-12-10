@@ -20,7 +20,7 @@ class AdminPolicyTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
     }
 
-    private function createUser(string $email, UserRole $role, string $status = 'active'): User
+    private function createUser(string $email, ?UserRole $role = null, string $status = 'active'): User
     {
         $user = User::create([
             'name' => "User {$email}",
@@ -28,7 +28,9 @@ class AdminPolicyTest extends TestCase
             'password' => 'secret_hash',
             'status' => $status,
         ]);
-        $user->assignRole($role);
+        if ($role !== null) {
+            $user->assignRole($role);
+        }
 
         return $user;
     }
@@ -69,7 +71,6 @@ class AdminPolicyTest extends TestCase
     public function test_admin_cannot_deactivate_last_admin_even_if_target_has_teacher_role(): void
     {
         $admin1 = $this->createUser('admin1@campusengage.hu', UserRole::Admin);
-        $admin1->assignRole(UserRole::Teacher);
 
         // admin1 is the only active admin, though also a teacher
         $this->assertSame(1, User::role(UserRole::Admin)->where('status', 'active')->count());
@@ -80,8 +81,8 @@ class AdminPolicyTest extends TestCase
     public function test_admin_can_deactivate_regular_teacher_and_student(): void
     {
         $admin = $this->createUser('admin@campusengage.hu', UserRole::Admin);
-        $teacher = $this->createUser('teacher@pte.hu', UserRole::Teacher);
-        $student = $this->createUser('student@student.pte.hu', UserRole::Student);
+        $teacher = $this->createUser('teacher@pte.hu');
+        $student = $this->createUser('student@student.pte.hu');
 
         $this->assertTrue($admin->can('deactivate', $teacher));
         $this->assertTrue($admin->can('deactivate', $student));
@@ -89,8 +90,8 @@ class AdminPolicyTest extends TestCase
 
     public function test_non_admin_cannot_deactivate_any_account(): void
     {
-        $teacher = $this->createUser('teacher@pte.hu', UserRole::Teacher);
-        $student = $this->createUser('student@student.pte.hu', UserRole::Student);
+        $teacher = $this->createUser('teacher@pte.hu');
+        $student = $this->createUser('student@student.pte.hu');
 
         $this->assertFalse($teacher->can('deactivate', $student));
         $this->assertFalse($student->can('deactivate', $teacher));
