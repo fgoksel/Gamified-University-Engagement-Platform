@@ -61,7 +61,7 @@ const kids = computed(() => tree.children[props.node.id] ?? []);
             <span v-else class="size-8 shrink-0" aria-hidden="true"></span>
 
             <span class="min-w-0 flex-1 truncate">{{ node.title }}</span>
-            <span v-if="node.code" class="shrink-0 text-xs text-fg-muted">{{
+            <span v-if="node.code" class="shrink-0 text-sm text-fg-muted">{{
                 node.code
             }}</span>
         </div>

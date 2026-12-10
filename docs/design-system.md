@@ -226,6 +226,9 @@ menu asks in the app's dialog.
   `min-h-11` (44px), or `size-11` for icon-only buttons. `Btn` does this for every button and
   `icon` button.
 - **Visible focus.** Interactive elements show `focus-visible:outline-2 focus-visible:outline-ring`.
+- **Information is at least 14px.** Dates, statuses, hints, codes and every other text that tells
+  the reader something use `text-sm` (14px) or larger. `text-xs` (12px) is only for capital labels
+  (`uppercase`, such as a table header) and counters.
 - **Active text uses `link`.** The current tab or menu item uses `text-link font-semibold`, not
   `text-primary`, which fails AA as text on the canvas (4.36:1 light, 4.03:1 dark).
 - **No raw Tailwind colours for status.** Never `emerald-*`, `amber-*`, `red-*` and so on with

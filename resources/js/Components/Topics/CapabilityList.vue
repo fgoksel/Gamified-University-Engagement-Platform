@@ -10,7 +10,7 @@ defineProps({
 </script>
 
 <template>
-    <ul class="flex flex-wrap gap-1.5 text-xs">
+    <ul class="flex flex-wrap gap-1.5 text-sm">
         <li
             v-for="value in values"
             :key="value"
