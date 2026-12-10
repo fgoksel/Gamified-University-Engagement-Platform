@@ -1,6 +1,6 @@
 <script setup>
-import { computed, useId } from "vue";
-import { router, useForm } from "@inertiajs/vue3";
+import { computed, ref, useId } from "vue";
+import { useForm } from "@inertiajs/vue3";
 import Modal from "./Modal.vue";
 import Btn from "./Btn.vue";
 import RolePicker from "./RolePicker.vue";
@@ -42,11 +42,18 @@ function save() {
     });
 }
 
+// Turning it off goes through the form too, so nothing can be sent twice while it is on its way.
+const turningOff = ref(false);
+
 function turnOff() {
-    router.put(
+    turningOff.value = true;
+    form.transform(() => ({ role_definition_id: null })).put(
         `/topics/${props.topic.id}/general`,
-        { role_definition_id: null },
-        { preserveScroll: true, onSuccess: () => emit("close") },
+        {
+            preserveScroll: true,
+            onSuccess: () => emit("close"),
+            onFinish: () => (turningOff.value = false),
+        },
     );
 }
 </script>
@@ -108,6 +115,7 @@ function turnOff() {
             <Btn
                 v-if="general.role"
                 variant="danger"
+                :loading="turningOff"
                 :disabled="form.processing"
                 data-test="general-off"
                 @click="turnOff"
@@ -121,7 +129,7 @@ function turnOff() {
                 :form="`${id}-form`"
                 variant="primary"
                 :disabled="roles.length === 0 || !form.role_definition_id"
-                :loading="form.processing"
+                :loading="form.processing && !turningOff"
                 data-test="general-save"
                 >{{ $t("areas.general.save") }}</Btn
             >

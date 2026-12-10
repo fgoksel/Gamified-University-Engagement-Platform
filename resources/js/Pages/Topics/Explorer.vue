@@ -197,30 +197,22 @@ const branchRange = computed(() => {
                 {{ $t("areas.explorer.areas") }}
             </h1>
             <div class="flex flex-wrap gap-2">
-                <Link
-                    v-if="canSeeRoles"
-                    href="/topics/roles"
-                    class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
+                <Btn v-if="canSeeRoles" href="/topics/roles">
                     <ShieldCheck
                         class="size-4"
                         :stroke-width="1.75"
                         aria-hidden="true"
                     />
                     {{ $t("areas.explorer.roles") }}
-                </Link>
-                <Link
-                    v-if="canSeeArchived"
-                    href="/topics/archived"
-                    class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
+                </Btn>
+                <Btn v-if="canSeeArchived" href="/topics/archived">
                     <ArchiveRestore
                         class="size-4"
                         :stroke-width="1.75"
                         aria-hidden="true"
                     />
                     {{ $t("areas.explorer.archived_areas") }}
-                </Link>
+                </Btn>
                 <Btn
                     v-if="canAddTopArea"
                     variant="primary"
@@ -241,10 +233,9 @@ const branchRange = computed(() => {
         </p>
 
         <!-- Phone: the tree lives in a drawer -->
-        <button
+        <Btn
             ref="drawerButton"
-            type="button"
-            class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-4 text-sm font-medium text-fg lg:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            class="lg:hidden"
             :aria-expanded="drawerOpen"
             aria-controls="topic-tree-panel"
             @click="drawerOpen = true"
@@ -255,7 +246,7 @@ const branchRange = computed(() => {
                 aria-hidden="true"
             />
             {{ $t("areas.explorer.browse_areas") }}
-        </button>
+        </Btn>
 
         <div class="flex items-start gap-0 lg:gap-0">
             <div

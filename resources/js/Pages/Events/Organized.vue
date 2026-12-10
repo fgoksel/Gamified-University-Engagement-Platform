@@ -119,21 +119,14 @@ function confirmDelete() {
 <template>
     <div class="space-y-6">
         <div class="flex flex-wrap justify-end gap-3">
-            <button
-                type="button"
-                class="inline-flex items-center gap-2 rounded-control border border-line bg-surface px-3 py-2 text-sm font-medium text-fg hover:bg-surface-muted"
-                @click="showTagModal = true"
-            >
+            <Btn small @click="showTagModal = true">
                 <Tag class="size-4" />
                 {{ $t("events.organized.request_topic_tag") }}
-            </button>
-            <Link
-                href="/events/create"
-                class="inline-flex items-center gap-2 rounded-control bg-primary px-3 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
+            </Btn>
+            <Btn variant="primary" small href="/events/create">
                 <Plus class="size-4" :stroke-width="2" />
                 {{ $t("events.organized.new_event") }}
-            </Link>
+            </Btn>
         </div>
 
         <EmptyState
@@ -143,11 +136,9 @@ function confirmDelete() {
         >
             {{ $t("events.organized.events_you_create_and_organize") }}
             <template #action>
-                <Link
-                    href="/events/create"
-                    class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >{{ $t("empty.new_event") }}</Link
-                >
+                <Btn variant="primary" href="/events/create">{{
+                    $t("empty.new_event")
+                }}</Btn>
             </template>
         </EmptyState>
 

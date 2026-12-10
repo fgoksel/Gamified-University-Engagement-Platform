@@ -23,6 +23,7 @@ import {
 } from "../../categoryColors.js";
 import { inFullWords, inWords } from "../../timeWords.js";
 
+import Btn from "../Topics/Btn.vue";
 // The one next step at the top of the student's Home (Sprint 5, U1). The server picks the kind
 // (StudentHome::now): check-in open, just checked in, happening now, soon, a deadline near,
 // events to try, or nothing. Every kind has one main button.
@@ -52,11 +53,6 @@ const look = computed(
             tone: "bg-surface-muted text-fg-muted",
         },
 );
-
-const primary =
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-primary px-4 py-2 text-sm font-semibold text-on-primary shadow-card hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const secondary =
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-2 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 </script>
 
 <template>
@@ -90,18 +86,18 @@ const secondary =
                         }}
                     </p>
                     <div class="mt-4 flex flex-wrap gap-3">
-                        <Link
+                        <Btn
+                            variant="primary"
                             href="/scan"
-                            :class="primary"
                             data-test="now-scan"
                         >
                             <QrCode class="size-5" aria-hidden="true" />
                             {{ $t("home.now.scan_the_code") }}
-                        </Link>
-                        <Link href="/passport" :class="secondary">
+                        </Btn>
+                        <Btn href="/passport">
                             <IdCard class="size-5" aria-hidden="true" />
                             {{ $t("home.now.show_my_passport") }}
-                        </Link>
+                        </Btn>
                     </div>
                 </template>
 
@@ -122,10 +118,10 @@ const secondary =
                         }}
                     </p>
                     <div class="mt-4 flex flex-wrap gap-3">
-                        <Link href="/leaderboards" :class="primary">
+                        <Btn variant="primary" href="/leaderboards">
                             <Trophy class="size-5" aria-hidden="true" />
                             {{ $t("home.now.see_your_rankings") }}
-                        </Link>
+                        </Btn>
                     </div>
                 </template>
 
@@ -220,32 +216,32 @@ const secondary =
                         }}</span>
                     </p>
                     <div class="mt-4 flex flex-wrap gap-3">
-                        <Link
+                        <Btn
                             v-if="now.kind === 'running'"
+                            variant="primary"
                             href="/passport"
-                            :class="primary"
                         >
                             <IdCard class="size-5" aria-hidden="true" />
                             {{ $t("home.now.show_my_passport") }}
-                        </Link>
-                        <Link
+                        </Btn>
+                        <Btn
+                            :variant="
+                                now.kind === 'running' ? 'quiet' : 'primary'
+                            "
                             :href="`/events/${event.id}`"
                             prefetch
-                            :class="
-                                now.kind === 'running' ? secondary : primary
-                            "
                         >
                             {{ $t("home.now.event_details") }}
-                        </Link>
-                        <a
+                        </Btn>
+                        <Btn
                             v-if="now.kind === 'soon'"
+                            external
                             :href="`/events/${event.id}/calendar`"
-                            :class="secondary"
                             data-test="now-calendar"
                         >
                             <CalendarPlus class="size-5" aria-hidden="true" />
                             {{ $t("home.now.add_to_calendar") }}
-                        </a>
+                        </Btn>
                     </div>
                 </template>
 
@@ -277,13 +273,13 @@ const secondary =
                         </li>
                     </ul>
                     <div class="mt-4 flex flex-wrap gap-3">
-                        <Link
+                        <Btn
+                            variant="primary"
                             :href="`/events/${event.id}`"
                             prefetch
-                            :class="primary"
                         >
                             {{ $t("home.now.see_and_apply") }}
-                        </Link>
+                        </Btn>
                     </div>
                 </template>
 
@@ -360,16 +356,16 @@ const secondary =
                         </li>
                     </ul>
                     <div class="mt-3 flex flex-wrap gap-3">
-                        <Link
+                        <Btn
+                            variant="primary"
                             :href="
                                 now.categories.length
                                     ? `/events?category=${now.categories[0]}`
                                     : '/events'
                             "
-                            :class="primary"
                         >
                             {{ $t("home.now.find_more_events") }}
-                        </Link>
+                        </Btn>
                     </div>
                 </template>
 
@@ -382,9 +378,9 @@ const secondary =
                         {{ $t("home.new_events_show_up_here") }}
                     </p>
                     <div class="mt-4">
-                        <Link href="/events" :class="secondary">
+                        <Btn href="/events">
                             {{ $t("home.now.browse_events") }}
-                        </Link>
+                        </Btn>
                     </div>
                 </template>
             </div>

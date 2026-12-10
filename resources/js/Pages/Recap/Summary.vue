@@ -1,8 +1,9 @@
 <script setup>
 import { ref } from "vue";
-import { router } from "@inertiajs/vue3";
 import { Printer } from "@lucide/vue";
 import { t } from "../../i18n.js";
+import Btn from "../../Components/Topics/Btn.vue";
+import { useSend } from "../../composables/useSend.js";
 
 // The activity summary (Sprint 5, U25, P4): every verified event with its points and badge, and a
 // line the student writes about each. Printed, or saved as a PDF from the browser's print dialog.
@@ -25,12 +26,14 @@ function edit(row) {
     text.value = row.reflection ?? "";
 }
 
+const { sending, send } = useSend();
+
 function save(row) {
-    router.put(
-        `/activity-summary/${row.event_id}/reflection`,
-        { text: text.value },
-        { preserveScroll: true, onSuccess: () => (editing.value = null) },
-    );
+    send("put", `/activity-summary/${row.event_id}/reflection`, {
+        data: { text: text.value },
+        preserveScroll: true,
+        onSuccess: () => (editing.value = null),
+    });
 }
 
 function print() {
@@ -44,15 +47,10 @@ function print() {
             class="flex flex-wrap items-center justify-between gap-3 print:hidden"
         >
             <p class="text-sm text-fg-muted">{{ $t("recap.summary.help") }}</p>
-            <button
-                type="button"
-                class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover"
-                data-test="print"
-                @click="print"
-            >
+            <Btn variant="primary" data-test="print" @click="print">
                 <Printer class="size-4" aria-hidden="true" />
                 {{ $t("recap.summary.print") }}
-            </button>
+            </Btn>
         </div>
 
         <article
@@ -134,12 +132,14 @@ function print() {
                                     maxlength="500"
                                     class="min-h-11 min-w-0 flex-1 rounded-control border border-line bg-surface px-3 text-fg"
                                 />
-                                <button
+                                <Btn
+                                    variant="primary"
+                                    small
                                     type="submit"
-                                    class="inline-flex min-h-11 items-center rounded-control bg-primary px-3 text-sm font-semibold text-on-primary"
+                                    :loading="sending"
                                 >
                                     {{ $t("common.save") }}
-                                </button>
+                                </Btn>
                             </form>
                             <p
                                 v-else-if="row.reflection"

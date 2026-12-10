@@ -1,6 +1,6 @@
 <script setup>
-import { computed, ref } from "vue";
-import { Link, router } from "@inertiajs/vue3";
+import { computed } from "vue";
+import { Link } from "@inertiajs/vue3";
 import {
     ArrowRight,
     CalendarClock,
@@ -21,6 +21,8 @@ import BoardBoxes from "../../Components/Leaderboards/BoardBoxes.vue";
 import EmptyState from "../../Components/EmptyState.vue";
 import { categoryDot } from "../../categoryColors.js";
 import { t, tc } from "../../i18n.js";
+import Btn from "../../Components/Topics/Btn.vue";
+import { useSend } from "../../composables/useSend.js";
 
 // A teacher's Home (Sprint 5, U2): the day's work first. Today's events with one tap to start
 // check-in, applicants who wait for a decision, points still to give, drafts, the next events and
@@ -42,16 +44,11 @@ const props = defineProps({
 });
 
 const firstName = computed(() => props.name.split(" ")[0] ?? "");
-const starting = ref(null);
+const { busy: starting, sending, send } = useSend();
 
 // One tap: open check-in and go to the full-screen code (the same action as the event card).
 function startCheckin(event) {
-    starting.value = event.id;
-    router.post(
-        `/events/${event.id}/checkin/screen`,
-        {},
-        { onFinish: () => (starting.value = null) },
-    );
+    send("post", `/events/${event.id}/checkin/screen`, { key: event.id });
 }
 
 function share(part, whole) {
@@ -68,10 +65,6 @@ const nothingDue = computed(
 
 const card =
     "rounded-card border border-line bg-surface p-5 shadow-card sm:p-6";
-const primary =
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60";
-const secondary =
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-2 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const link =
     "inline-flex min-h-11 items-center gap-1 rounded-control text-sm font-medium text-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 </script>
@@ -95,14 +88,14 @@ const link =
                 </p>
             </div>
             <div class="flex flex-wrap gap-3">
-                <Link href="/events/create" :class="primary">
+                <Btn variant="primary" href="/events/create">
                     <Plus class="size-5" aria-hidden="true" />
                     {{ $t("today.new_event") }}
-                </Link>
-                <Link href="/my-events" prefetch :class="secondary">
+                </Btn>
+                <Btn href="/my-events" prefetch>
                     <ClipboardList class="size-5" aria-hidden="true" />
                     {{ $t("today.all_my_events") }}
-                </Link>
+                </Btn>
             </div>
         </header>
 
@@ -222,11 +215,11 @@ const link =
                             </div>
 
                             <div class="mt-4 flex flex-wrap gap-3">
-                                <button
+                                <Btn
                                     v-if="event.can_qr"
-                                    type="button"
-                                    :class="primary"
-                                    :disabled="starting === event.id"
+                                    variant="primary"
+                                    :loading="starting === event.id"
+                                    :disabled="sending"
                                     :data-test="`today-start-${event.id}`"
                                     @click="startCheckin(event)"
                                 >
@@ -236,18 +229,17 @@ const link =
                                             ? $t("today.show_the_code")
                                             : $t("today.start_checkin")
                                     }}
-                                </button>
-                                <Link
+                                </Btn>
+                                <Btn
                                     v-if="event.can_scan"
                                     :href="`/events/${event.id}/scan`"
-                                    :class="secondary"
                                 >
                                     <ScanLine
                                         class="size-5"
                                         aria-hidden="true"
                                     />
                                     {{ $t("today.scan_passports") }}
-                                </Link>
+                                </Btn>
                             </div>
                         </li>
                     </ul>
@@ -259,11 +251,9 @@ const link =
                     >
                         {{ $t("today.no_events_today_text") }}
                         <template #action>
-                            <Link
-                                href="/events/create"
-                                class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                                >{{ $t("empty.new_event") }}</Link
-                            >
+                            <Btn variant="primary" href="/events/create">{{
+                                $t("empty.new_event")
+                            }}</Btn>
                         </template>
                     </EmptyState>
                 </section>
@@ -305,12 +295,9 @@ const link =
                                     }}
                                 </span>
                             </span>
-                            <Link
-                                :href="`/events/${event.id}/applicants`"
-                                :class="secondary"
-                            >
+                            <Btn :href="`/events/${event.id}/applicants`">
                                 {{ $t("today.choose_students") }}
-                            </Link>
+                            </Btn>
                         </li>
                     </ul>
                 </section>
@@ -352,13 +339,10 @@ const link =
                                     }}
                                 </span>
                             </span>
-                            <Link
-                                :href="`/events/${event.id}/points-import`"
-                                :class="secondary"
-                            >
+                            <Btn :href="`/events/${event.id}/points-import`">
                                 <Upload class="size-5" aria-hidden="true" />
                                 {{ $t("today.give_points") }}
-                            </Link>
+                            </Btn>
                         </li>
                     </ul>
                 </section>

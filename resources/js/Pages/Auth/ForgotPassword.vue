@@ -2,7 +2,7 @@
 import { Link, useForm, usePage } from "@inertiajs/vue3";
 import { ArrowLeft } from "@lucide/vue";
 import AlertMessage from "../../Components/AlertMessage.vue";
-import PrimaryButton from "../../Components/PrimaryButton.vue";
+import Btn from "../../Components/Topics/Btn.vue";
 import TextField from "../../Components/TextField.vue";
 import { t } from "../../i18n.js";
 
@@ -39,9 +39,14 @@ function submit() {
                 :error="form.errors.email"
             />
 
-            <PrimaryButton :loading="form.processing">
+            <Btn
+                type="submit"
+                variant="primary"
+                block
+                :loading="form.processing"
+            >
                 {{ $t("auth.forgot_password.submit") }}
-            </PrimaryButton>
+            </Btn>
         </form>
 
         <Link

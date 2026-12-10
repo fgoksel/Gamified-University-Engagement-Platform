@@ -7,6 +7,7 @@ import TopicTagRequestModal from "../../Components/TopicTagRequestModal.vue";
 import { categoryDot, categoryLabel } from "../../categoryColors.js";
 import { t } from "../../i18n.js";
 import { shortDate } from "../../dates.js";
+import Btn from "../../Components/Topics/Btn.vue";
 
 defineOptions({
     layout: { title: t("tag_requests.index.topic_tag_requests") },
@@ -36,14 +37,10 @@ const showModal = ref(false);
                     {{ $t("tag_requests.index.request_new_taxonomy_tags") }}
                 </p>
             </div>
-            <button
-                type="button"
-                class="inline-flex items-center justify-center gap-2 rounded-control bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                @click="showModal = true"
-            >
+            <Btn variant="primary" @click="showModal = true">
                 <Plus class="size-4" :stroke-width="2" />
                 {{ $t("tag_requests.index.request_a_new_tag") }}
-            </button>
+            </Btn>
         </div>
 
         <!-- Empty State -->
@@ -54,14 +51,10 @@ const showModal = ref(false);
         >
             {{ $t("tag_requests.index.suggest_a_new_tag") }}
             <div class="mt-6">
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-2 rounded-control bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover"
-                    @click="showModal = true"
-                >
+                <Btn variant="primary" @click="showModal = true">
                     <Plus class="size-4" />
                     {{ $t("tag_requests.index.request_a_new_tag") }}
-                </button>
+                </Btn>
             </div>
         </EmptyState>
 

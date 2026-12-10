@@ -1,9 +1,10 @@
 <script setup>
 import { ref } from "vue";
-import { Link, router } from "@inertiajs/vue3";
+import { router } from "@inertiajs/vue3";
 import { CalendarPlus, Copy, LayoutTemplate, Trash2 } from "@lucide/vue";
 import EmptyState from "../../Components/EmptyState.vue";
 import EventForm from "../../Components/Events/EventForm.vue";
+import Btn from "../../Components/Topics/Btn.vue";
 import { t } from "../../i18n.js";
 
 // Teacher: create an event (Task #38, UC-1.3)
@@ -71,17 +72,17 @@ function deleteTemplate(template) {
                     <li
                         v-for="item in templates"
                         :key="item.id"
-                        class="inline-flex items-center rounded-control border border-line"
+                        class="inline-flex items-center gap-1"
                     >
-                        <Link
+                        <Btn
+                            small
                             :href="`/events/create?template=${item.id}`"
-                            class="inline-flex min-h-11 items-center px-3 text-sm font-medium text-fg hover:bg-surface-muted"
-                            >{{ item.name }}</Link
+                            >{{ item.name }}</Btn
                         >
-                        <button
-                            type="button"
-                            class="inline-flex min-h-11 min-w-11 items-center justify-center border-l border-line text-fg-muted hover:text-danger-fg disabled:opacity-60"
-                            :disabled="deleting === item.id"
+                        <Btn
+                            variant="ghost"
+                            icon
+                            :loading="deleting === item.id"
                             :aria-label="
                                 $t('events.templates.delete_name', {
                                     name: item.name,
@@ -90,7 +91,7 @@ function deleteTemplate(template) {
                             @click="deleteTemplate(item)"
                         >
                             <Trash2 class="size-4" aria-hidden="true" />
-                        </button>
+                        </Btn>
                     </li>
                 </ul>
             </section>

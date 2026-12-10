@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { Head, useForm } from "@inertiajs/vue3";
 import AlertMessage from "../../Components/AlertMessage.vue";
-import PrimaryButton from "../../Components/PrimaryButton.vue";
+import Btn from "../../Components/Topics/Btn.vue";
 import TextField from "../../Components/TextField.vue";
 import { t } from "../../i18n.js";
 import { pageTitle } from "../../pageTitle.js";
@@ -69,9 +69,13 @@ function submit() {
                 autocomplete="new-password"
             />
 
-            <PrimaryButton :loading="form.processing">{{
-                $t("common.save")
-            }}</PrimaryButton>
+            <Btn
+                type="submit"
+                variant="primary"
+                block
+                :loading="form.processing"
+                >{{ $t("common.save") }}</Btn
+            >
         </form>
     </div>
 </template>

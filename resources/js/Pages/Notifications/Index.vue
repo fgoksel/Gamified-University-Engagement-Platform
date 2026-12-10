@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from "vue";
-import { Link, router } from "@inertiajs/vue3";
+import { router } from "@inertiajs/vue3";
 import { Bell, CheckCheck } from "@lucide/vue";
 import EmptyState from "../../Components/EmptyState.vue";
 import Btn from "../../Components/Topics/Btn.vue";
@@ -85,11 +85,9 @@ function markAllRead() {
         >
             {{ $t("notifications.empty.description") }}
             <template #action>
-                <Link
-                    href="/events"
-                    class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >{{ $t("empty.browse_events") }}</Link
-                >
+                <Btn variant="primary" href="/events">{{
+                    $t("empty.browse_events")
+                }}</Btn>
             </template>
         </EmptyState>
 
@@ -145,14 +143,14 @@ function markAllRead() {
             class="flex items-center justify-between text-sm"
             :aria-label="$t('notifications.pages')"
         >
-            <Link
+            <Btn
                 v-if="notifications.prev_page_url"
+                small
                 :href="notifications.prev_page_url"
-                class="rounded-control border border-line px-3 py-1.5 hover:bg-surface-muted"
                 preserve-scroll
             >
                 {{ $t("notifications.newer") }}
-            </Link>
+            </Btn>
             <span v-else></span>
             <span class="text-fg-muted">
                 {{
@@ -162,14 +160,14 @@ function markAllRead() {
                     })
                 }}
             </span>
-            <Link
+            <Btn
                 v-if="notifications.next_page_url"
+                small
                 :href="notifications.next_page_url"
-                class="rounded-control border border-line px-3 py-1.5 hover:bg-surface-muted"
                 preserve-scroll
             >
                 {{ $t("notifications.older") }}
-            </Link>
+            </Btn>
             <span v-else></span>
         </nav>
     </div>

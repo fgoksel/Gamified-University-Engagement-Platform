@@ -80,13 +80,10 @@ function turnOff() {
                 {{ $t("profile.calendar.keep_it_secret") }}
             </p>
             <div class="flex flex-wrap gap-2">
-                <a
-                    :href="subscribe"
-                    class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
+                <Btn variant="primary" external :href="subscribe">
                     <CalendarSync class="size-4" aria-hidden="true" />
                     {{ $t("profile.calendar.subscribe") }}
-                </a>
+                </Btn>
                 <Btn :loading="busy" @click="renew">{{
                     $t("profile.calendar.new_link")
                 }}</Btn>

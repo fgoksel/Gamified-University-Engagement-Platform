@@ -1,8 +1,10 @@
 <script setup>
 import { ref } from "vue";
-import { router, useForm } from "@inertiajs/vue3";
+import { useForm } from "@inertiajs/vue3";
 import { Flag } from "@lucide/vue";
 import { badgeIcon } from "../../badgeIcons.js";
+import Btn from "../Topics/Btn.vue";
+import { useSend } from "../../composables/useSend.js";
 
 // Course challenges (Sprint 5, U27, P5): a shared goal for an area, with how far the area is and
 // how far you are. Whoever makes the area's leaderboards sets and ends them here.
@@ -36,8 +38,13 @@ function create() {
     });
 }
 
+const { busy: ending, sending, send } = useSend();
+
 function end(challenge) {
-    router.delete(`/challenges/${challenge.id}`, { preserveScroll: true });
+    send("delete", `/challenges/${challenge.id}`, {
+        key: challenge.id,
+        preserveScroll: true,
+    });
 }
 
 // The bar fills towards the goal: reaching the goal's share fills it.
@@ -63,14 +70,9 @@ const fill = (challenge) =>
                 <Flag class="size-4" aria-hidden="true" />
                 {{ $t("challenges.title") }}
             </h2>
-            <button
-                v-if="areas.length && !adding"
-                type="button"
-                class="inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted"
-                @click="adding = true"
-            >
+            <Btn v-if="areas.length && !adding" small @click="adding = true">
                 {{ $t("challenges.add") }}
-            </button>
+            </Btn>
         </div>
 
         <form
@@ -146,20 +148,12 @@ const fill = (challenge) =>
                 {{ Object.values(form.errors)[0] }}
             </p>
             <div class="flex gap-2 sm:col-span-2">
-                <button
-                    type="submit"
-                    :disabled="form.processing"
-                    class="inline-flex min-h-11 items-center rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover"
-                >
+                <Btn variant="primary" type="submit" :loading="form.processing">
                     {{ $t("challenges.save") }}
-                </button>
-                <button
-                    type="button"
-                    class="inline-flex min-h-11 items-center px-3 text-sm text-fg-muted hover:text-fg"
-                    @click="adding = false"
-                >
+                </Btn>
+                <Btn variant="ghost" @click="adding = false">
                     {{ $t("common.cancel") }}
-                </button>
+                </Btn>
             </div>
         </form>
 
@@ -243,14 +237,16 @@ const fill = (challenge) =>
                         })
                     }}
                 </p>
-                <button
+                <Btn
                     v-if="challenge.can_manage"
-                    type="button"
-                    class="mt-2 inline-flex min-h-11 items-center text-sm text-fg-muted hover:text-danger-fg"
+                    variant="ghost"
+                    class="mt-2"
+                    :loading="ending === challenge.id"
+                    :disabled="sending"
                     @click="end(challenge)"
                 >
                     {{ $t("challenges.end") }}
-                </button>
+                </Btn>
             </li>
         </ul>
     </section>

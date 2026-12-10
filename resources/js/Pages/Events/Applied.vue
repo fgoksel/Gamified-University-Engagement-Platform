@@ -203,20 +203,14 @@ function reapply(app) {
             </p>
             <div class="flex flex-wrap gap-2">
                 <!-- One tap to the passport from My events (Task #93) -->
-                <Link
-                    href="/passport"
-                    class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 py-2 text-sm font-medium text-fg hover:bg-surface-muted transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
+                <Btn small href="/passport">
                     <IdCard class="size-4" />
                     {{ $t("events.applied.my_qr_passport") }}
-                </Link>
-                <Link
-                    href="/events"
-                    class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 py-2 text-sm font-medium text-fg hover:bg-surface-muted transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
+                </Btn>
+                <Btn small href="/events">
                     <Calendar class="size-4" />
                     {{ $t("events.applied.browse_events") }}
-                </Link>
+                </Btn>
             </div>
         </div>
 
@@ -282,11 +276,9 @@ function reapply(app) {
             >
                 {{ $t("events.applied.events_you_apply_to_will") }}
                 <template #action>
-                    <Link
-                        href="/events"
-                        class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                        >{{ $t("events.applied.find_events_to_join") }}</Link
-                    >
+                    <Btn variant="primary" href="/events">{{
+                        $t("events.applied.find_events_to_join")
+                    }}</Btn>
                 </template>
             </EmptyState>
         </div>
@@ -488,20 +480,23 @@ function reapply(app) {
                             >
                                 {{ actionWords.leave }}
                             </Btn>
-                            <button
+                            <Btn
                                 v-if="app.can_reapply"
-                                type="button"
-                                :disabled="reapplyingId === app.id"
-                                class="inline-flex min-h-11 items-center gap-1.5 rounded-control bg-primary px-3 py-1.5 text-sm font-semibold text-on-primary transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+                                variant="primary"
+                                small
+                                :loading="reapplyingId === app.id"
                                 @click="reapply(app)"
                             >
-                                <RotateCcw class="size-4" />
+                                <RotateCcw
+                                    v-if="reapplyingId !== app.id"
+                                    class="size-4"
+                                />
                                 {{
                                     reapplyingId === app.id
                                         ? $t("events.applied.sending")
                                         : applyLabels.again
                                 }}
-                            </button>
+                            </Btn>
                         </div>
                     </li>
                 </ul>

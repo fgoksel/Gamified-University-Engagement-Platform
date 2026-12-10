@@ -5,6 +5,7 @@ import { ArrowLeft, Check, Download, Mail, Trash2, Users } from "@lucide/vue";
 import EmptyState from "../../Components/EmptyState.vue";
 import Modal from "../../Components/Topics/Modal.vue";
 import Btn from "../../Components/Topics/Btn.vue";
+import { useSend } from "../../composables/useSend.js";
 import Trans from "../../Components/Trans.vue";
 import { categoryDot, categoryLabel } from "../../categoryColors.js";
 import { t } from "../../i18n.js";
@@ -113,12 +114,14 @@ function checkedIn(applicant) {
     return applicant.is_credited;
 }
 
+const { sending: rejectingNow, send: sendReject } = useSend();
+
 function confirmReject() {
     const target = rejecting.value;
     if (!target) return;
-    router.post(
+    sendReject(
+        "post",
         `/events/${props.event.id}/applicants/${target.id}/reject`,
-        {},
         {
             preserveScroll: true,
             onFinish: () => {
@@ -198,14 +201,15 @@ const categoriesOf = (applicant) =>
             class="flex flex-wrap items-center gap-2"
             data-test="applicant-tools"
         >
-            <a
+            <Btn
+                small
+                external
                 :href="`/events/${event.id}/applicants/export`"
-                class="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 data-test="export"
             >
                 <Download class="size-4" aria-hidden="true" />
                 {{ $t("events.applicants.download_list") }}
-            </a>
+            </Btn>
             <Btn
                 v-if="accepted.length"
                 data-test="email-accepted"
@@ -254,11 +258,9 @@ const categoriesOf = (applicant) =>
         >
             {{ $t("empty.applicants_text") }}
             <template #action>
-                <Link
-                    :href="`/events/${event.id}`"
-                    class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >{{ $t("empty.open_the_event") }}</Link
-                >
+                <Btn variant="primary" :href="`/events/${event.id}`">{{
+                    $t("empty.open_the_event")
+                }}</Btn>
             </template>
         </EmptyState>
 
@@ -405,7 +407,7 @@ const categoriesOf = (applicant) =>
                             >
                         </td>
                         <td v-if="isSelection" class="px-3 py-2 text-right">
-                            <button
+                            <Btn
                                 v-if="
                                     !a.is_credited &&
                                     [
@@ -414,8 +416,8 @@ const categoriesOf = (applicant) =>
                                         'waitlisted',
                                     ].includes(a.status)
                                 "
-                                type="button"
-                                class="inline-flex items-center gap-1 rounded-control p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                                variant="ghost-danger"
+                                icon
                                 :aria-label="
                                     $t('events.applicants.remove_named', {
                                         name: a.student.name,
@@ -423,8 +425,8 @@ const categoriesOf = (applicant) =>
                                 "
                                 @click="rejecting = a"
                             >
-                                <Trash2 class="size-4" />
-                            </button>
+                                <Trash2 class="size-4" aria-hidden="true" />
+                            </Btn>
                         </td>
                     </tr>
                 </tbody>
@@ -501,7 +503,7 @@ const categoriesOf = (applicant) =>
                             >
                         </p>
                     </div>
-                    <button
+                    <Btn
                         v-if="
                             isSelection &&
                             !a.is_credited &&
@@ -509,8 +511,8 @@ const categoriesOf = (applicant) =>
                                 a.status,
                             )
                         "
-                        type="button"
-                        class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control text-danger-fg hover:bg-danger-soft"
+                        variant="ghost-danger"
+                        icon
                         :aria-label="
                             $t('events.applicants.remove_named', {
                                 name: a.student.name,
@@ -519,7 +521,7 @@ const categoriesOf = (applicant) =>
                         @click="rejecting = a"
                     >
                         <Trash2 class="size-4" aria-hidden="true" />
-                    </button>
+                    </Btn>
                 </div>
             </li>
         </ul>
@@ -589,9 +591,7 @@ const categoriesOf = (applicant) =>
                 </div>
             </form>
             <template #footer>
-                <Btn variant="quiet" @click="emailing = false">{{
-                    $t("common.cancel")
-                }}</Btn>
+                <Btn @click="emailing = false">{{ $t("common.cancel") }}</Btn>
                 <Btn
                     variant="primary"
                     type="submit"
@@ -612,12 +612,9 @@ const categoriesOf = (applicant) =>
                 {{ $t("events.applicants.the_number_of_selected_students") }}
             </p>
             <template #footer>
-                <Btn
-                    variant="quiet"
-                    :disabled="saving"
-                    @click="showOverflow = false"
-                    >{{ $t("common.no") }}</Btn
-                >
+                <Btn :disabled="saving" @click="showOverflow = false">{{
+                    $t("common.no")
+                }}</Btn>
                 <Btn variant="primary" :loading="saving" @click="save(true)">{{
                     $t("events.applicants.yes_raise_to", {
                         count: selectedCount,
@@ -630,18 +627,22 @@ const categoriesOf = (applicant) =>
             v-if="rejecting"
             :title="$t('events.applicants.remove_student')"
             danger
+            :busy="rejectingNow"
             @close="rejecting = null"
         >
             <p class="text-sm">
                 {{ $t("events.applicants.are_you_sure_you_want") }}
             </p>
             <template #footer>
-                <Btn variant="quiet" @click="rejecting = null">{{
+                <Btn :disabled="rejectingNow" @click="rejecting = null">{{
                     $t("common.no")
                 }}</Btn>
-                <Btn variant="destructive" @click="confirmReject">{{
-                    $t("common.yes")
-                }}</Btn>
+                <Btn
+                    variant="destructive"
+                    :loading="rejectingNow"
+                    @click="confirmReject"
+                    >{{ $t("common.yes") }}</Btn
+                >
             </template>
         </Modal>
     </div>
