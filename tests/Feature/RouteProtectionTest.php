@@ -38,6 +38,7 @@ class RouteProtectionTest extends TestCase
         'calendar/{token}.ics' => 'A person\'s calendar feed for their calendar app; the secret link is the key (Sprint 5, U17)',
         'passkeys/login/options' => 'Log in with a passkey: the challenge the browser signs, before signing in (Sprint 5, U28, laravel/passkeys)',
         'passkeys/login' => 'Log in with a passkey: the signed answer is the proof of who it is (Sprint 5, U28, laravel/passkeys)',
+        '{fallbackPlaceholder}' => 'An address that does not exist: it shows the 404 page to everyone (Task #142)',
     ];
 
     /**

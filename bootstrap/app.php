@@ -10,9 +10,11 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -65,5 +67,32 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return redirect('/')->with('error', __('errors.no_permission'));
+        });
+
+        // A session that ran out (419, Task #142): a form was sent after the session had ended. The
+        // person lands on Log in with a message and, once signed in, goes back to where they were.
+        // Someone still signed in by "Keep me signed in" goes back to the page with a message and
+        // tries again. Requests that expect JSON (the QR scanner) keep the 419.
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
+            if ($e->getStatusCode() !== 419 || $request->expectsJson()) {
+                return null;
+            }
+
+            if ($request->user() !== null) {
+                return back()->with('error', __('errors.page_expired_try_again'));
+            }
+
+            return redirect()->guest(route('login'))->with('error', __('errors.session_expired'));
+        });
+
+        // The error pages (Task #142) are whole pages: resources/views/errors. When the visit came
+        // from Inertia, its answer would show over the page in a pop-up, so the browser is asked to
+        // load the address itself, and the error page shows as a page of its own.
+        $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
+            if ($request->header('X-Inertia') && $request->isMethod('GET') && in_array($response->getStatusCode(), [403, 404, 500, 503], true)) {
+                return Inertia::location($request->fullUrl());
+            }
+
+            return $response;
         });
     })->create();
