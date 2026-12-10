@@ -1,5 +1,5 @@
 <script setup>
-import { computed, useId } from "vue";
+import { computed, ref, useId } from "vue";
 import { router, useForm } from "@inertiajs/vue3";
 import Modal from "./Modal.vue";
 import Btn from "./Btn.vue";
@@ -42,11 +42,22 @@ function save() {
     });
 }
 
+// Turn off is not part of the form, so it keeps its own busy state: one click sends it once.
+const turningOff = ref(false);
+const busy = computed(() => form.processing || turningOff.value);
+
 function turnOff() {
+    if (turningOff.value) return;
+
+    turningOff.value = true;
     router.put(
         `/topics/${props.topic.id}/general`,
         { role_definition_id: null },
-        { preserveScroll: true, onSuccess: () => emit("close") },
+        {
+            preserveScroll: true,
+            onSuccess: () => emit("close"),
+            onFinish: () => (turningOff.value = false),
+        },
     );
 }
 </script>
@@ -55,7 +66,7 @@ function turnOff() {
     <Modal
         :title="$t('areas.general.title')"
         wide
-        :busy="form.processing"
+        :busy="busy"
         @close="emit('close')"
     >
         <form :id="`${id}-form`" class="space-y-5" @submit.prevent="save">
@@ -108,19 +119,22 @@ function turnOff() {
             <Btn
                 v-if="general.role"
                 variant="danger"
-                :disabled="form.processing"
+                :loading="turningOff"
+                :disabled="busy"
                 data-test="general-off"
                 @click="turnOff"
                 >{{ $t("areas.general.turn_off") }}</Btn
             >
-            <Btn :disabled="form.processing" @click="emit('close')">{{
+            <Btn :disabled="busy" @click="emit('close')">{{
                 $t("common.cancel")
             }}</Btn>
             <Btn
                 type="submit"
                 :form="`${id}-form`"
                 variant="primary"
-                :disabled="roles.length === 0 || !form.role_definition_id"
+                :disabled="
+                    roles.length === 0 || !form.role_definition_id || turningOff
+                "
                 :loading="form.processing"
                 data-test="general-save"
                 >{{ $t("areas.general.save") }}</Btn

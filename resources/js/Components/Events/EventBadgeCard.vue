@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { router, useForm } from "@inertiajs/vue3";
 import TextField from "../TextField.vue";
+import Btn from "../Topics/Btn.vue";
 import {
     DEFAULT_BADGE_ICON,
     badgeIcon,
@@ -93,7 +94,7 @@ function remove() {
                     <label
                         v-for="key in icons"
                         :key="key"
-                        class="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm text-fg has-[:checked]:border-primary has-[:checked]:bg-info-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
+                        class="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm text-fg hover:bg-surface-muted has-[:checked]:border-primary has-[:checked]:bg-info-soft has-[:checked]:hover:bg-info-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
                         :data-test="`badge-icon-${key}`"
                     >
                         <input
@@ -136,25 +137,24 @@ function remove() {
             </p>
 
             <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <button
+                <Btn
                     v-if="badge"
-                    type="button"
+                    :disabled="form.processing"
                     data-test="badge-remove"
-                    class="inline-flex items-center justify-center rounded-control border border-line bg-surface px-4 py-2.5 text-sm font-medium text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     @click="remove"
                 >
                     {{ $t("events.badge.remove") }}
-                </button>
-                <button
+                </Btn>
+                <Btn
                     type="submit"
-                    :disabled="form.processing"
+                    variant="primary"
+                    :loading="form.processing"
                     data-test="badge-save"
-                    class="inline-flex items-center justify-center rounded-control bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
                 >
                     {{
                         badge ? $t("events.badge.save") : $t("events.badge.add")
                     }}
-                </button>
+                </Btn>
             </div>
         </form>
     </section>
