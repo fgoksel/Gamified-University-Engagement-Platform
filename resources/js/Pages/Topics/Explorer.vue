@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { Link, router, usePage } from "@inertiajs/vue3";
+import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import {
     ChevronRight,
     FolderTree,
@@ -28,6 +28,7 @@ import CreateEventLink from "../../Components/Topics/CreateEventLink.vue";
 import { api, debounce } from "../../topicsApi.js";
 import Trans from "../../Components/Trans.vue";
 import { t } from "../../i18n.js";
+import { pageTitle } from "../../pageTitle.js";
 import {
     assignmentCount,
     personCount,
@@ -189,6 +190,7 @@ const branchRange = computed(() => {
 
 <template>
     <div class="space-y-4">
+        <Head :title="pageTitle($t('navigation.areas'), $t('app.name'))" />
         <!-- Page header -->
         <div class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="text-2xl font-semibold tracking-tight text-fg">

@@ -1,10 +1,11 @@
 <script setup>
 import { computed } from "vue";
-import { usePage } from "@inertiajs/vue3";
+import { Head, usePage } from "@inertiajs/vue3";
 import { CalendarCheck, QrCode, Trophy } from "@lucide/vue";
 import AppLogo from "../Components/AppLogo.vue";
 import LanguageSwitch from "../Components/LanguageSwitch.vue";
 import { medal } from "../medals.js";
+import { pageTitle } from "../pageTitle.js";
 
 defineProps({
     title: { type: String, default: "" },
@@ -24,6 +25,7 @@ const teaser = computed(() => page.props.teaser ?? null);
     <div
         class="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-10 text-fg"
     >
+        <Head :title="pageTitle(title, $t('app.name'))" />
         <header
             class="mb-6 flex w-full items-center justify-between gap-4"
             :class="welcome ? 'max-w-4xl' : 'max-w-sm'"
