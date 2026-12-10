@@ -313,13 +313,13 @@ const branchRange = computed(() => {
                                     >{{ result.title
                                     }}<span
                                         v-if="result.code"
-                                        class="ml-2 text-xs font-normal text-fg-muted"
+                                        class="ml-2 text-sm font-normal text-fg-muted"
                                         >{{ result.code }}</span
                                     ></span
                                 >
                                 <span
                                     v-if="result.trail.length"
-                                    class="text-xs text-fg-muted"
+                                    class="text-sm text-fg-muted"
                                     >{{
                                         $t("areas.explorer.in_trail", {
                                             trail: result.trail.join(" › "),
@@ -331,7 +331,7 @@ const branchRange = computed(() => {
                     </ul>
                     <p
                         v-else-if="term.trim().length >= 2 && !searching"
-                        class="px-1 text-xs text-fg-muted"
+                        class="px-1 text-sm text-fg-muted"
                     >
                         {{ $t("areas.explorer.no_match", { term }) }}
                     </p>
@@ -758,13 +758,13 @@ const branchRange = computed(() => {
                                         >{{ item.title
                                         }}<span
                                             v-if="item.code"
-                                            class="ml-2 text-xs font-normal text-fg-muted"
+                                            class="ml-2 text-sm font-normal text-fg-muted"
                                             >{{ item.code }}</span
                                         ></span
                                     >
                                     <span
                                         v-if="item.trail.length"
-                                        class="text-xs text-fg-muted"
+                                        class="text-sm text-fg-muted"
                                         >{{
                                             $t("areas.explorer.in_trail", {
                                                 trail: item.trail.join(" › "),
@@ -885,7 +885,7 @@ const branchRange = computed(() => {
                                                 >{{ child.title }}</span
                                             >
                                             <span
-                                                class="block text-xs text-fg-muted"
+                                                class="block text-sm text-fg-muted"
                                                 >{{
                                                     child.code
                                                         ? child.code + " · "

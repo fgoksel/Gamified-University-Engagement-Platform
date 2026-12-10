@@ -154,6 +154,9 @@ screen shows an event's status with the same tone.
 - **44px targets.** Every button, link styled as a button, select and input is at least
   `min-h-11` (44px), or `size-11` for icon-only buttons.
 - **Visible focus.** Interactive elements show `focus-visible:outline-2 focus-visible:outline-ring`.
+- **Information is at least 14px.** Dates, statuses, hints, codes and every other text that tells
+  the reader something use `text-sm` (14px) or larger. `text-xs` (12px) is only for capital labels
+  (`uppercase`, such as a table header) and counters.
 - **Active text uses `link`.** The current tab or menu item uses `text-link font-semibold`, not
   `text-primary`, which fails AA as text on the canvas (4.36:1 light, 4.03:1 dark).
 - **No raw Tailwind colours for status.** Never `emerald-*`, `amber-*`, `red-*` and so on with

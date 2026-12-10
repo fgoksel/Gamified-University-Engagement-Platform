@@ -124,7 +124,7 @@ function execute() {
                     {{ person }}
                     <span
                         v-if="!assignment.user.active"
-                        class="ml-1 rounded-full bg-warning-soft px-2 py-0.5 text-xs text-warning-fg"
+                        class="ml-1 rounded-full bg-warning-soft px-2 py-0.5 text-sm text-warning-fg"
                         >{{ $t("areas.change_role.inactive_account") }}</span
                     >
                 </dd>

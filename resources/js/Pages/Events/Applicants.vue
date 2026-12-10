@@ -322,14 +322,14 @@ const categoriesOf = (applicant) =>
                         </td>
                         <td class="px-3 py-2">
                             <div class="font-medium">{{ a.student.name }}</div>
-                            <div class="text-xs text-fg-muted">
+                            <div class="text-sm text-fg-muted">
                                 {{ a.student.neptun_code }}
                             </div>
                         </td>
                         <td class="relative px-3 py-2">
                             <button
                                 type="button"
-                                class="rounded-full bg-info-soft px-2.5 py-0.5 text-xs font-semibold text-info-fg"
+                                class="rounded-full bg-info-soft px-2.5 py-0.5 text-sm font-semibold text-info-fg"
                                 :aria-expanded="popover === a.id"
                                 @mouseenter="popover = a.id"
                                 @mouseleave="popover = null"
@@ -348,7 +348,7 @@ const categoriesOf = (applicant) =>
                             <div
                                 v-if="popover === a.id"
                                 role="tooltip"
-                                class="absolute z-20 mt-1 w-44 space-y-1 rounded-card border border-line bg-surface p-3 text-xs shadow-popover"
+                                class="absolute z-20 mt-1 w-44 space-y-1 rounded-card border border-line bg-surface p-3 text-sm shadow-popover"
                             >
                                 <div
                                     v-for="c in categoriesOf(a)"
@@ -463,7 +463,7 @@ const categoriesOf = (applicant) =>
                     />
                     <div class="min-w-0 flex-1">
                         <p class="font-medium text-fg">{{ a.student.name }}</p>
-                        <p class="text-xs text-fg-muted">
+                        <p class="text-sm text-fg-muted">
                             {{ a.student.neptun_code }} ·
                             {{ dateTime(a.applied_at) }}
                         </p>
@@ -476,7 +476,7 @@ const categoriesOf = (applicant) =>
                                     : statusLabel[a.status]
                             }}</span>
                             <span
-                                class="rounded-full bg-info-soft px-2 py-0.5 text-xs font-semibold text-info-fg"
+                                class="rounded-full bg-info-soft px-2 py-0.5 text-sm font-semibold text-info-fg"
                                 >{{
                                     $t("events.applicants.points_total", {
                                         points: a.points.total,

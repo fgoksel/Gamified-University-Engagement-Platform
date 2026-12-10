@@ -81,7 +81,7 @@ const showModal = ref(false);
                                 {{ req.proposed_name }}
                             </h2>
                             <span
-                                class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-fg"
+                                class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-2.5 py-0.5 text-sm font-medium text-fg"
                             >
                                 <span
                                     class="size-2 rounded-full"
@@ -126,7 +126,7 @@ const showModal = ref(false);
                 <!-- Additional Details / Feedback -->
                 <div
                     v-if="req.status === 'rejected' && req.rejection_reason"
-                    class="mt-4 rounded-control border border-rose-500/20 bg-rose-500/5 p-3 text-xs text-rose-800 dark:text-rose-300"
+                    class="mt-4 rounded-control border border-rose-500/20 bg-rose-500/5 p-3 text-sm text-rose-800 dark:text-rose-300"
                 >
                     <span class="font-semibold">{{
                         $t("tag_requests.index.administrator_reason")
@@ -136,7 +136,7 @@ const showModal = ref(false);
 
                 <div
                     v-if="req.status === 'approved' && req.resolved_topic_tag"
-                    class="mt-4 rounded-control border border-emerald-500/20 bg-emerald-500/5 p-3 text-xs text-emerald-800 dark:text-emerald-300"
+                    class="mt-4 rounded-control border border-emerald-500/20 bg-emerald-500/5 p-3 text-sm text-emerald-800 dark:text-emerald-300"
                 >
                     <span class="font-semibold">{{
                         $t("tag_requests.index.active_tag_created")
@@ -144,7 +144,7 @@ const showModal = ref(false);
                     {{ req.resolved_topic_tag.name }}
                 </div>
 
-                <div class="mt-3 text-xs text-fg-muted">
+                <div class="mt-3 text-sm text-fg-muted">
                     {{
                         $t("tag_requests.index.submitted_on", {
                             date: shortDate(req.created_at),
