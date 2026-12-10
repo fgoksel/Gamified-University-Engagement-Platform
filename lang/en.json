@@ -1781,6 +1781,7 @@
     "layout.notifications_unread": "Notifications, :count unread",
     "layout.open_menu": "Open menu",
     "layout.viewing_every_area_as_system_admin": "You're viewing every area as system admin.",
+    "leaderboard.index_tab_title": "Your leaderboards",
     "leaderboard.index_title": "Leaderboards",
     "leaderboard.title": "Leaderboard",
     "leaderboards.board.leader": "1st: :name, :points pts",

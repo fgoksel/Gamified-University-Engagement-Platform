@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { Link } from "@inertiajs/vue3";
+import { Head, Link } from "@inertiajs/vue3";
 import {
     ArrowLeft,
     Maximize,
@@ -312,9 +312,6 @@ function onVisibilityChange() {
 
 onMounted(() => {
     canFullscreen.value = document.fullscreenEnabled === true;
-    document.title = t("screen.attendance.document_title", {
-        event: props.event.title,
-    });
     clock = setInterval(tick, 200);
     document.addEventListener("visibilitychange", onVisibilityChange);
     document.addEventListener("fullscreenchange", onFullscreenChange);
@@ -337,6 +334,11 @@ onBeforeUnmount(() => {
 
 <template>
     <div ref="screen" class="flex min-h-dvh flex-col bg-canvas text-fg">
+        <Head
+            :title="
+                $t('screen.attendance.document_title', { event: event.title })
+            "
+        />
         <!-- Top bar: back to the organiser's events, the event, full screen -->
         <header
             class="flex items-center gap-3 border-b border-line bg-surface px-4 py-2 sm:px-6"

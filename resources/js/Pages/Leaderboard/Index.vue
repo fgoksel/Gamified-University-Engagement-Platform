@@ -1,8 +1,9 @@
 <script setup>
-import { usePage } from "@inertiajs/vue3";
+import { Head, usePage } from "@inertiajs/vue3";
 import AlertMessage from "../../Components/AlertMessage.vue";
 import BoardBoxes from "../../Components/Leaderboards/BoardBoxes.vue";
 import { t, tc } from "../../i18n.js";
+import { pageTitle } from "../../pageTitle.js";
 
 // Start page of everyone who is not a student (UC-1.2): the leaderboards they may see, as boxes,
 // the highlighted ones first (leaderboards redesign, 9 November). A box opens the Leaderboards
@@ -20,6 +21,12 @@ const page = usePage();
 
 <template>
     <div class="space-y-6">
+        <!-- The heading says Leaderboards, as on the page of one board; the tab tells them apart -->
+        <Head
+            :title="
+                pageTitle($t('leaderboard.index_tab_title'), $t('app.name'))
+            "
+        />
         <!-- e.g. "You do not have permission to view this page." -->
         <AlertMessage v-if="page.props.flash?.error" type="error">
             {{ page.props.flash.error }}

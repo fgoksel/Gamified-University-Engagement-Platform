@@ -1,12 +1,13 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { Link, usePage } from "@inertiajs/vue3";
+import { Head, Link, usePage } from "@inertiajs/vue3";
 import { Bell, Menu, ShieldCheck, X } from "@lucide/vue";
 import AppLogo from "../Components/AppLogo.vue";
 import FlashToast from "../Components/FlashToast.vue";
 import MobileBottomBar from "../Components/MobileBottomBar.vue";
 import SidebarContent from "../Components/SidebarContent.vue";
 import { usePowers } from "../composables/usePowers.js";
+import { pageTitle } from "../pageTitle.js";
 
 defineProps({
     title: { type: String, default: "" },
@@ -46,6 +47,7 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="min-h-screen bg-canvas text-fg">
+        <Head :title="pageTitle(title, $t('app.name'))" />
         <!-- Sidebar: desktop only (lg and up) -->
         <aside
             class="hidden border-r border-line bg-surface lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col print:hidden"

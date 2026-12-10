@@ -1782,6 +1782,7 @@
     "layout.open_menu": "Menü megnyitása",
     "layout.viewing_every_area_as_system_admin": "Rendszergazdaként minden területet látsz.",
     "leaderboard.index_title": "Ranglisták",
+    "leaderboard.index_tab_title": "Ranglistáid",
     "leaderboard.title": "Ranglista",
     "leaderboards.board.leader": "1.: :name, :points pont",
     "leaderboards.board.no_points_yet": "Még nincs pont",
