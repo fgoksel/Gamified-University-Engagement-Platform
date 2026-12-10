@@ -127,13 +127,18 @@ class Sprint5DemoWalkthroughTest extends TestCase
         }
     }
 
-    public function test_step_5_ivan_opens_his_events_and_the_new_event_form(): void
+    public function test_step_5_ivan_opens_organized_by_me_and_duplicates_an_event(): void
     {
         $ivan = $this->person('sprint2.ivan@example.test');
+        $joins = $this->event('SQL Joins Workshop');
 
         $this->actingAs($ivan)->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Teacher/Today'));
-        $this->actingAs($ivan)->get('/events?view=organized')->assertOk();
-        $this->actingAs($ivan)->get('/events/create')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Events/Create'));
+        // Organized by me is /my-events for an organiser (/events is All events).
+        $this->actingAs($ivan)->get('/my-events')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Events/Organized'));
+        // Duplicate opens the new-event form filled in from the workshop.
+        $this->actingAs($ivan)->get("/events/create?from={$joins->id}")->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Events/Create'));
     }
 
     public function test_step_6_the_system_admin_opens_the_panel_pages(): void

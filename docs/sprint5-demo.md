@@ -15,10 +15,14 @@ Seed shortly before: the Indexing Lab runs for two hours from the moment the dat
 ```bash
 docker compose up -d
 docker compose exec app composer install
-docker compose exec app npm install && docker compose exec app npm run build
+docker compose exec vite npm run build        # node_modules lives in the vite container's own volume
+docker compose stop vite
+docker compose exec app rm -f public/hot      # while it exists, Laravel loads pages from the Vite dev server
 docker compose exec app php artisan migrate:fresh --seed     # empties the database first
 docker compose exec app php artisan db:seed --class=Sprint5DemoSeeder   # runs the Sprint 2 to 4 data first
 ```
+
+Seed again after every rehearsal: step 4 gives Anna a new role, and the Indexing Lab runs only for two hours after seeding.
 
 - The `scheduler` container must run: reminders, course challenges and the System health card depend on it.
 - The phone scan needs the https address of `docs/demo-over-https.md`. Passkeys work only on https or localhost, and only at the address in `APP_URL`.
@@ -87,7 +91,7 @@ This is the heart of the accounts and roles work (P7): what a person sees comes 
 
 1. Sign in as **Olga**. *Areas → Demo University → Faculty of Informatics → Web Development → Access → Invite a person*. Type Anna's e-mail, choose the role *Organiser*, *Send invitation*: Anna already has an account, so she gets the role and a notification instead of an invitation.
 2. Sign in as **Anna** again: her menu now has *Today* and her organised events next to her student pages. She still earns points on Databases, where she is a student.
-3. Show the role form's "Takes part in its own events" box: ticked for a team captain, unticked for a student tutor (P8).
+3. Show the "Takes part in its own events" box on *Areas → Roles*. Only the system admin edits a shared role, so as Olga open it through *Make a copy* (the copy keeps the box as it is) and close it without saving. Name the roles exactly: *Team captain* has it ticked; *Student tutor, no points from its course* has it unticked; the ready-made *Student tutor* keeps it ticked until the professor answers P8 (D04).
 
 **The people of the design (#176).** Sign in as each one to show how one rule covers every case:
 
